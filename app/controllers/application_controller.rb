@@ -1,28 +1,29 @@
 class ApplicationController < ActionController::API
   include ErrorHandler
 
-  # Simple authentication for demo API
-  before_action :authenticate_user!, except: [ :login, :authenticate ]
+  # Set default response format
+  before_action :set_default_response_format
 
   private
 
-  def authenticate_user!
-    token = request.headers["Authorization"]&.split(" ")&.last
-    return render json: { error: "Token missing" }, status: :unauthorized unless token
-
-    validation_result = JWTDecodeService.validate_token(token)
-    return render json: { error: validation_result[:error] }, status: :unauthorized unless validation_result[:valid]
-
-    @current_user = validation_result[:user]
+  def set_default_response_format
+    request.format = :json
   end
 
-  def current_user
-    @current_user
+  def render_success(data = nil, message = nil, status = :ok)
+    response_data = { success: true }
+    response_data[:data] = data if data
+    response_data[:message] = message if message
+    render json: response_data, status: status
   end
 
-  def admin_only!
-    unless current_user&.admin?
-      render json: { error: "Admin access required" }, status: :forbidden
-    end
+  def render_error(message, status = :bad_request, errors = nil)
+    response_data = { 
+      success: false, 
+      error: message,
+      status: status
+    }
+    response_data[:errors] = errors if errors
+    render json: response_data, status: status
   end
 end
