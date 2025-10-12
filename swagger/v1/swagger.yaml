@@ -28,211 +28,720 @@ tags:
   description: Brand management
 - name: Categories
   description: Category management
-- name: Shopping Cart
-  description: Shopping cart operations
-- name: Orders
-  description: Order management
-- name: Discounts
-  description: Discount management
-- name: Promotions
-  description: Promotion management
-- name: Payment Methods
-  description: Payment method management
-- name: Payments
-  description: Payment processing
-- name: Notifications
-  description: System notifications
-- name: Stock Alerts
-  description: Stock alert management
-- name: Statistics
-  description: System statistics and analytics
 
 paths:
   # Health endpoints
   /api/v1/health:
-    $ref: './paths/health.yaml#/health'
+    get:
+      tags:
+        - Health
+      summary: Health check
+      description: Check if the API is running and healthy
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "ok"
+                  message:
+                    type: string
+                    example: "Phone Store API is running"
+                  version:
+                    type: string
+                    example: "1.0.0"
+                  timestamp:
+                    type: string
+                    format: date-time
+                  database:
+                    type: string
+                    example: "connected"
 
   # Authentication endpoints
   /api/v1/auth/login:
-    $ref: './paths/auth.yaml#/login'
+    post:
+      tags:
+        - Authentication
+      summary: User login
+      description: Authenticate user with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "user@example.com"
+                password:
+                  type: string
+                  format: password
+                  example: "password123"
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                        example: "eyJhbGciOiJIUzI1NiJ9..."
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            example: 1
+                          name:
+                            type: string
+                            example: "John Doe"
+                          email:
+                            type: string
+                            example: "user@example.com"
+                          role:
+                            type: string
+                            example: "customer"
+                  message:
+                    type: string
+                    example: "Login successful"
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: "Invalid email or password"
+                  status:
+                    type: string
+                    example: "unauthorized"
+
   /api/v1/auth/register:
-    $ref: './paths/auth.yaml#/register'
-  /api/v1/auth/verify_email:
-    $ref: './paths/auth.yaml#/verify_email'
-  /api/v1/auth/resend_verification:
-    $ref: './paths/auth.yaml#/resend_verification'
+    post:
+      tags:
+        - Authentication
+      summary: User registration
+      description: Register a new user account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+                - password
+              properties:
+                name:
+                  type: string
+                  example: "John Doe"
+                email:
+                  type: string
+                  format: email
+                  example: "user@example.com"
+                password:
+                  type: string
+                  format: password
+                  example: "password123"
+      responses:
+        '201':
+          description: Registration successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                        example: "eyJhbGciOiJIUzI1NiJ9..."
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            example: 1
+                          name:
+                            type: string
+                            example: "John Doe"
+                          email:
+                            type: string
+                            example: "user@example.com"
+                          role:
+                            type: string
+                            example: "customer"
+                  message:
+                    type: string
+                    example: "Registration successful."
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: "Validation failed"
+                  status:
+                    type: string
+                    example: "unprocessable_entity"
+
   /api/v1/auth/me:
-    $ref: './paths/auth.yaml#/me'
-  /api/v1/auth/logout:
-    $ref: './paths/auth.yaml#/logout'
-  /api/v1/auth/refresh_token:
-    $ref: './paths/auth.yaml#/refresh_token'
-  /api/v1/auth/revoke_all_tokens:
-    $ref: './paths/auth.yaml#/revoke_all_tokens'
+    get:
+      tags:
+        - Authentication
+      summary: Get current user
+      description: Get information about the currently authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User information retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            example: 1
+                          name:
+                            type: string
+                            example: "John Doe"
+                          email:
+                            type: string
+                            example: "user@example.com"
+                          role:
+                            type: string
+                            example: "customer"
+                  message:
+                    type: string
+                    example: "User information retrieved successfully"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: "Token missing"
+                  status:
+                    type: string
+                    example: "unauthorized"
 
   # Product endpoints
   /api/v1/products:
-    $ref: './paths/products.yaml#/products'
+    get:
+      tags:
+        - Products
+      summary: List products
+      description: Get a paginated list of products
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: Number of items per page
+          required: false
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Products retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      products:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              example: 1
+                            name:
+                              type: string
+                              example: "iPhone 15 Pro"
+                            description:
+                              type: string
+                              example: "The most advanced iPhone"
+                            price:
+                              type: string
+                              example: "999.99"
+                            stock_quantity:
+                              type: integer
+                              example: 50
+                            in_stock:
+                              type: boolean
+                              example: true
+                            brand:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                  example: 1
+                                name:
+                                  type: string
+                                  example: "Apple"
+                            category:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                  example: 1
+                                name:
+                                  type: string
+                                  example: "Flagship"
+                      pagination:
+                        type: object
+                        properties:
+                          current_page:
+                            type: integer
+                            example: 1
+                          total_pages:
+                            type: integer
+                            example: 2
+                          total_count:
+                            type: integer
+                            example: 12
+                          per_page:
+                            type: integer
+                            example: 10
+                  message:
+                    type: string
+                    example: "Products retrieved successfully"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: "Token missing"
+                  status:
+                    type: string
+                    example: "unauthorized"
+
   /api/v1/products/{id}:
-    $ref: './paths/products.yaml#/product_by_id'
-  /api/v1/products/search:
-    $ref: './paths/products.yaml#/search'
-  /api/v1/products/{id}/upload_image:
-    $ref: './paths/products.yaml#/upload_image'
-  /api/v1/products/{id}/remove_image:
-    $ref: './paths/products.yaml#/remove_image'
-  /api/v1/products/{id}/stock_movements:
-    $ref: './paths/products.yaml#/stock_movements'
+    get:
+      tags:
+        - Products
+      summary: Get product by ID
+      description: Get detailed information about a specific product
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Product ID
+          schema:
+            type: integer
+            example: 1
+      responses:
+        '200':
+          description: Product retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      product:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            example: 1
+                          name:
+                            type: string
+                            example: "iPhone 15 Pro"
+                          description:
+                            type: string
+                            example: "The most advanced iPhone"
+                          price:
+                            type: string
+                            example: "999.99"
+                          stock_quantity:
+                            type: integer
+                            example: 50
+                          in_stock:
+                            type: boolean
+                            example: true
+                  message:
+                    type: string
+                    example: "Product retrieved successfully"
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: "Product not found"
+                  status:
+                    type: string
+                    example: "not_found"
 
   # Brand endpoints
   /api/v1/brands:
-    $ref: './paths/brands.yaml#/brands'
-  /api/v1/brands/{id}:
-    $ref: './paths/brands.yaml#/brand_by_id'
+    get:
+      tags:
+        - Brands
+      summary: List brands
+      description: Get a paginated list of brands
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: Number of items per page
+          required: false
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Brands retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      brands:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              example: 1
+                            name:
+                              type: string
+                              example: "Apple"
+                            description:
+                              type: string
+                              example: "Premium smartphones"
+                            products_count:
+                              type: integer
+                              example: 5
+                      pagination:
+                        type: object
+                        properties:
+                          current_page:
+                            type: integer
+                            example: 1
+                          total_pages:
+                            type: integer
+                            example: 1
+                          total_count:
+                            type: integer
+                            example: 7
+                          per_page:
+                            type: integer
+                            example: 10
+                  message:
+                    type: string
+                    example: "Brands retrieved successfully"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: "Token missing"
+                  status:
+                    type: string
+                    example: "unauthorized"
 
   # Category endpoints
   /api/v1/categories:
-    $ref: './paths/categories.yaml#/categories'
-  /api/v1/categories/{id}:
-    $ref: './paths/categories.yaml#/category_by_id'
-
-  # Shopping Cart endpoints
-  /api/v1/carts:
-    $ref: './paths/carts.yaml#/carts'
-  /api/v1/carts/{id}:
-    $ref: './paths/carts.yaml#/cart_by_id'
-  /api/v1/carts/{id}/clear:
-    $ref: './paths/carts.yaml#/clear_cart'
-  /api/v1/carts/merge:
-    $ref: './paths/carts.yaml#/merge_carts'
-  /api/v1/carts/{cart_id}/cart_items:
-    $ref: './paths/carts.yaml#/cart_items'
-  /api/v1/carts/{cart_id}/cart_items/{id}:
-    $ref: './paths/carts.yaml#/cart_item_by_id'
-
-  # Order endpoints
-  /api/v1/orders:
-    $ref: './paths/orders.yaml#/orders'
-  /api/v1/orders/{id}:
-    $ref: './paths/orders.yaml#/order_by_id'
-  /api/v1/orders/{id}/confirm:
-    $ref: './paths/orders.yaml#/confirm_order'
-  /api/v1/orders/{id}/cancel:
-    $ref: './paths/orders.yaml#/cancel_order'
-  /api/v1/orders/{id}/apply_discount:
-    $ref: './paths/orders.yaml#/apply_discount'
-  /api/v1/orders/{id}/remove_discount:
-    $ref: './paths/orders.yaml#/remove_discount'
-  /api/v1/orders/{id}/ship:
-    $ref: './paths/orders.yaml#/ship_order'
-  /api/v1/orders/{id}/deliver:
-    $ref: './paths/orders.yaml#/deliver_order'
-  /api/v1/orders/{order_id}/order_items:
-    $ref: './paths/orders.yaml#/order_items'
-  /api/v1/order_items/{id}:
-    $ref: './paths/orders.yaml#/order_item_by_id'
-
-  # Discount endpoints
-  /api/v1/discounts:
-    $ref: './paths/discounts.yaml#/discounts'
-  /api/v1/discounts/{id}:
-    $ref: './paths/discounts.yaml#/discount_by_id'
-  /api/v1/discounts/{id}/stats:
-    $ref: './paths/discounts.yaml#/discount_stats'
-  /api/v1/discounts/{id}/generate_codes:
-    $ref: './paths/discounts.yaml#/generate_codes'
-  /api/v1/discounts/validate:
-    $ref: './paths/discounts.yaml#/validate_discount'
-
-  # Promotion endpoints
-  /api/v1/promotions:
-    $ref: './paths/promotions.yaml#/promotions'
-  /api/v1/promotions/{id}:
-    $ref: './paths/promotions.yaml#/promotion_by_id'
-  /api/v1/promotions/{id}/stats:
-    $ref: './paths/promotions.yaml#/promotion_stats'
-  /api/v1/promotions/{id}/apply:
-    $ref: './paths/promotions.yaml#/apply_promotion'
-  /api/v1/promotions/applicable:
-    $ref: './paths/promotions.yaml#/applicable_promotions'
-
-  # Payment Method endpoints
-  /api/v1/payment_methods:
-    $ref: './paths/payment_methods.yaml#/payment_methods'
-  /api/v1/payment_methods/{id}:
-    $ref: './paths/payment_methods.yaml#/payment_method_by_id'
-  /api/v1/payment_methods/{id}/stats:
-    $ref: './paths/payment_methods.yaml#/payment_method_stats'
-  /api/v1/payment_methods/{id}/validate_config:
-    $ref: './paths/payment_methods.yaml#/validate_config'
-  /api/v1/payment_methods/calculate_fees:
-    $ref: './paths/payment_methods.yaml#/calculate_fees'
-
-  # Payment endpoints
-  /api/v1/payments:
-    $ref: './paths/payments.yaml#/payments'
-  /api/v1/payments/{id}:
-    $ref: './paths/payments.yaml#/payment_by_id'
-  /api/v1/payments/{id}/refund:
-    $ref: './paths/payments.yaml#/refund_payment'
-
-  # Notification endpoints
-  /api/v1/notifications:
-    $ref: './paths/notifications.yaml#/notifications'
-  /api/v1/notifications/{id}:
-    $ref: './paths/notifications.yaml#/notification_by_id'
-  /api/v1/notifications/{id}/mark_read:
-    $ref: './paths/notifications.yaml#/mark_read'
-  /api/v1/notifications/mark_all_read:
-    $ref: './paths/notifications.yaml#/mark_all_read'
-  /api/v1/notifications/{id}/mark_unread:
-    $ref: './paths/notifications.yaml#/mark_unread'
-  /api/v1/notifications/unread_count:
-    $ref: './paths/notifications.yaml#/unread_count'
-  /api/v1/notifications/recent:
-    $ref: './paths/notifications.yaml#/recent'
-  /api/v1/notifications/statistics:
-    $ref: './paths/notifications.yaml#/statistics'
-
-  # Stock Alert endpoints
-  /api/v1/stock_alerts:
-    $ref: './paths/stock_alerts.yaml#/stock_alerts'
-  /api/v1/stock_alerts/{id}:
-    $ref: './paths/stock_alerts.yaml#/stock_alert_by_id'
-  /api/v1/stock_alerts/{id}/resolve:
-    $ref: './paths/stock_alerts.yaml#/resolve_alert'
-  /api/v1/stock_alerts/{id}/dismiss:
-    $ref: './paths/stock_alerts.yaml#/dismiss_alert'
-  /api/v1/stock_alerts/bulk_operation:
-    $ref: './paths/stock_alerts.yaml#/bulk_operation'
-  /api/v1/stock_alerts/statistics:
-    $ref: './paths/stock_alerts.yaml#/statistics'
-  /api/v1/stock_alerts/critical:
-    $ref: './paths/stock_alerts.yaml#/critical_alerts'
-  /api/v1/stock_alerts/low_stock:
-    $ref: './paths/stock_alerts.yaml#/low_stock_alerts'
-
-  # Statistics endpoints
-  /api/v1/statistics/dashboard:
-    $ref: './paths/statistics.yaml#/dashboard'
-  /api/v1/statistics/inventory:
-    $ref: './paths/statistics.yaml#/inventory'
-  /api/v1/statistics/sales:
-    $ref: './paths/statistics.yaml#/sales'
+    get:
+      tags:
+        - Categories
+      summary: List categories
+      description: Get a paginated list of categories
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: Number of items per page
+          required: false
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Categories retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      categories:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              example: 1
+                            name:
+                              type: string
+                              example: "Flagship"
+                            description:
+                              type: string
+                              example: "High-end premium smartphones"
+                            products_count:
+                              type: integer
+                              example: 6
+                      pagination:
+                        type: object
+                        properties:
+                          current_page:
+                            type: integer
+                            example: 1
+                          total_pages:
+                            type: integer
+                            example: 1
+                          total_count:
+                            type: integer
+                            example: 5
+                          per_page:
+                            type: integer
+                            example: 10
+                  message:
+                    type: string
+                    example: "Categories retrieved successfully"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: "Token missing"
+                  status:
+                    type: string
+                    example: "unauthorized"
 
 components:
   securitySchemes:
-    bearer_auth:
+    bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
       description: JWT token obtained from login endpoint
 
   schemas:
-    $ref: './components/schemas.yaml'
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "John Doe"
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+        role:
+          type: string
+          enum: [customer, admin]
+          example: "customer"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
 
-  responses:
-    $ref: './components/responses.yaml'
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "iPhone 15 Pro"
+        description:
+          type: string
+          example: "The most advanced iPhone"
+        price:
+          type: string
+          example: "999.99"
+        stock_quantity:
+          type: integer
+          example: 50
+        in_stock:
+          type: boolean
+          example: true
+        brand:
+          $ref: '#/components/schemas/Brand'
+        category:
+          $ref: '#/components/schemas/Category'
 
-security:
-- bearer_auth: []
+    Brand:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Apple"
+        description:
+          type: string
+          example: "Premium smartphones"
+        products_count:
+          type: integer
+          example: 5
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Flagship"
+        description:
+          type: string
+          example: "High-end premium smartphones"
+        products_count:
+          type: integer
+          example: 6
+
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+          example: "Error message"
+        status:
+          type: string
+          example: "error_status"
