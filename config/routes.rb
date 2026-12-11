@@ -169,6 +169,7 @@ Rails.application.routes.draw do
 
         resources :payments, controller: 'payments', path: '' do
           member do
+            post :record_manual_refund
             post :refund
             post :confirm
           end

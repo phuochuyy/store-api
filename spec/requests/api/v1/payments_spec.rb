@@ -290,8 +290,8 @@ RSpec.describe 'Payments API (checkout)', type: :request do
 
         schema ref('ErrorResponse')
         run_test! do |response|
-          expect(response.parsed_body['message']).to eq('Order cannot be paid')
-          expect(payment.reload.status).to eq('pending')
+          expect(response.parsed_body['message']).to eq('Only pending offline payments can be confirmed')
+          expect(payment.reload.status).to eq('cancelled')
           expect(order.payments.successful.count).to eq(1)
         end
       end

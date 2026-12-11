@@ -11,16 +11,18 @@ module Payments
       def process_payment(order:, payment_method:, payment_data: {})
         return { success: false, error: 'Order not found' } unless order
         return { success: false, error: 'Payment method not found' } unless payment_method
-        return { success: false, error: 'Order cannot be paid' } unless order.can_be_paid?
-        return { success: false, error: 'Payment method is not active' } unless payment_method.is_active?
 
-        payment = create_payment_record(order, payment_method, order.total_amount, payment_data)
-        return { success: true, payment: payment, message: 'Payment awaiting confirmation' } if payment_method.offline?
+        order.with_lock do
+          next { success: false, error: 'Order cannot be paid' } unless order.can_be_paid?
+          next { success: false, error: 'Payment method is not active' } unless payment_method.is_active?
 
-        result = process_with_gateway(payment, payment_data)
-        update_payment_status(payment, result)
+          payment = create_payment_record(order, payment_method, order.total_amount, payment_data)
+          next { success: true, payment: payment, message: 'Payment awaiting confirmation' } if payment_method.offline?
 
-        result.merge(payment: payment)
+          result = process_with_gateway(payment, payment_data)
+          update_payment_status(payment, result)
+          result.merge(payment: payment)
+        end
       rescue StandardError => e
         Rails.logger.error "Payment processing error: #{e.message}"
         Rails.logger.error e.backtrace.join("\n")
