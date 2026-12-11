@@ -45,7 +45,7 @@ RSpec.describe Products::ProductService, '.search_products' do
 
     it 'returns the same pagination shape as the SQL search' do
       expect(search({ search: 'samsung' }, { page: 1, per_page: 1 })[:pagination])
-        .to eq(current_page: 1, total_pages: 2, total_count: 2, per_page: 1)
+        .to eq(current_page: 1, total_pages: 2, total_count: 2, per_page: 1, has_next_page: true, has_prev_page: false)
     end
 
     it 'reindexes products when their brand is renamed' do
@@ -68,6 +68,12 @@ RSpec.describe Products::ProductService, '.search_products' do
   end
 
   context 'with the SQL backend' do
+    before { allow(Search::Backend).to receive(:elasticsearch?).and_return(false) }
+
+    it 'limits the page size and normalizes an invalid page number' do
+      expect(search({}, { page: -1, per_page: 1000 })[:pagination]).to include(current_page: 1, per_page: 100)
+    end
+
     it 'applies in_stock when it arrives as the string "true" from query params' do
       expect(names(search(search: 'samsung', in_stock: 'true'))).to eq(['Leather Case'])
     end

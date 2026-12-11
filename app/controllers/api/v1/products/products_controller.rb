@@ -148,13 +148,6 @@ module Api
           }.compact
         end
 
-        def extract_pagination
-          {
-            page: params[:page] || 1,
-            per_page: params[:per_page] || 10
-          }
-        end
-
         def stock_movements
           filters = {
             movement_type: params[:movement_type],

@@ -10,16 +10,11 @@ module Api
 
         def index
           @wishlists = current_user.product_wishlists.includes(:product)
-          @wishlists = @wishlists.page(params[:page]).per(params[:per_page] || 20)
+          @wishlists = paginate(@wishlists, page: params[:page], per_page: params[:per_page] || 20)
 
           data = {
             wishlists: @wishlists.map { |wishlist| wishlist_serializer(wishlist) },
-            pagination: {
-              current_page: @wishlists.current_page,
-              total_pages: @wishlists.total_pages,
-              total_count: @wishlists.total_count,
-              per_page: @wishlists.limit_value
-            }
+            pagination: pagination_meta(@wishlists)
           }
 
           render_success(data, 'Wishlist retrieved successfully')
@@ -58,7 +53,7 @@ module Api
 
         def my_wishlist
           @wishlists = current_user.product_wishlists.includes(:product)
-          @wishlists = @wishlists.page(params[:page]).per(params[:per_page] || 20)
+          @wishlists = paginate(@wishlists, page: params[:page], per_page: params[:per_page] || 20)
 
           data = {
             wishlists: @wishlists.map { |wishlist| wishlist_serializer(wishlist) },

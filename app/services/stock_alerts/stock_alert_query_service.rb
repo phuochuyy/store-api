@@ -2,6 +2,8 @@
 
 module StockAlerts
   class StockAlertQueryService
+    extend Common::Pagination
+
     class << self
       # @param filters [Hash] Filter parameters
       # @param page [Integer] Page number
@@ -10,12 +12,12 @@ module StockAlerts
       def get_alerts(filters: {}, page: 1, per_page: 20)
         alerts = build_base_query
         alerts = apply_filters(alerts, filters)
-        alerts = apply_pagination(alerts, page, per_page)
+        alerts = paginate(alerts, page: page, per_page: per_page)
 
         {
           success: true,
           alerts: alerts.map { |alert| alert_serializer(alert) },
-          pagination: build_pagination_info(alerts, page, per_page)
+          pagination: pagination_meta(alerts)
         }
       rescue StandardError => e
         Rails.logger.error "Stock alert query error: #{e.message}"
@@ -80,19 +82,6 @@ module StockAlerts
         return alerts unless alert_types
 
         alerts.where(alert_type: alert_types)
-      end
-
-      def apply_pagination(alerts, page, per_page)
-        alerts.page(page).per(per_page)
-      end
-
-      def build_pagination_info(alerts, _page, per_page)
-        {
-          current_page: alerts.current_page,
-          total_pages: alerts.total_pages,
-          total_count: alerts.total_count,
-          per_page: per_page
-        }
       end
 
       def alert_serializer(alert)

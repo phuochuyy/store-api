@@ -5,11 +5,13 @@ module Products
     # Raised when the cluster is down, slow or rejects the request.
     ELASTICSEARCH_ERRORS = [Searchkick::Error, Elastic::Transport::Transport::Error, Faraday::Error].freeze
 
+    extend Common::Pagination
+
     class << self
       def list_products(filters: {}, pagination: {})
         products = Product.includes(:brand, :category)
         products = apply_filters(products, filters)
-        products = paginate(products, pagination)
+        products = paginate(products, **pagination)
 
         {
           products: products.map { |product| ProductSerializer.new(product).as_json },
@@ -27,7 +29,7 @@ module Products
 
       def search_products(filters: {}, pagination: {})
         products = search_with_elasticsearch(filters, pagination) if Search::Backend.elasticsearch?
-        products ||= paginate(apply_search_filters(Product.includes(:brand, :category), filters), pagination)
+        products ||= paginate(apply_search_filters(Product.includes(:brand, :category), filters), **pagination)
 
         {
           products: products.map { |product| ProductSerializer.new(product).as_json },
@@ -137,8 +139,7 @@ module Products
           fields: ELASTICSEARCH_FIELDS,
           where: elasticsearch_where(filters),
           includes: %i[brand category],
-          page: pagination[:page] || 1,
-          per_page: pagination[:per_page] || 10
+          **pagination_options(**pagination)
         )
         results.to_a # run the query here so connection errors are rescued below
         results
@@ -158,21 +159,6 @@ module Products
 
       def elasticsearch_price_range(filters)
         { gte: filters[:min_price].presence&.to_f, lte: filters[:max_price].presence&.to_f }.compact.presence
-      end
-
-      def paginate(products, pagination)
-        page = pagination[:page] || 1
-        per_page = pagination[:per_page] || 10
-        products.page(page).per(per_page)
-      end
-
-      def pagination_meta(products)
-        {
-          current_page: products.current_page,
-          total_pages: products.total_pages,
-          total_count: products.total_count,
-          per_page: products.limit_value
-        }
       end
 
       def get_related_products(product)

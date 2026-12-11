@@ -15,16 +15,11 @@ module Api
           # Admin: all orders. Customer: only their orders (e-commerce standard)
           base = current_user.admin? ? Order : current_user.orders
           @orders = base.includes(:order_items, :products).recent
-          @orders = @orders.page(params[:page]).per(params[:per_page] || 10)
+          @orders = paginate(@orders, page: params[:page], per_page: params[:per_page] || 10)
 
           render_success({
                            orders: @orders.map { |order| order_serializer(order) },
-                           pagination: {
-                             current_page: @orders.current_page,
-                             total_pages: @orders.total_pages,
-                             total_count: @orders.total_count,
-                             per_page: @orders.limit_value
-                           }
+                           pagination: pagination_meta(@orders)
                          }, 'Orders retrieved successfully')
         end
 
