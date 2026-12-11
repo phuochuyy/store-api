@@ -42,33 +42,23 @@ module Discounts
         }
       end
 
-      # Find discount by ID
-      def find_discount(id)
-        discount = Discount.find(id)
-        { discount: DiscountSerializer.new(discount).as_json }
-      rescue ActiveRecord::RecordNotFound
-        { error: 'Discount not found' }
-      end
-
       def validate_discount_code(code, order_amount = 0, order_items = [])
         discount = Discount.available.find_by(code: code.upcase)
         return { valid: false, error: 'Invalid discount code' } unless discount
 
-        # Check minimum amount
         unless discount.meets_minimum_amount?(order_amount)
-          return {
-            valid: false,
-            error: "Minimum order amount of $#{discount.minimum_amount} required"
-          }
+          return { valid: false, error: "Minimum order amount of $#{discount.minimum_amount} required" }
         end
 
         unless discount.applies_to_items?(order_items)
           return { valid: false, error: 'Discount does not apply to items in your order' }
         end
 
-        # Calculate discount amount
-        discount_amount = discount.calculate_discount(order_amount)
-        return { valid: false, error: 'No discount applicable' } if discount_amount <= 0
+        # A free-shipping code takes nothing off the items: the shipping fee is waived instead.
+        discount_amount = discount.calculate_discount(order_amount).to_d
+        if discount_amount <= 0 && discount.discount_type != 'free_shipping'
+          return { valid: false, error: 'No discount applicable' }
+        end
 
         {
           valid: true,
@@ -78,50 +68,26 @@ module Discounts
         }
       end
 
-      # Generate discount codes
+      # Single-use codes for the discount, all created or none. Nothing redeems them yet (KI-040).
       def generate_discount_codes(discount, quantity)
-        codes = []
-
-        quantity.times do
-          coupon = discount.coupons.create!(
-            code: generate_unique_coupon_code,
-            user: nil,
-            order: nil
-          )
-          codes << coupon.code
+        codes = Coupon.transaction do
+          Array.new(quantity) { discount.coupons.create!(code: generate_unique_coupon_code, discount_amount: 0).code }
         end
-
         { success: true, codes: codes }
-      rescue StandardError => e
+      rescue ActiveRecord::RecordInvalid => e
         { success: false, error: e.message }
       end
 
       def get_discount_stats(discount)
         {
           total_usage: discount.used_count,
-          remaining_usage: discount.usage_limit ? discount.usage_limit - discount.used_count : 'Unlimited',
+          remaining_usage: discount.usage_limit && (discount.usage_limit - discount.used_count),
           total_orders: discount.orders.count,
           total_discount_given: discount.orders.sum(:discount_amount),
           average_discount: discount.orders.average(:discount_amount),
           recent_usage: discount.orders.recent.limit(10).pluck(:created_at, :discount_amount)
+                                .map { |ordered_at, amount| { ordered_at: ordered_at, discount_amount: amount } }
         }
-      end
-
-      # Bulk create discounts
-      def bulk_create_discounts(discounts_data)
-        results = { created: 0, failed: 0, errors: [] }
-
-        discounts_data.each do |discount_data|
-          result = create_discount(discount_data)
-          if result[:success]
-            results[:created] += 1
-          else
-            results[:failed] += 1
-            results[:errors] << result[:errors]
-          end
-        end
-
-        results
       end
 
       private

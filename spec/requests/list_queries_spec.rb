@@ -73,10 +73,10 @@ RSpec.describe 'List endpoints load their associations in a fixed number of quer
       /api/v1/products /api/v1/products/search?q=a /api/v1/brands /api/v1/categories
       /api/v1/products/reviews /api/v1/products/wishlists /api/v1/products/comparisons
       /api/v1/carts /api/v1/orders /api/v1/returns /api/v1/notifications /api/v1/users/addresses
-      /api/v1/discounts /api/v1/promotions /api/v1/payments/methods /api/v1/shipping/methods
+      /api/v1/promotions /api/v1/payments/methods /api/v1/shipping/methods
     ],
     admin: %w[
-      /api/v1/orders /api/v1/payments /api/v1/stock_alerts /api/v1/shipping/zones /api/v1/tax/rates
+      /api/v1/orders /api/v1/payments /api/v1/discounts /api/v1/stock_alerts /api/v1/shipping/zones /api/v1/tax/rates
       /api/v1/statistics/dashboard /api/v1/statistics/inventory /api/v1/statistics/sales
     ]
   }.each do |role, paths|
