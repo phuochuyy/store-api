@@ -1,6 +1,9 @@
 module Api
   module V1
     class StatisticsController < Api::V1::BaseController
+      # Products with fewer units than this, but at least one, count as low on stock.
+      LOW_STOCK_BELOW = 10
+
       before_action -> { authorize!(action_name, :statistics) }
 
       def dashboard
@@ -16,8 +19,8 @@ module Api
 
       def inventory
         inventory_stats = {
-          low_stock_products: Product.where(stock_quantity: ...10),
-          out_of_stock_products: Product.where(stock_quantity: 0),
+          low_stock_products: stock_summary(Product.where(stock_quantity: 1...LOW_STOCK_BELOW)),
+          out_of_stock_products: stock_summary(Product.where(stock_quantity: 0)),
           total_inventory_value: Product.sum('price * stock_quantity'),
           products_by_brand: Product.joins(:brand).group('brands.name').count,
           products_by_category: Product.joins(:category).group('categories.name').count
@@ -62,13 +65,20 @@ module Api
         orders.reorder(nil).group('(orders.created_at)::date').sum(:total_amount)
       end
 
+      # The ten customers who spent most, by the email on their orders.
       def calculate_top_customers(orders)
         orders.reorder(nil)
-              .joins('LEFT JOIN users ON orders.customer_email = users.email')
               .group(:customer_email, :customer_name)
               .sum(:total_amount)
               .sort_by { |_, amount| -amount }
               .first(10)
+              .map { |(email, name), total| { email: email, name: name, total_sales: total } }
+      end
+
+      def stock_summary(products)
+        products.order(:stock_quantity, :name).map do |product|
+          { id: product.id, name: product.name, stock_quantity: product.stock_quantity }
+        end
       end
     end
   end

@@ -449,29 +449,78 @@ confirm_payment:
 webhooks_create:
   post:
     tags:
-    - Payments
-    summary: Receive a signed payment gateway event
+      - Payments
+    summary: "Receive a signed payment gateway event"
+    description: "Called by Stripe or PayPal, without a user token. X-Webhook-Signature is sha256=<HMAC-SHA256 of the raw body with the gateway's secret>. Each event id is applied once."
     security: []
-    responses:
-      '200':
-        description: Create webhook
     parameters:
-    - in: header
-      name: X-Webhook-Signature
-      required: true
-      schema:
-        type: string
-    - name: gateway
-      in: path
-      required: true
-      schema:
-        type: string
+      - name: gateway
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [stripe, paypal]
+      - name: X-Webhook-Signature
+        in: header
+        required: true
+        schema:
+          type: string
     requestBody:
+      required: true
       content:
         application/json:
           schema:
             type: object
-            description: Gateway event with an event ID and transaction details
+            description: The gateway's event, with an event id and the transaction id of the payment
+    responses:
+      '200':
+        description: "Applied, already applied, or an event type that is not handled"
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, data, message]
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  description: "One of processed: true, duplicate: true, or ignored: <reason>"
+                  properties:
+                    processed:
+                      type: boolean
+                    duplicate:
+                      type: boolean
+                    ignored:
+                      type: string
+                message:
+                  type: string
+                  example: "Webhook received"
+      '400':
+        description: "Invalid JSON, or the event has no id"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Missing or wrong signature"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '404':
+        description: "Unknown gateway, or no payment with that transaction id"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '503':
+        description: "The gateway has no webhook secret configured"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 payments_record_manual_refund:
   post:
