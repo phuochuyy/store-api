@@ -63,6 +63,42 @@ RSpec.describe 'Refunds', type: :request do
     end
   end
 
+  describe 'recording a full offline refund' do
+    def record(payment, user)
+      post "/api/v1/payments/#{payment.id}/record_manual_refund", headers: auth_headers(user)
+    end
+
+    it 'records who returned the money and preserves the first acknowledgement on retry' do
+      payment = pay('cash_on_delivery')
+      Payments::OfflinePaymentService.confirm(payment: payment, confirmed_by: admin)
+      record(payment, admin)
+      expect(response).to have_http_status(:ok)
+      expect(order.reload.payment_status).to eq('refunded')
+      audit = payment.reload.metadata
+      expect(audit).to include('refunded_by' => admin.id, 'refund_amount' => payment.amount.to_s('F'))
+
+      record(payment, create(:user, :admin))
+      expect(response).to have_http_status(:ok)
+      expect(payment.reload.metadata).to eq(audit)
+    end
+
+    it 'rejects customers and uncollected offline payments' do
+      payment = pay('bank_transfer')
+      record(payment, customer)
+      expect(response).to have_http_status(:forbidden)
+      record(payment, admin)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(payment.reload).to be_pending
+    end
+
+    it 'rejects online payments' do
+      payment = pay('stripe')
+      record(payment, admin)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(payment.reload).to be_completed
+    end
+  end
+
   describe 'completing a return' do
     def return_one_unit
       order.update!(status: 'delivered', delivered_at: Time.current)

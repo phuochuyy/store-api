@@ -59,10 +59,14 @@ module Payments
         payment = find_payment(gateway, event.dig(*config[:transaction_id]))
         return reply(:not_found, error: 'Payment not found') unless payment
 
+        apply_event(gateway, event_id, event_type, payment, action)
+      end
+
+      def apply_event(gateway, event_id, event_type, payment, action)
         # requires_new: a duplicate rolls back to its own savepoint, not an outer transaction.
         PaymentWebhookEvent.transaction(requires_new: true) do
           PaymentWebhookEvent.create!(gateway: gateway, event_id: event_id, event_type: event_type, payment: payment)
-          send(action, payment, event_id)
+          payment.order.with_lock { send(action, payment.reload, event_id) }
         end
         reply(:ok, processed: true)
       rescue ActiveRecord::RecordNotUnique

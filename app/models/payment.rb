@@ -256,6 +256,12 @@ class Payment < ApplicationRecord
   def sync_order_payment_status
     new_order_payment_status = order_payment_status_after_change
     order.update!(payment_status: new_order_payment_status) if new_order_payment_status
+    return unless completed?
+
+    order.payments.pending.joins(:payment_method)
+         .where(payment_methods: { gateway_type: PaymentMethod::OFFLINE_GATEWAY_TYPES }).find_each do |other|
+      other.mark_as_cancelled!(reason: 'Order paid by another payment')
+    end
   end
 
   # The order payment status this payment's new status leads to, or nil to leave it as is. A
