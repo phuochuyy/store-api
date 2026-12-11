@@ -1,40 +1,40 @@
-# Tài liệu Store API
+# Store API documentation
 
-> Cập nhật theo commit: `2ba3302` · Ngày: 2026-11-25
+> Updated as of commit: `2ba3302` · Date: 2026-11-25
 
-Đây là tài liệu nội bộ để hiểu dự án và định hướng phát triển. Cách cài đặt và chạy dự án nằm ở [README gốc](../README.md).
+Internal documentation for understanding the project and where it is heading. How to install and run the project is in the [root README](../README.md).
 
-## Thứ tự nên đọc
+## Reading order
 
-| # | Tài liệu | Đọc khi |
+| # | Document | Read it when |
 |---|---|---|
-| 1 | [onboarding/01-architecture.md](onboarding/01-architecture.md) | Ngày đầu: các tầng, vòng đời request, quy ước code, checklist thêm tính năng |
-| 2 | [onboarding/02-domain-map.md](onboarding/02-domain-map.md) | Trước khi sửa nghiệp vụ: domain, state machine, coupling |
+| 1 | [onboarding/01-architecture.md](onboarding/01-architecture.md) | On day one: layers, request lifecycle, code conventions, checklist for adding a feature |
+| 2 | [onboarding/02-domain-map.md](onboarding/02-domain-map.md) | Before changing business logic: domains, state machines, coupling |
 | 2b | [onboarding/06-ecommerce-domain-tree.md](onboarding/06-ecommerce-domain-tree.md) | To see what the project has, and lacks, compared with a standard ecommerce shop |
-| 3 | [onboarding/03-data-model.md](onboarding/03-data-model.md) | Trước khi viết migration: ER, ràng buộc, PostgreSQL |
-| 4 | [onboarding/04-infra-and-ops.md](onboarding/04-infra-and-ops.md) | Khi chạy service, CI, log, search, Swagger |
-| 5 | [onboarding/05-testing.md](onboarding/05-testing.md) | Trước khi viết test: mẫu contract spec, vùng chưa có test |
-| 6 | [known-issues.md](known-issues.md) | Trước khi nhận việc: các lỗi đã xác minh, mã `KI-xxx` |
-| 7 | [roadmap/target-stack-gap.md](roadmap/target-stack-gap.md) | So sánh hiện trạng với target stack |
-| 8 | [roadmap/roadmap.md](roadmap/roadmap.md) | Kế hoạch theo giai đoạn, chạy hoàn toàn ở local |
+| 3 | [onboarding/03-data-model.md](onboarding/03-data-model.md) | Before writing a migration: ER diagram, constraints, PostgreSQL |
+| 4 | [onboarding/04-infra-and-ops.md](onboarding/04-infra-and-ops.md) | When running services, CI, logs, search, Swagger |
+| 5 | [onboarding/05-testing.md](onboarding/05-testing.md) | Before writing tests: contract spec pattern, areas without tests |
+| 6 | [known-issues.md](known-issues.md) | Before picking up work: verified bugs, `KI-xxx` IDs |
+| 7 | [roadmap/target-stack-gap.md](roadmap/target-stack-gap.md) | Comparing the current state with the target stack |
+| 8 | [roadmap/roadmap.md](roadmap/roadmap.md) | The phased plan, run entirely on a local machine |
 
-## Tóm tắt nhanh
-- **Dự án:** Rails 8.1 API-only, monolith một DB (PostgreSQL). Dùng Redis, Sidekiq, JWT, và Elasticsearch (tùy chọn).
-- **Các tầng:** controller → validator → policy → service → serializer. Response luôn theo khung `{ success, data, message }`.
-- **Sức khỏe hiện tại:**
-  - 759 test pass trên PostgreSQL. Coverage là 61,4% số dòng (đo giống CI), ngưỡng ratchet đặt ở 60%.
-  - **36 lỗi đã ghi nhận, 30 đã sửa và 1 không còn áp dụng**. Còn 5 lỗi Low đang mở, xem [known-issues.md](known-issues.md).
-- **Hướng đi:** sửa lỗi → đồng nhất code → dữ liệu PostgreSQL → observability → modular monolith → microservice đầu tiên (Notification) → DynamoDB → K8s và IaC trên local.
+## Quick summary
+- **Project:** Rails 8.1 API-only, a single-database monolith (PostgreSQL). Uses Redis, Sidekiq, JWT, and Elasticsearch (optional).
+- **Layers:** controller → validator → policy → service → serializer. Responses always use the `{ success, data, message }` envelope.
+- **Current health:**
+  - 769 tests pass on PostgreSQL. Line coverage was 61.4% (measured as CI measures it); the ratchet threshold is 60%.
+  - **36 issues recorded, 33 fixed and 1 no longer applies.** 2 Low issues are still open, both partly fixed; see [known-issues.md](known-issues.md).
+- **Direction:** fix bugs → unify the code → ecommerce features (phase E) → PostgreSQL data → observability → modular monolith → first microservice (Notification) → DynamoDB → K8s and IaC on a local machine.
 
-## Quy ước giữ tài liệu không bị cũ
-1. **Mỗi kiến thức chỉ ghi ở một chỗ.**
-   - Lỗi chỉ được mô tả trong `known-issues.md`. Nơi khác trỏ tới `KI-xxx`.
-   - Chi tiết domain chỉ nằm ở `02-domain-map.md`.
-2. **Trỏ tới file, không dán code.** Dùng link tương đối, kèm số dòng khi cần. Số dòng có thể lệch theo thời gian; tên method thì ổn định hơn.
-3. **Chỉ ghi những gì không đọc được trực tiếp từ code:** lý do, rủi ro, coupling, lỗi, quyết định. Cột hay method cụ thể thì đọc `schema.rb` hoặc code.
-4. **Dòng `Cập nhật theo commit` ở đầu mỗi file:** khi sửa nội dung thì cập nhật hash. Xem code đã đổi bao nhiêu kể từ lần cập nhật đó:
+## Conventions that keep the docs from going stale
+1. **Each piece of knowledge lives in one place.**
+   - Bugs are described only in `known-issues.md`. Other documents point to the `KI-xxx` ID.
+   - Domain details live only in `02-domain-map.md`.
+2. **Point to files, don't paste code.** Use relative links, with line numbers when needed. Line numbers drift over time; method names are more stable.
+3. **Write down only what the code cannot tell you directly:** reasons, risks, coupling, bugs, decisions. For specific columns or methods, read `schema.rb` or the code.
+4. **The `Updated as of commit` line at the top of each file:** update the hash when you change the content. To see how much the code has changed since then:
    ```bash
    git diff --stat <hash>..HEAD -- app config db
    ```
-5. **Sửa lỗi xong thì cập nhật dòng `KI-xxx`** thành `fixed (#PR)`. Không xóa dòng, để giữ lịch sử.
-6. Quyết định kiến trúc lớn (khi tới giai đoạn 4) ghi thành ADR trong `docs/adr/NNNN-tieu-de.md`.
+5. **Once a bug is fixed, update its `KI-xxx` row** to `fixed (#PR)`. Don't delete rows, so the history is kept.
+6. Major architecture decisions (from phase 4 on) are recorded as ADRs in `docs/adr/NNNN-title.md`.

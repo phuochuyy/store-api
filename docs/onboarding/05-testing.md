@@ -1,54 +1,54 @@
 # 05 · Testing
 
-> Cập nhật theo commit: `2ba3302` · Kết quả gần nhất: 759 examples, 0 failures, 5 pending (Elasticsearch), trên PostgreSQL
+> Updated as of commit: `2ba3302` · Latest result (2026-12-11): 769 examples, 0 failures, 5 pending (Elasticsearch), on PostgreSQL
 
-Mọi file trong `spec/` đều được git theo dõi. Trước #47, spec và factory mới bị `.gitignore` ẩn mà không có cảnh báo nào ([KI-020](../known-issues.md#ki-020)). Giờ `bin/check-gitignore` chạy trong CI và trong `bin/ci` để chặn lỗi này quay lại.
+Every file in `spec/` is tracked by git. Before #47, `.gitignore` silently hid new specs and factories ([KI-020](../known-issues.md#ki-020)). Now `bin/check-gitignore` runs in CI and in `bin/ci` to keep that from coming back.
 
-## Công cụ
+## Tools
 - RSpec, FactoryBot, shoulda-matchers, database_cleaner.
-- rswag-specs để viết contract test theo OpenAPI.
-- SimpleCov để đo coverage, chỉ chạy khi đặt `COVERAGE=true`.
-- Helper ở [spec/support/](../../spec/support/):
-  - `auth_headers(user)` sinh header `Authorization: Bearer …` ([jwt_helper.rb](../../spec/support/jwt_helper.rb)).
-  - `redis_helper.rb` hỗ trợ test có dùng Redis.
+- rswag-specs for OpenAPI contract tests.
+- SimpleCov for coverage, only when `COVERAGE=true` is set.
+- Helpers in [spec/support/](../../spec/support/):
+  - `auth_headers(user)` builds an `Authorization: Bearer …` header ([jwt_helper.rb](../../spec/support/jwt_helper.rb)).
+  - `redis_helper.rb` supports tests that use Redis.
 
-## Lệnh hay dùng
+## Common commands
 ```bash
-bundle exec rspec                                   # toàn bộ, chạy trên PostgreSQL
-bundle exec rspec spec/models/order_spec.rb:42      # một test theo dòng
-COVERAGE=true bundle exec rspec                     # cả bộ test kèm coverage (giống CI), xem coverage/index.html
+bundle exec rspec                                   # everything, on PostgreSQL
+bundle exec rspec spec/models/order_spec.rb:42      # one test by line
+COVERAGE=true bundle exec rspec                     # the whole suite with coverage (as CI runs it); see coverage/index.html
 ELASTICSEARCH_URL=http://localhost:9200 bundle exec rspec spec/services/products/elasticsearch_search_spec.rb
 ```
 
-## Bố cục và độ phủ
+## Layout and coverage
 
-| Thư mục | File | Examples (ước tính) | Nội dung |
+| Folder | Files | Examples (approx.) | Contents |
 |---|---|---|---|
-| `spec/controllers/` | 6 | 229 | auth, orders, payments; các concern authentication và authorization; kiểm tra kế thừa của controller v1 |
-| `spec/models/` | 7 | 213 | order, payment, product, user, jwt_blacklist_token; spec đồng thời cho tồn kho (stock_concurrency) và lượt dùng mã (usage_limit_concurrency) |
+| `spec/controllers/` | 6 | 229 | auth, orders, payments; the authentication and authorization concerns; the v1 controller inheritance check |
+| `spec/models/` | 7 | 213 | order, payment, product, user, jwt_blacklist_token; concurrency specs for stock (stock_concurrency) and code usage (usage_limit_concurrency) |
 | `spec/services/` | 9 | 154 | `auth/*`, `auth/jwt/*`, `discounts/promotion_service`, text search, Elasticsearch search |
-| `spec/requests/` | 17 | 158 | rswag cho carts, orders, order items, payments, product variants, addresses, returns, promotions; luồng đơn hàng đầu cuối (order_lifecycle); thu hồi token với token thật (auth_revocation); mã giảm giá trên đơn (order_discounts); thanh toán với mọi `gateway_type` (payment_gateways); quà tặng promotion (promotion_gifts); hoàn tiền (refunds); webhook thanh toán (payment_webhooks); health checks; error_handling |
-| `spec/lib/` | 1 | 4 | Lọc dữ liệu nhạy cảm của Sentry, cho event đi qua pipeline thật của SDK |
-| `spec/db/` | 1 | 1 | Seed không chạy trong production ([KI-035](../known-issues.md#ki-035)) |
+| `spec/requests/` | 19 | 169 | rswag for carts, orders, order items, payments, product variants, addresses, returns, promotions; the end-to-end order flow (order_lifecycle); token revocation with real tokens (auth_revocation); discount codes on orders (order_discounts); payments with every `gateway_type` (payment_gateways); promotion gifts (promotion_gifts); refunds (refunds); payment webhooks (payment_webhooks); statistics; route coverage of the Swagger docs (api_documentation); health checks; error_handling |
+| `spec/lib/` | 1 | 4 | Sentry's sensitive-data scrubbing, with events going through the SDK's real pipeline |
+| `spec/db/` | 1 | 1 | The seed doesn't run in production ([KI-035](../known-issues.md#ki-035)) |
 
-- **Coverage gần nhất:** 61,37% số dòng và 35,22% số nhánh. Con số này đo khi eager load toàn bộ app, giống CI.
-  - Trước 26/11/2026, local đo mà không eager load, nên chỉ ra 49,43%. Trước giai đoạn 0, theo cách đo cũ đó, là 37,42% và 25,81%.
-  - Từ nay, khi đặt `COVERAGE=true`, môi trường test tự eager load ([test.rb](../../config/environments/test.rb)), nên số ở local và trên CI khớp nhau. Chênh lệch nhỏ còn lại đến từ spec Elasticsearch, vốn chỉ chạy trên CI.
-- **Ngưỡng tối thiểu:** 60% số dòng và 34% số nhánh, cấu hình trong [spec_helper.rb](../../spec/spec_helper.rb). Đây là cơ chế ratchet: mỗi khi coverage tăng thì nâng ngưỡng lên theo, không bao giờ hạ xuống.
-  - Ngưỡng tính trên toàn bộ app, nên chạy một file spec lẻ với `COVERAGE=true` sẽ fail. Chỉ bật coverage khi chạy cả bộ test.
+- **Latest coverage:** 61.37% of lines and 35.22% of branches, measured with the whole app eager loaded, as CI does.
+  - Before 2026-11-26, local runs measured without eager loading, so they showed only 49.43%. Before phase 0, with that old measurement, it was 37.42% and 25.81%.
+  - Now, when `COVERAGE=true` is set, the test environment eager loads the app ([test.rb](../../config/environments/test.rb)), so local and CI numbers match. The small remaining difference comes from the Elasticsearch specs, which only run on CI.
+- **Minimum threshold:** 60% of lines and 34% of branches, configured in [spec_helper.rb](../../spec/spec_helper.rb). It is a ratchet: whenever coverage rises, raise the threshold with it, never lower it.
+  - The threshold covers the whole app, so running a single spec file with `COVERAGE=true` fails. Only enable coverage for the full suite.
 
-**Hoàn toàn chưa có test:**
-- **Controller:** brands, categories, products, discounts, promotions, shipping, tax, users.
-- **Model:** 30 trên 33 model, trong đó có Payment, ReturnRequest, Discount, Coupon, Promotion, StockAlert.
-- **Service:** tất cả service của Orders, Payments, Discounts, Returns, StockAlerts, Carts, Shipping, Tax và Users. Một phần được phủ gián tiếp qua controller spec và request spec.
+**No tests at all yet:**
+- **Controllers:** brands, categories, products, discounts, promotions, shipping, tax, users.
+- **Models:** 30 of the 33 models, including Payment, ReturnRequest, Discount, Coupon, Promotion, StockAlert.
+- **Services:** every Orders, Payments, Discounts, Returns, StockAlerts, Carts, Shipping, Tax and Users service. Some are covered indirectly through controller and request specs.
 
-Phần lớn lỗi trong [known-issues.md](../known-issues.md) nằm đúng ở những vùng chưa có test này.
+Most bugs in [known-issues.md](../known-issues.md) sit exactly in these untested areas.
 
-## Viết request spec theo kiểu contract (khuyến nghị cho mọi endpoint mới)
-Mẫu tham khảo:
-- [carts_spec.rb](../../spec/requests/api/v1/carts_spec.rb): mẫu cơ bản.
-- [returns_spec.rb](../../spec/requests/api/v1/returns_spec.rb): kiểm tra **ba vai trò** (chủ sở hữu, customer khác, admin) và khẳng định dữ liệu không đổi khi bị 403/404.
-- [product_variants_spec.rb](../../spec/requests/api/v1/product_variants_spec.rb): response có `data` là mảng hoặc là một object.
+## Writing contract-style request specs (recommended for every new endpoint)
+Examples to follow:
+- [carts_spec.rb](../../spec/requests/api/v1/carts_spec.rb): the basic pattern.
+- [returns_spec.rb](../../spec/requests/api/v1/returns_spec.rb): checks **three roles** (owner, another customer, admin) and asserts the data is unchanged after a 403/404.
+- [product_variants_spec.rb](../../spec/requests/api/v1/product_variants_spec.rb): responses whose `data` is an array or an object.
 
 ```ruby
 require 'swagger_helper'
@@ -67,7 +67,7 @@ RSpec.describe 'Brands API', type: :request do
 
       response '201', 'created' do
         let(:body) { { brand: { name: 'Nokia' } } }
-        schema envelope({ brand: ref('Brand') })   # schema phải có trong swagger/v1/components/schemas.yaml
+        schema envelope({ brand: ref('Brand') })   # the schema must exist in swagger/v1/components/schemas.yaml
         run_test!
       end
 
@@ -82,11 +82,11 @@ RSpec.describe 'Brands API', type: :request do
 end
 ```
 
-**Mỗi endpoint cần tối thiểu các case sau:**
-- 2xx khi thành công.
-- 401 khi không có token.
-- 403 khi sai vai trò, **và** 403 hoặc 404 khi truy cập tài nguyên của người khác (IDOR, xem [KI-004](../known-issues.md#ki-004)).
-- 422 khi input sai.
+**Every endpoint needs at least these cases:**
+- 2xx on success.
+- 401 without a token.
+- 403 for the wrong role, **and** 403 or 404 when accessing someone else's resource (IDOR, see [KI-004](../known-issues.md#ki-004)).
+- 422 for invalid input.
 
-## Spec cho tình huống đồng thời
-[stock_concurrency_spec.rb](../../spec/models/stock_concurrency_spec.rb) là mẫu để kiểm tra `with_lock` bằng nhiều thread. [usage_limit_concurrency_spec.rb](../../spec/models/usage_limit_concurrency_spec.rb) dùng cùng cách này cho bộ đếm lượt dùng discount và promotion ([KI-010](../known-issues.md#ki-010)). Nên viết thêm một spec như vậy cho thao tác hủy đơn hai lần.
+## Concurrency specs
+[stock_concurrency_spec.rb](../../spec/models/stock_concurrency_spec.rb) is the pattern for testing `with_lock` with several threads. [usage_limit_concurrency_spec.rb](../../spec/models/usage_limit_concurrency_spec.rb) uses the same approach for the discount and promotion usage counters ([KI-010](../known-issues.md#ki-010)). One more such spec is worth writing for cancelling an order twice.

@@ -1,11 +1,11 @@
-# 01 · Kiến trúc và quy ước code
+# 01 · Architecture and code conventions
 
-> Cập nhật theo commit: `15319f3`
+> Updated as of commit: `15319f3`
 
-## Tổng quan
-- **Store API** là API JSON (Rails 8.1, chế độ `api_only`) cho cửa hàng bán điện thoại.
-- Mọi endpoint nằm dưới `/api/v1`, ngoại trừ ba nhóm: `/api-docs` (tài liệu API), `/health` (OkComputer) và `/track/:tracking_number` (tra cứu đơn công khai).
-- Kiến trúc là **monolith một DB**. Logic nghiệp vụ nằm trong các service object, chia theo domain trong `app/services/<domain>/`.
+## Overview
+- **Store API** is a JSON API (Rails 8.1, `api_only` mode) for a phone shop.
+- Every endpoint lives under `/api/v1`, except three groups: `/api-docs` (API documentation), `/health` (OkComputer) and `/track/:tracking_number` (public order tracking).
+- The architecture is a **single-database monolith**. Business logic lives in service objects, split by domain in `app/services/<domain>/`.
 
 ```mermaid
 flowchart LR
@@ -19,29 +19,29 @@ flowchart LR
   S --> M[(Models / DB)]
   S --> SE[Serializer<br/>app/serializers]
   S -.->|perform_later| J[Sidekiq jobs]
-  S -.-> ES[(Elasticsearch<br/>tùy chọn)]
+  S -.-> ES[(Elasticsearch<br/>optional)]
   CT --> RS[render_success / render_error]
 ```
 
-## Các tầng
+## Layers
 
-| Tầng | Trách nhiệm | Nên làm | Không nên làm |
+| Layer | Responsibility | Do | Don't |
 |---|---|---|---|
-| **Controller** | Nhận params, gọi validator/service, render | Strong params bằng `params.expect(...)` | Viết query hoặc nghiệp vụ |
-| **Validator** ([app/validators/](../../app/validators/)) | Kiểm tra input trước khi vào service | Trả về `valid?` và `errors` | Ghi DB |
-| **Policy** ([app/policies/](../../app/policies/)) | Ai được làm gì, theo `BasePolicy` (`admin?`, `authenticated?`) | Kiểm tra cả quyền sở hữu (owner) | — |
-| **Service** ([app/services/](../../app/services/)) | Nghiệp vụ, transaction, phối hợp nhiều model | Trả Hash `{ success:, ... }` hoặc `{ success: false, errors: [...] }` | Render response |
-| **Serializer** ([app/serializers/](../../app/serializers/)) | Model thành Hash JSON (Ruby thuần, `as_json`) | — | Query nặng (cẩn thận N+1: `BrandSerializer` gọi `products.count`) |
-| **Model** | Quan hệ, validation, scope, callback nhỏ | — | Gọi sang domain khác qua callback (đang có, xem coupling ở [02](02-domain-map.md)) |
+| **Controller** | Takes params, calls validators/services, renders | Strong params with `params.expect(...)` | Write queries or business logic |
+| **Validator** ([app/validators/](../../app/validators/)) | Checks input before it reaches a service | Return `valid?` and `errors` | Write to the database |
+| **Policy** ([app/policies/](../../app/policies/)) | Who may do what, based on `BasePolicy` (`admin?`, `authenticated?`) | Check ownership too | — |
+| **Service** ([app/services/](../../app/services/)) | Business logic, transactions, coordinating several models | Return a Hash `{ success:, ... }` or `{ success: false, errors: [...] }` | Render responses |
+| **Serializer** ([app/serializers/](../../app/serializers/)) | Turns a model into a JSON Hash (plain Ruby, `as_json`) | — | Heavy queries (watch for N+1: `BrandSerializer` calls `products.count`) |
+| **Model** | Associations, validations, scopes, small callbacks | — | Call into other domains through callbacks (this happens today; see coupling in [02](02-domain-map.md)) |
 
-Đọc luồng Brand trước, vì đơn giản nhất:
+Read the Brand flow first, as it is the simplest:
 1. [brands_controller.rb](../../app/controllers/api/v1/brands_controller.rb)
 2. [brand_validator.rb](../../app/validators/brand_validator.rb)
 3. [brand_service.rb](../../app/services/brands/brand_service.rb)
 4. [brand_serializer.rb](../../app/serializers/brand_serializer.rb)
 5. [brand_policy.rb](../../app/policies/brand_policy.rb)
 
-## Chuỗi kế thừa controller và concerns
+## Controller inheritance and concerns
 
 ```
 ActionController::API
@@ -50,55 +50,55 @@ ActionController::API
         │                        include Api::Authorization (authorize!, admin_only!)
         │                        include Common::Pagination, Common::Filtering
         └── Api::V1::BaseController
-            └── các controller v1
+            └── the v1 controllers
 ```
 
-- **Controller mới bắt buộc kế thừa `Api::V1::BaseController`.** [controller_inheritance_spec.rb](../../spec/controllers/api/v1/controller_inheritance_spec.rb) báo lỗi nếu làm sai, vì kế thừa `ApplicationController` thì mọi request đều 500 ([KI-002](../known-issues.md#ki-002)). Chỉ `HealthController` được miễn, vì health check phải trả lời được khi không có token.
-- **Endpoint công khai** dùng `skip_before_action :authenticate_user!`. Ví dụ: `auth_controller`, `orders#track`.
+- **A new controller must inherit from `Api::V1::BaseController`.** [controller_inheritance_spec.rb](../../spec/controllers/api/v1/controller_inheritance_spec.rb) fails otherwise, because inheriting from `ApplicationController` makes every request return 500 ([KI-002](../known-issues.md#ki-002)). Only `HealthController` is exempt, since the health check must answer without a token.
+- **Public endpoints** use `skip_before_action :authenticate_user!`. Examples: `auth_controller`, `orders#track`.
 - **[ErrorHandling](../../app/controllers/concerns/error_handling.rb):**
-  - `rescue_from` được Rails khớp **từ handler khai báo cuối lên đầu**, nên catch-all `StandardError` phải khai báo trước tiên.
+  - Rails matches `rescue_from` handlers **from the last declared to the first**, so the `StandardError` catch-all must be declared first.
   - `RecordNotFound` → 404, `RecordInvalid` → 422, `ParameterMissing` → 400.
-- **[Api::Authorization](../../app/controllers/concerns/api/authorization.rb):** khi bị từ chối, `authorize!(action, record_or_class)` và `admin_only!` **raise** `NotAuthorizedError`, và `rescue_from` trả 403. Action dừng ngay, dù hai method này được gọi trong `before_action` hay giữa thân action ([KI-003](../known-issues.md#ki-003)). Không cần, và đừng viết thêm, `return if performed?`. Khi tạo mới mà chưa có record thì truyền class, ví dụ `authorize! :create, ProductVariant`.
+- **[Api::Authorization](../../app/controllers/concerns/api/authorization.rb):** when access is denied, `authorize!(action, record_or_class)` and `admin_only!` **raise** `NotAuthorizedError`, and `rescue_from` returns 403. The action stops at once, whether these methods are called in a `before_action` or in the middle of an action ([KI-003](../known-issues.md#ki-003)). There is no need for `return if performed?`, so don't add it. When creating a record that doesn't exist yet, pass the class, for example `authorize! :create, ProductVariant`.
 
-## Định dạng response (giữ nguyên)
+## Response format (keep it)
 
 ```json
 { "success": true,  "data": { ... }, "message": "Brands retrieved successfully" }
 { "success": false, "message": "Validation failed", "errors": ["Name can't be blank"] }
 ```
 
-- **Pagination:** nên dùng [`Common::Pagination#pagination_meta`](../../app/controllers/concerns/common/pagination.rb), giới hạn `per_page` tối đa 100. Một số chỗ vẫn tự viết pagination riêng ([KI-018](../known-issues.md#ki-018)).
+- **Pagination:** use [`Common::Pagination`](../../app/controllers/concerns/common/pagination.rb) (`paginate` and `pagination_meta`), which caps `per_page` at 100. Every list endpoint and service uses it; services `extend Common::Pagination`.
 
-## Xác thực (JWT)
-- **Config** ([config.rb](../../app/services/auth/jwt/config.rb)): HS256, ký bằng `JWT_SECRET_KEY`, nếu không có thì dùng `secret_key_base`.
-- **Thời hạn:** access token 30 phút, refresh token 7 ngày. Claim `type` nhận một trong các giá trị `access`, `refresh`, `password_reset`, `email_verification`.
-- **Thu hồi token:** dùng hai lớp lưu trữ.
-  - Bảng `jwt_blacklist_tokens` là nguồn chính. Bảng lưu SHA-256 của token (`token_digest`), không lưu token thô (#55).
-  - Redis ([cache_service.rb](../../app/services/auth/jwt/cache_service.rb)) cache các token đã thu hồi theo SHA256. Logout mọi phiên tăng `users.token_version` trong PostgreSQL.
-- **Luồng:** `AuthController` → [`Auth::AuthService`](../../app/services/auth/auth_service.rb) → các service con `Jwt::*`. `Api::Authentication` gọi `TokenValidationService.authenticate` cho mỗi request.
-- **Vai trò:** `users.role` có hai giá trị, `admin` và `customer`.
+## Authentication (JWT)
+- **Config** ([config.rb](../../app/services/auth/jwt/config.rb)): HS256, signed with `JWT_SECRET_KEY`, falling back to `secret_key_base`.
+- **Lifetimes:** access tokens 30 minutes, refresh tokens 7 days. The `type` claim is one of `access`, `refresh`, `password_reset`, `email_verification`.
+- **Revoking tokens:** two storage layers.
+  - The `jwt_blacklist_tokens` table is the source of truth. It stores the token's SHA-256 (`token_digest`), never the raw token (#55).
+  - Redis ([cache_service.rb](../../app/services/auth/jwt/cache_service.rb)) caches revoked tokens by SHA-256. Logging out of every session increments `users.token_version` in PostgreSQL.
+- **Flow:** `AuthController` → [`Auth::AuthService`](../../app/services/auth/auth_service.rb) → the `Jwt::*` services. `Api::Authentication` calls `TokenValidationService.authenticate` on each request.
+- **Roles:** `users.role` has two values, `admin` and `customer`.
 
-## Quy ước bắt buộc
-1. **Dùng PostgreSQL** trong dev, test và production.
-   - Tìm kiếm text dùng [`Search::Like`](../../app/services/search/like.rb), **không viết `ILIKE`**.
-   - Cột lưu chuỗi dài (token, URL) dùng `text` hoặc lưu digest ([KI-006](../known-issues.md#ki-006)).
-2. **Thay đổi tồn kho phải qua `Product#reduce_stock` / `add_stock` hoặc phương thức tương ứng của variant.** Các method này dùng `with_lock` ([product.rb:88](../../app/models/product.rb)) và ghi `StockMovement`. Có spec kiểm tra đồng thời ở `spec/models/stock_concurrency_spec.rb`.
-3. **Style code:** RuboCop, nháy đơn, tối đa 120 ký tự mỗi dòng. Chạy `bin/rubocop -a`.
+## Required conventions
+1. **Use PostgreSQL** in development, test and production.
+   - Text search goes through [`Search::Like`](../../app/services/search/like.rb); **don't write `ILIKE`**.
+   - Columns holding long strings (tokens, URLs) use `text` or store a digest ([KI-006](../known-issues.md#ki-006)).
+2. **Stock changes must go through `Product#reduce_stock` / `add_stock` or the matching variant methods.** They use `with_lock` ([product.rb:88](../../app/models/product.rb)) and record a `StockMovement`. A concurrency spec lives in `spec/models/stock_concurrency_spec.rb`.
+3. **Code style:** RuboCop, single quotes, at most 120 characters per line. Run `bin/rubocop -a`.
 4. **Git:**
-   - Tên nhánh: `feat/…`, `fix/…`, `ci/…`, `chore/…`, `docs/…`.
-   - Commit theo Conventional Commits: `feat(search): …`, `fix(stock): …`.
-   - Trước khi mở PR, chạy `bin/ci` để kiểm tra giống như CI.
+   - Branch names: `feat/…`, `fix/…`, `ci/…`, `chore/…`, `docs/…`.
+   - Commits follow Conventional Commits: `feat(search): …`, `fix(stock): …`.
+   - Before opening a PR, run `bin/ci` to check the same things CI does.
 
-## Thêm một resource mới (checklist)
-1. Migration. Kiểm tra lại quy ước 1 ở trên.
-2. Model kèm validation, cùng factory trong `spec/factories/`.
-3. Policy: thêm chiều owner nếu dữ liệu thuộc về từng user.
-4. Validator và service: service trả Hash `success`/`errors`.
+## Adding a new resource (checklist)
+1. Migration. Re-check convention 1 above.
+2. Model with validations, plus a factory in `spec/factories/`.
+3. Policy: add the owner dimension if the data belongs to individual users.
+4. Validator and service: the service returns a Hash with `success`/`errors`.
 5. Serializer.
-6. Controller kế thừa `Api::V1::BaseController`, gọi policy bằng `before_action`, rồi thêm vào `routes.rb`.
-7. Request spec bằng rswag dùng `ContractSchemas`, mỗi endpoint có ít nhất các case 200, 401, 403 và 422. Cập nhật `swagger/v1/paths/*.yaml` và `components/schemas.yaml`, rồi chạy `bin/rails swagger:merge`.
-8. Chạy `bin/ci`.
+6. Controller inheriting from `Api::V1::BaseController`, calling its policy in a `before_action`; then add it to `routes.rb`.
+7. Request specs with rswag using `ContractSchemas`, with at least the 200, 401, 403 and 422 cases for each endpoint. Update `swagger/v1/paths/*.yaml` and `components/schemas.yaml`, then run `bin/rails swagger:merge`.
+8. Run `bin/ci`.
 
-## Thư mục ít khi phải đụng
-- `lib/tasks/`: các task swagger (`swagger:merge`, `swagger:validate`, `swagger:stats`).
-- `config/initializers/`: cấu hình Rack::Attack, Sentry, lograge, searchkick, sidekiq, okcomputer, CORS. Xem [04](04-infra-and-ops.md).
+## Folders you rarely need to touch
+- `lib/tasks/`: the swagger tasks (`swagger:merge`, `swagger:validate`, `swagger:stats`).
+- `config/initializers/`: configuration for Rack::Attack, Sentry, lograge, searchkick, sidekiq, okcomputer, CORS. See [04](04-infra-and-ops.md).
