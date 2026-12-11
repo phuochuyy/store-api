@@ -100,7 +100,7 @@ module Api
       def set_order
         return render_error('Order ID is required', :unprocessable_content) if params[:order_id].blank?
 
-        @order = (current_user.admin? ? Order : current_user.orders).find_by(id: params[:order_id])
+        @order = policy_scope(Order).find_by(id: params[:order_id])
         render_error('Order not found', :not_found) unless @order
       end
 

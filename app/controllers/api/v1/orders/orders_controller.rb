@@ -4,17 +4,15 @@ module Api
   module V1
     module Orders
       class OrdersController < Api::V1::BaseController
+        # Authorized before the lookup, so a customer gets 403 on admin actions without the order being looked up.
+        before_action -> { authorize!(action_name, Order) }, only: %i[update destroy confirm cancel ship deliver]
         before_action :set_order,
                       only: %i[show update destroy confirm cancel ship deliver apply_discount remove_discount]
-        before_action :admin_only!, only: %i[update destroy confirm cancel ship deliver]
-        before_action :ensure_order_owner_or_admin!, only: %i[show apply_discount remove_discount]
         before_action :reject_status_change, only: %i[update]
         skip_before_action :authenticate_user!, only: [:track]
 
         def index
-          # Admin: all orders. Customer: only their orders (e-commerce standard)
-          base = current_user.admin? ? Order : current_user.orders
-          @orders = base.includes(:order_items, :products).recent
+          @orders = policy_scope(Order).includes(:order_items, :products).recent
           @orders = paginate(@orders, page: params[:page], per_page: params[:per_page] || 10)
 
           render_success({
@@ -144,12 +142,6 @@ module Api
 
         private
 
-        def ensure_order_owner_or_admin!
-          return if current_user&.admin?
-
-          render_error('Order not found', :not_found) if @order.user_id != current_user&.id
-        end
-
         def ship_order_with_service
           ::Orders::ShippingService.ship_order(
             @order,
@@ -184,8 +176,9 @@ module Api
           end
         end
 
+        # Another customer's order answers 404, not 403, so its existence is not confirmed.
         def set_order
-          @order = Order.find_by(id: params[:id])
+          @order = policy_scope(Order).find_by(id: params[:id])
           render_error('Order not found', :not_found) unless @order
         end
 

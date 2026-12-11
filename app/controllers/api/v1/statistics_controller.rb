@@ -1,8 +1,7 @@
 module Api
   module V1
     class StatisticsController < Api::V1::BaseController
-      before_action :authenticate_user!
-      before_action :admin_only!
+      before_action -> { authorize!(action_name, :statistics) }
 
       def dashboard
         stats = {

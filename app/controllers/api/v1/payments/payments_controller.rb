@@ -4,8 +4,9 @@ module Api
   module V1
     module Payments
       class PaymentsController < Api::V1::BaseController
-        # admin_only! first, so a customer gets 403 on admin actions without the payment being looked up.
-        before_action :admin_only!, only: %i[index update destroy refund confirm record_manual_refund]
+        # Authorized before the lookup, so a customer gets 403 on admin actions without the payment being looked up.
+        before_action -> { authorize!(action_name, Payment) },
+                      only: %i[index update destroy refund confirm record_manual_refund]
         before_action :set_payment, only: %i[show update destroy refund confirm record_manual_refund]
         before_action :set_order, only: %i[create]
         before_action :reject_status_change, only: %i[update]
@@ -176,20 +177,15 @@ module Api
 
         # Customers only see payments of their own orders. Another user's payment answers 404,
         # not 403, so its existence is not confirmed.
+        # Another customer's payment or order answers 404, not 403, so its existence is not confirmed.
         def set_payment
-          @payment = Payment.find_by(id: params[:id])
-          return if @payment && (current_user.admin? || @payment.order.user_id == current_user.id)
-
-          render_error('Payment not found', :not_found)
+          @payment = policy_scope(Payment).find_by(id: params[:id])
+          render_error('Payment not found', :not_found) unless @payment
         end
 
+        # A missing order is reported by validate_payment_creation.
         def set_order
-          @order = Order.find_by(id: params[:order_id])
-          return unless @order
-          # Customer can only pay for their own order; admin can pay for any
-          return if current_user&.admin?
-
-          render_error('Order not found', :not_found) if @order.user_id != current_user&.id
+          @order = policy_scope(Order).find_by(id: params[:order_id])
         end
 
         def payment_params

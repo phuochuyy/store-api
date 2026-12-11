@@ -29,7 +29,7 @@ Ecommerce
 │   ├── 1.2 Email verification ............................ ✅ EmailVerificationMailer
 │   ├── 1.3 Forgotten password, change password ........... ✅ PasswordResetMailer; the code is only sent by email
 │   ├── 1.4 Log out, revoke every session ................. ✅ blacklist + users.token_version
-│   ├── 1.5 Role-based access ............................. 🟡 only admin / customer; several ways to check access (KI-018)
+│   ├── 1.5 Role-based access ............................. 🟡 only admin / customer; one policy per resource
 │   ├── 1.6 Social login (OAuth), 2FA ..................... ❌
 │   ├── 1.7 Profile, avatar ............................... ✅ /users/profile
 │   └── 1.8 Address book .................................. ✅ several addresses, a default address, validate, autocomplete

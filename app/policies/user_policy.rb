@@ -1,22 +1,14 @@
+# frozen_string_literal: true
+
 class UserPolicy < BasePolicy
-  def index?
-    admin?
-  end
+  admin_actions :index, :create, :destroy, :revoke_all_tokens
 
   def show?
     admin? || owner?
   end
 
-  def create?
-    admin?
-  end
-
   def update?
     admin? || owner?
-  end
-
-  def destroy?
-    admin?
   end
 
   private

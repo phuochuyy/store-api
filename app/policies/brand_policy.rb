@@ -1,21 +1,13 @@
+# frozen_string_literal: true
+
 class BrandPolicy < BasePolicy
+  admin_actions :create, :update, :destroy
+
   def index?
     authenticated?
   end
 
   def show?
     authenticated?
-  end
-
-  def create?
-    admin?
-  end
-
-  def update?
-    admin?
-  end
-
-  def destroy?
-    admin?
   end
 end
