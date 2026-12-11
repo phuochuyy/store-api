@@ -42,11 +42,6 @@ module Api
         end
 
         def destroy
-          unless @wishlist.user == current_user
-            return render_error('You can only remove your own wishlist items',
-                                :forbidden)
-          end
-
           @wishlist.destroy
           render_success(nil, 'Product removed from wishlist successfully')
         end
@@ -65,8 +60,9 @@ module Api
 
         private
 
+        # Another user's wishlist item answers 404, so its existence is not confirmed.
         def set_wishlist
-          @wishlist = ProductWishlist.find_by(id: params[:id])
+          @wishlist = current_user.product_wishlists.find_by(id: params[:id])
           render_error('Wishlist item not found', :not_found) unless @wishlist
         end
 

@@ -17,7 +17,7 @@ Bugs and risks found while reading the code. **Each issue is described only here
 
 When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fixed** line to its details. Don't delete rows, so the history is kept.
 
-**Current status:** 37 issues recorded, 36 fixed, 1 no longer applies. No open issues.
+**Current status:** 38 issues recorded, 37 fixed, 1 no longer applies. No open issues.
 
 ## Overview
 
@@ -60,6 +60,7 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 | [KI-035](#ki-035) | High | Running `db/seeds.rb` in production wipes all data and creates an admin with a known password | ✅ reproduced | fixed (#66) |
 | [KI-036](#ki-036) | Low | `/health/all` always returns 500, because the Sidekiq check calls a method that doesn't exist | ✅ reproduced | fixed (#66) |
 | [KI-037](#ki-037) | High | The whole payment methods API returns 500 | ✅ reproduced | fixed |
+| [KI-038](#ki-038) | High | IDOR: anyone can read another user's addresses, wishlist items and comparisons | ✅ reproduced | fixed |
 
 ---
 
@@ -485,3 +486,17 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
   - The controller calls `::Payments::` services. `Payments::PaymentMethodService` only forwarded calls and is gone, with the statistics and connectivity methods nothing called.
   - `DELETE` deactivates the method instead of deleting it, so past payments keep it; the list shows active methods only. `validate_config` is admin only and answers `is_valid` with the list of problems. Fees come from `PaymentMethod#calculate_processing_fee`.
   - [payment_methods_spec.rb](../spec/requests/api/v1/payment_methods_spec.rb) covers every action against the corrected Swagger schemas.
+
+### KI-038
+**IDOR: anyone can read another user's addresses, wishlist items and comparisons** · High
+
+- **Where:** `set_address` in [users/addresses_controller.rb](../app/controllers/api/v1/users/addresses_controller.rb), `set_wishlist` in [wishlists_controller.rb](../app/controllers/api/v1/products/wishlists_controller.rb) and `set_comparison` in [comparisons_controller.rb](../app/controllers/api/v1/products/comparisons_controller.rb) loaded the record by id alone. `show` had no further check.
+- **Reproduce:** customer A calls `GET /api/v1/users/addresses/:id` with customer B's address id and gets 200 with B's name, street and phone number. The same works for `GET /api/v1/products/wishlists/:id` and `GET /api/v1/products/comparisons/:id`. Updating, deleting or setting a default answered 403, which still confirmed the record existed.
+- **Found with it:**
+  - `POST /api/v1/products/comparisons` always answered 500: `ProductComparison#product_ids_array=` created items before the comparison was saved. The `products` association also owns `product_ids=`, so the legacy `product_ids` column (NOT NULL) was never written.
+  - `PATCH /api/v1/users/addresses/:id` refused a partial update ("Missing required fields") and reset `address_type` to `shipping` when it wasn't sent.
+- **Fixed:**
+  - The three lookups go through `current_user`'s association, so another user's record answers 404 on every action, and the hand-written 403 checks are gone.
+  - A comparison builds its items and writes the legacy column directly; replacing its products runs in a transaction. Products come back in comparison order.
+  - An address update is partial: the model validates the result, and a missing `address_type` keeps the current one.
+  - [owner_scoped_records_spec.rb](../spec/requests/api/v1/owner_scoped_records_spec.rb); on the old code the three IDOR examples fail.

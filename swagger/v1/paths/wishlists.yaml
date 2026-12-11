@@ -154,7 +154,7 @@ wishlist_by_id:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Wishlist item not found
+        description: Wishlist item not found, or another user's wishlist item
         content:
           application/json:
             schema:
@@ -197,14 +197,8 @@ wishlist_by_id:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
-      '403':
-        description: Forbidden (can only remove own wishlist items)
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Wishlist item not found
+        description: Wishlist item not found, or another user's wishlist item
         content:
           application/json:
             schema:

@@ -36,9 +36,6 @@ module Api
         end
 
         def update
-          authorization_result = authorize_comparison_update
-          return authorization_result if authorization_result
-
           product_ids = params[:product_ids] || []
           validation_result = validate_product_ids_for_comparison(product_ids)
           return validation_result if validation_result
@@ -50,11 +47,6 @@ module Api
         end
 
         def destroy
-          unless @comparison.user == current_user
-            return render_error('You can only delete your own comparisons',
-                                :forbidden)
-          end
-
           @comparison.destroy
           render_success(nil, 'Product comparison deleted successfully')
         end
@@ -99,15 +91,12 @@ module Api
           end
         end
 
-        def authorize_comparison_update
-          return nil if @comparison.user == current_user
-
-          render_error('You can only update your own comparisons', :forbidden)
-        end
-
         def update_comparison_products(product_ids)
-          @comparison.product_ids_array = product_ids
-          if @comparison.save
+          saved = ProductComparison.transaction do
+            @comparison.product_ids_array = product_ids
+            @comparison.save || raise(ActiveRecord::Rollback)
+          end
+          if saved
             render_success({ comparison: comparison_serializer(@comparison) },
                            'Product comparison updated successfully')
           else
@@ -116,14 +105,15 @@ module Api
           end
         end
 
+        # Another user's comparison answers 404, so its existence is not confirmed.
         def set_comparison
-          @comparison = ProductComparison.find_by(id: params[:id])
+          @comparison = current_user.product_comparisons.find_by(id: params[:id])
           render_error('Product comparison not found', :not_found) unless @comparison
         end
 
         def comparison_serializer(comparison)
           product_ids = comparison.product_ids_array
-          products = Product.where(id: product_ids)
+          products = Product.where(id: product_ids).index_by(&:id).values_at(*product_ids).compact
 
           {
             id: comparison.id,

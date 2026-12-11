@@ -11730,7 +11730,7 @@
             }
           },
           "404": {
-            "description": "Wishlist item not found",
+            "description": "Wishlist item not found, or another user's wishlist item",
             "content": {
               "application/json": {
                 "schema": {
@@ -11798,18 +11798,8 @@
               }
             }
           },
-          "403": {
-            "description": "Forbidden (can only remove own wishlist items)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "404": {
-            "description": "Wishlist item not found",
+            "description": "Wishlist item not found, or another user's wishlist item",
             "content": {
               "application/json": {
                 "schema": {
@@ -12153,7 +12143,7 @@
             }
           },
           "404": {
-            "description": "Comparison not found",
+            "description": "Comparison not found, or another user's comparison",
             "content": {
               "application/json": {
                 "schema": {
@@ -12169,7 +12159,7 @@
           "Product Comparisons"
         ],
         "summary": "Update product comparison",
-        "description": "Update a product comparison (only own comparisons)",
+        "description": "Update a product comparison",
         "security": [
           {
             "bearerAuth": []
@@ -12261,18 +12251,8 @@
               }
             }
           },
-          "403": {
-            "description": "Forbidden (can only update own comparisons)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "404": {
-            "description": "Comparison not found",
+            "description": "Comparison not found, or another user's comparison",
             "content": {
               "application/json": {
                 "schema": {
@@ -12288,7 +12268,7 @@
           "Product Comparisons"
         ],
         "summary": "Delete product comparison",
-        "description": "Delete a product comparison (only own comparisons)",
+        "description": "Delete a product comparison",
         "security": [
           {
             "bearerAuth": []
@@ -12340,18 +12320,8 @@
               }
             }
           },
-          "403": {
-            "description": "Forbidden (can only delete own comparisons)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "404": {
-            "description": "Comparison not found",
+            "description": "Comparison not found, or another user's comparison",
             "content": {
               "application/json": {
                 "schema": {
@@ -12367,7 +12337,7 @@
           "Product Comparisons"
         ],
         "summary": "Update product comparison",
-        "description": "Update a product comparison (only own comparisons)",
+        "description": "Update a product comparison",
         "security": [
           {
             "bearerAuth": []
@@ -12459,18 +12429,8 @@
               }
             }
           },
-          "403": {
-            "description": "Forbidden (can only update own comparisons)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "404": {
-            "description": "Comparison not found",
+            "description": "Comparison not found, or another user's comparison",
             "content": {
               "application/json": {
                 "schema": {
@@ -13276,7 +13236,7 @@
             }
           },
           "404": {
-            "description": "Address not found",
+            "description": "Address not found, or another user's address",
             "content": {
               "application/json": {
                 "schema": {
@@ -13401,18 +13361,8 @@
               }
             }
           },
-          "403": {
-            "description": "Forbidden (can only update own addresses)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "404": {
-            "description": "Address not found",
+            "description": "Address not found, or another user's address",
             "content": {
               "application/json": {
                 "schema": {
@@ -13490,18 +13440,8 @@
               }
             }
           },
-          "403": {
-            "description": "Forbidden (can only delete own addresses)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "404": {
-            "description": "Address not found",
+            "description": "Address not found, or another user's address",
             "content": {
               "application/json": {
                 "schema": {
@@ -13626,18 +13566,8 @@
               }
             }
           },
-          "403": {
-            "description": "Forbidden (can only update own addresses)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "404": {
-            "description": "Address not found",
+            "description": "Address not found, or another user's address",
             "content": {
               "application/json": {
                 "schema": {
@@ -13721,18 +13651,8 @@
               }
             }
           },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "404": {
-            "description": "Address not found",
+            "description": "Address not found, or another user's address",
             "content": {
               "application/json": {
                 "schema": {

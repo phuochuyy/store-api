@@ -158,7 +158,7 @@ product_comparison_by_id:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Comparison not found
+        description: Comparison not found, or another user's comparison
         content:
           application/json:
             schema:
@@ -168,7 +168,7 @@ product_comparison_by_id:
     tags:
       - Product Comparisons
     summary: Update product comparison
-    description: Update a product comparison (only own comparisons)
+    description: Update a product comparison
     security:
       - bearerAuth: []
     parameters:
@@ -226,14 +226,8 @@ product_comparison_by_id:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
-      '403':
-        description: Forbidden (can only update own comparisons)
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Comparison not found
+        description: Comparison not found, or another user's comparison
         content:
           application/json:
             schema:
@@ -243,7 +237,7 @@ product_comparison_by_id:
     tags:
       - Product Comparisons
     summary: Delete product comparison
-    description: Delete a product comparison (only own comparisons)
+    description: Delete a product comparison
     security:
       - bearerAuth: []
     parameters:
@@ -276,14 +270,8 @@ product_comparison_by_id:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
-      '403':
-        description: Forbidden (can only delete own comparisons)
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Comparison not found
+        description: Comparison not found, or another user's comparison
         content:
           application/json:
             schema:
@@ -293,7 +281,7 @@ product_comparison_by_id:
     tags:
     - Product Comparisons
     summary: Update product comparison
-    description: Update a product comparison (only own comparisons)
+    description: Update a product comparison
     security:
     - bearerAuth: []
     parameters:
@@ -351,14 +339,8 @@ product_comparison_by_id:
           application/json:
             schema:
               "$ref": "../components/schemas.yaml#/ErrorResponse"
-      '403':
-        description: Forbidden (can only update own comparisons)
-        content:
-          application/json:
-            schema:
-              "$ref": "../components/schemas.yaml#/ErrorResponse"
       '404':
-        description: Comparison not found
+        description: Comparison not found, or another user's comparison
         content:
           application/json:
             schema:
