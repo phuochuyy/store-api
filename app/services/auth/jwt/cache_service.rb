@@ -50,14 +50,10 @@ module Auth
           cache_key = blacklist_key(token)
           cached = redis.get(cache_key)
 
-          return cached == '1' if cached
+          return true if cached == '1'
 
-          # If not in cache, check database
           is_blacklisted = JwtBlacklistToken.blacklisted?(token)
-          # Cache the result (cache for shorter time if blacklisted)
-          expiry = is_blacklisted ? 24.hours : CACHE_EXPIRY
-          redis.setex(cache_key, expiry.to_i, is_blacklisted ? '1' : '0')
-
+          redis.setex(cache_key, 24.hours.to_i, '1') if is_blacklisted
           is_blacklisted
         rescue Redis::BaseError => e
           Rails.logger.error "Redis error in blacklisted? check: #{e.message}"

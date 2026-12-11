@@ -38,7 +38,7 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 | [KI-013](#ki-013) | Medium | `docker-compose.prod.yml` không kết nối được DB | ✅ đọc code | fixed (#66) |
 | [KI-014](#ki-014) | Low | Doanh thu dashboard tính cả đơn đã hủy | ✅ chạy thật | fixed |
 | [KI-015](#ki-015) | Low | Swagger lệch: yaml 88 path, json 59 path | ✅ chạy thật | open |
-| [KI-016](#ki-016) | Low | Blacklist JWT "fail open" khi cả Redis và DB lỗi | ✅ đọc code | open |
+| [KI-016](#ki-016) | Low | Blacklist JWT "fail open" khi cả Redis và DB lỗi | ✅ đọc code | fixed |
 | [KI-017](#ki-017) | Low | Code chết và lớp trùng lặp | ✅ đọc code | open |
 | [KI-018](#ki-018) | Low | Phân quyền và pagination làm theo nhiều kiểu khác nhau | ✅ đọc code | open |
 | [KI-019](#ki-019) | Low | `make docs` gọi rake task không tồn tại | ✅ chạy thật | open |
@@ -51,7 +51,7 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 | [KI-026](#ki-026) | Low | `shipping_status` trả `not_shipped` cho đơn đã giao | ✅ chạy thật | fixed |
 | [KI-027](#ki-027) | Medium | Confirm đơn tính tồn kho đã giữ hai lần: đơn mua hết kho không confirm được | ✅ chạy thật | fixed (#53) |
 | [KI-028](#ki-028) | Low | CI: spec Elasticsearch thỉnh thoảng fail với "index already exists" | ✅ chạy thật (CI) | fixed |
-| [KI-029](#ki-029) | Low | "Logout mọi phiên" bỏ sót token cấp trong cùng giây với lúc logout | ✅ đọc code | open |
+| [KI-029](#ki-029) | Low | "Logout mọi phiên" bỏ sót token cấp trong cùng giây với lúc logout | ✅ đọc code | fixed |
 | [KI-030](#ki-030) | High | `POST /promotions/:id/apply` luôn trả 500; cả `apply` lẫn `applicable` không kiểm tra chủ đơn | ✅ chạy thật | fixed (#62) |
 | [KI-031](#ki-031) | Medium | Promotion tặng sản phẩm thêm order item nhưng không trừ tồn kho | ✅ đọc code | fixed (#68) |
 | [KI-032](#ki-032) | Medium | Áp được mã giảm giá cho đơn đã giao hoặc đã hủy | ✅ chạy thật | fixed (#62) |
@@ -247,7 +247,7 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 ### KI-016
 **Blacklist JWT "fail open"** · Low
 
-[blacklist_service.rb:38-52](../app/services/auth/jwt/blacklist_service.rb): khi cả Redis và DB đều lỗi, `blacklisted?` trả về `false`, tức là chấp nhận token đã bị thu hồi. Code đang chủ ý ưu tiên tính sẵn sàng. Cần quyết định có chấp nhận đánh đổi này không và ghi lại lý do.
+**Đã sửa.** Nếu cả Redis và PostgreSQL đều không trả lời được, hệ thống từ chối token. Chỉ cache các token đã thu hồi.
 
 ### KI-017
 **Code chết và lớp trùng lặp** · Low
@@ -387,7 +387,7 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 - **Ở đâu:** [cache_service.rb](../app/services/auth/jwt/cache_service.rb) `set_user_logout_timestamp` lưu `Time.current.to_i`. [decode_service.rb](../app/services/auth/jwt/decode_service.rb) chỉ từ chối token khi `iat < logout_timestamp`. Cả hai đều chính xác tới giây.
 - **Hệ quả:** token của phiên khác được cấp trong cùng giây với lúc logout vẫn dùng được. Token của chính phiên logout thì đã nằm trong blacklist DB từ #55.
 - **Vì sao chưa đổi thành `<=`:** nếu đổi, người dùng logout rồi login lại ngay trong cùng giây sẽ bị từ chối token mới.
-- **Hướng sửa:** thêm `token_version` cho từng user trong DB và đưa nó vào claim của token. Logout chỉ cần tăng version, không phụ thuộc Redis hay độ chính xác của đồng hồ.
+- **Đã sửa.** Logout tăng `users.token_version` trong PostgreSQL. Các token của phiên bản trước bị từ chối ngay cả khi Redis ngừng hoạt động.
 
 ### KI-030
 **`POST /promotions/:id/apply` luôn trả 500, và không kiểm tra chủ đơn** · High

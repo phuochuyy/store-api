@@ -81,10 +81,11 @@ RSpec.describe Auth::Jwt::BlacklistService, type: :service do
     end
 
     it 'handles database errors gracefully' do
+      allow(Auth::Jwt::CacheService).to receive(:blacklisted?).and_raise(Redis::CannotConnectError)
       allow(JwtBlacklistToken).to receive(:blacklisted?).and_raise(StandardError, 'Database error')
 
       result = described_class.blacklisted?(valid_token)
-      expect(result).to be false
+      expect(result).to be true
     end
   end
 
@@ -215,21 +216,8 @@ RSpec.describe Auth::Jwt::BlacklistService, type: :service do
       expect(token1.reload.reason).to eq('Security breach')
     end
 
-    it 'sets logout timestamp in cache' do
-      result = described_class.blacklist_user_tokens(user_id, reason: 'User logout')
-
-      expect(result).to be true
-      # Only check logout timestamp if Redis is available
-      begin
-        logout_timestamp = Auth::Jwt::CacheService.get_user_logout_timestamp(user_id)
-        if logout_timestamp
-          expect(logout_timestamp).to be_present
-          expect(logout_timestamp).to be <= Time.current
-        end
-      rescue StandardError
-        # Redis may not be available in test environment, skip this check
-        skip 'Redis not available for logout timestamp check'
-      end
+    it 'increments the durable session version' do
+      expect { described_class.blacklist_user_tokens(user_id) }.to change { user.reload.token_version }.by(1)
     end
 
     it 'invalidates user cache' do

@@ -91,12 +91,19 @@ module Auth
 
         payload = Auth::Jwt::DecodeService.decode_refresh_token(refresh_token_param)
 
-        payload = Auth::Jwt::DecodeService.decode(refresh_token_param) if payload.nil?
+        if payload.nil?
+          legacy = Auth::Jwt::DecodeService.decode(refresh_token_param)
+          payload = legacy if legacy && [nil, 'access'].include?(legacy['type'])
+        end
 
         return { success: false, error: 'Invalid or expired refresh token' } unless payload
 
         user = User.find_by(id: payload['user_id'])
         return { success: false, error: 'User not found' } unless user
+
+        unless payload.fetch('token_version', 0) == user.token_version
+          return { success: false, error: 'Invalid or expired refresh token' }
+        end
 
         if payload['device_id'].present? && device_id.present? && payload['device_id'] != device_id
           Rails.logger.warn "Device mismatch for user #{user.id}: " \
@@ -154,51 +161,13 @@ module Auth
 
       # Logout: blacklist current token and (if user_id or decoded from token) all tokens for that user.
       def logout(token = nil, user_id: nil)
-        # If user_id is provided, blacklist all tokens for the user
-        # This is more secure as it invalidates all sessions
-        if user_id.present?
-          # Blacklist all user tokens (sets logout timestamp)
-          Auth::Jwt::BlacklistService.blacklist_user_tokens(
-            user_id,
-            reason: 'User logout'
-          )
-          # Also blacklist the current token if provided (for database record)
-          if token.present?
-            Auth::Jwt::BlacklistService.blacklist_token(
-              token,
-              user_id: user_id,
-              token_type: 'access',
-              reason: 'User logout'
-            )
-          end
-        # Otherwise, try to extract user_id from token
-        elsif token.present?
-          # Try to extract user_id from token if not provided
-          payload = Auth::Jwt::DecodeService.decode_raw(token)
-          extracted_user_id = payload&.dig('user_id')
+        user_id ||= Auth::Jwt::DecodeService.decode_raw(token)&.dig('user_id') if token.present?
+        if user_id && !Auth::Jwt::BlacklistService.blacklist_user_tokens(user_id, reason: 'User logout')
+          return { success: false, error: 'Could not revoke sessions' }
+        end
 
-          if extracted_user_id.present?
-            # Blacklist all tokens for better security
-            Auth::Jwt::BlacklistService.blacklist_user_tokens(
-              extracted_user_id,
-              reason: 'User logout'
-            )
-            # Also blacklist the current token (for database record)
-            Auth::Jwt::BlacklistService.blacklist_token(
-              token,
-              user_id: extracted_user_id,
-              token_type: 'access',
-              reason: 'User logout'
-            )
-          else
-            # Fallback: just blacklist the current token
-            Auth::Jwt::BlacklistService.blacklist_token(
-              token,
-              user_id: user_id,
-              token_type: 'access',
-              reason: 'User logout'
-            )
-          end
+        if token.present?
+          Auth::Jwt::BlacklistService.blacklist_token(token, user_id: user_id, token_type: 'access', reason: 'User logout')
         end
 
         { success: true, message: 'Logged out successfully' }
