@@ -38,15 +38,10 @@ RSpec.describe Auth::Jwt::CacheService, type: :service do
         expect(described_class.blacklisted?(token)).to be false
       end
 
-      it 'caches the result' do
-        # First call - should check cache and database
-        result1 = described_class.blacklisted?(token)
-        expect(result1).to be false
-
-        # Second call - should use cache (no database call)
-        allow(JwtBlacklistToken).to receive(:blacklisted?).and_raise('Should not call database')
-        result2 = described_class.blacklisted?(token)
-        expect(result2).to be false
+      it 'consults the database again after a negative lookup' do
+        expect(described_class.blacklisted?(token)).to be false
+        JwtBlacklistToken.blacklist_token(token)
+        expect(described_class.blacklisted?(token)).to be true
       end
     end
 

@@ -4,6 +4,8 @@ require 'rails_helper'
 # longer than 255 characters, which is what broke revocation on MySQL: the raw token did not fit
 # the old VARCHAR(255) column. JwtHelper tokens are shorter, so other specs never hit the limit.
 RSpec.describe 'Token revocation', type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:user) { create(:user) }
   # Clients commonly send a hashed device fingerprint; it ends up in both tokens.
   let(:headers) { { 'Content-Type' => 'application/json', 'X-Device-ID' => Digest::SHA256.hexdigest('iPhone') } }
@@ -34,6 +36,23 @@ RSpec.describe 'Token revocation', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
+    it 'revokes every existing session while permitting immediate login in the same second' do
+      freeze_time do
+        first = login
+        other = login
+        get '/api/v1/auth/me', headers: bearer(other['token'])
+        expect(response).to have_http_status(:ok)
+        post '/api/v1/auth/logout', headers: bearer(first['token'])
+        expect(response).to have_http_status(:ok)
+        get '/api/v1/auth/me', headers: bearer(other['token'])
+        expect(response).to have_http_status(:unauthorized)
+        refresh(other['refresh_token'])
+        expect(response).to have_http_status(:unauthorized)
+        get '/api/v1/auth/me', headers: bearer(login['token'])
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
     it 'logout revokes the access token' do
       token = login['token']
       get '/api/v1/auth/me', headers: bearer(token)
@@ -47,10 +66,13 @@ RSpec.describe 'Token revocation', type: :request do
     end
   end
 
+  it 'only accepts access tokens for authenticated API requests' do
+    get '/api/v1/auth/me', headers: bearer(login['refresh_token'])
+    expect(response).to have_http_status(:unauthorized)
+  end
+
   it_behaves_like 'revocation'
 
-  # Without Redis there is no per-user logout timestamp and no cache: the database blacklist is
-  # the only thing that revokes a token.
   context 'when Redis is down' do
     before do
       allow(Auth::Jwt::CacheService).to receive(:redis).and_raise(Redis::CannotConnectError, 'Redis is down')

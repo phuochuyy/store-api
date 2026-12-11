@@ -1,5 +1,8 @@
 en:
   mailers:
+    password_reset:
+      subject: "Store API password reset"
+      body: "Your password reset code is %{token}. This code expires in one hour."
     email_verification:
       subject: "Email Verification - Store API"
       resend_subject: "Resend Email Verification - Store API"
