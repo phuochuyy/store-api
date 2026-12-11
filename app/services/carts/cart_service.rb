@@ -13,7 +13,7 @@ module Carts
         {
           success: true,
           cart: cart,
-          cart_items: cart.cart_items.includes(:product)
+          cart_items: cart.cart_items
         }
       end
 
@@ -39,7 +39,7 @@ module Carts
         {
           success: true,
           cart: cart.reload,
-          cart_items: cart.cart_items.includes(:product),
+          cart_items: cart.cart_items,
           message: 'Product added to cart successfully'
         }
       rescue ActiveRecord::RecordNotFound
@@ -56,7 +56,7 @@ module Carts
           {
             success: true,
             cart: cart.reload,
-            cart_items: cart.cart_items.includes(:product),
+            cart_items: cart.cart_items,
             message: 'Product removed from cart successfully'
           }
         else
@@ -93,7 +93,7 @@ module Carts
           {
             success: true,
             cart: cart.reload,
-            cart_items: cart.cart_items.includes(:product),
+            cart_items: cart.cart_items,
             message: 'Cart updated successfully'
           }
         else
@@ -124,7 +124,7 @@ module Carts
         {
           success: true,
           cart: cart,
-          cart_items: cart.cart_items.includes(:product),
+          cart_items: cart.cart_items,
           total_items: cart.total_items,
           total_amount: cart.total_amount
         }
@@ -132,7 +132,7 @@ module Carts
 
       def merge_carts(guest_cart, user_cart)
         if guest_cart.empty?
-          return { success: true, cart: user_cart, cart_items: user_cart.cart_items.includes(:product),
+          return { success: true, cart: user_cart, cart_items: user_cart.cart_items,
                    message: 'Carts merged successfully' }
         end
 
@@ -165,7 +165,7 @@ module Carts
         {
           success: true,
           cart: user_cart.reload,
-          cart_items: user_cart.cart_items.includes(:product),
+          cart_items: user_cart.cart_items,
           message: 'Carts merged successfully'
         }
       end

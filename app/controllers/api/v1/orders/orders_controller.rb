@@ -12,7 +12,7 @@ module Api
         skip_before_action :authenticate_user!, only: [:track]
 
         def index
-          @orders = policy_scope(Order).includes(:order_items, :products).recent
+          @orders = policy_scope(Order).recent
           @orders = paginate(@orders, page: params[:page], per_page: params[:per_page] || 10)
 
           render_success({

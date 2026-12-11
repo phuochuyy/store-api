@@ -52,6 +52,7 @@ gem 'searchkick', '~> 6.2'
 
 group :development, :test do
   # Testing
+  gem 'bullet'
   gem 'database_cleaner-active_record'
   gem 'factory_bot_rails'
   gem 'rspec-rails'
