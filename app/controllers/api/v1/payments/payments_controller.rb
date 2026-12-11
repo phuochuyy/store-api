@@ -64,7 +64,7 @@ module Api
 
           refund_reason = refund_params[:reason]
 
-          result = ::Payments::PaymentProcessorService.refund_payment(
+          result = ::Payments::PaymentProcessingCoreService.refund_payment(
             payment: @payment,
             amount: refund_amount,
             reason: refund_reason
@@ -88,8 +88,7 @@ module Api
         end
 
         def confirm
-          result = ::Payments::PaymentProcessorService.confirm_offline_payment(payment: @payment,
-                                                                               confirmed_by: current_user)
+          result = ::Payments::OfflinePaymentService.confirm(payment: @payment, confirmed_by: current_user)
           return render_error(result[:error], :unprocessable_content) unless result[:success]
 
           render_success({ payment: payment_serializer(@payment.reload) }, result[:message])
@@ -112,7 +111,7 @@ module Api
         end
 
         def process_payment_creation(payment_method)
-          result = ::Payments::PaymentProcessorService.process_payment(
+          result = ::Payments::PaymentProcessingCoreService.process_payment(
             order: @order,
             payment_method: payment_method,
             payment_data: payment_params[:payment_data] || {}

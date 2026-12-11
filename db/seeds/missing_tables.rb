@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Seeds for missing tables: coupons, payments, payment_histories, product_reviews,
+# Seeds for missing tables: coupons, payments, product_reviews,
 # product_wishlists, product_comparisons, product_comparison_items, stock_movements, user_addresses
 
 Rails.logger.debug 'Creating seeds for missing tables...'
@@ -91,49 +91,11 @@ if Order.exists? && PaymentMethod.exists?
       }
     )
 
-    # Create payment history for the payment
-    # Use direct SQL insert since PaymentHistory model might not exist
-    begin
-      conn = ActiveRecord::Base.connection
-      now = Time.current
-
-      # Insert payment creation history
-      conn.execute(
-        'INSERT INTO payment_histories (payment_id, action, new_status, amount, transaction_id, ' \
-        'gateway_response, performed_by, performed_at, notes, created_at, updated_at) ' \
-        "VALUES (#{payment.id}, 'create', #{conn.quote(payment.status)}, #{payment.amount}, " \
-        "#{payment.transaction_id ? conn.quote(payment.transaction_id) : 'NULL'}, " \
-        "#{payment.gateway_response ? conn.quote(payment.gateway_response) : 'NULL'}, " \
-        "'System', #{conn.quote(payment.created_at)}, 'Payment created via seed data', " \
-        "#{conn.quote(now)}, #{conn.quote(now)})"
-      )
-
-      # Add status change history if payment is completed
-      if payment.completed?
-        conn.execute(
-          'INSERT INTO payment_histories (payment_id, action, previous_status, new_status, amount, ' \
-          'transaction_id, performed_by, performed_at, notes, created_at, updated_at) ' \
-          "VALUES (#{payment.id}, 'status_change', 'pending', 'completed', #{payment.amount}, " \
-          "#{payment.transaction_id ? conn.quote(payment.transaction_id) : 'NULL'}, " \
-          "'System', #{conn.quote(payment.processed_at)}, 'Payment processed successfully', " \
-          "#{conn.quote(now)}, #{conn.quote(now)})"
-        )
-      end
-    rescue StandardError => e
-      Rails.logger.warn { "Could not create payment history: #{e.message}" }
-    end
-
     Rails.logger.debug { "Created payment #{payment.id} for order #{order.id} with status #{payment.status}" }
   end
 end
 
 Rails.logger.debug { "Total payments created: #{Payment.count}" }
-payment_history_count = begin
-  ActiveRecord::Base.connection.execute('SELECT COUNT(*) FROM payment_histories').first[0]
-rescue StandardError
-  0
-end
-Rails.logger.debug { "Total payment histories created: #{payment_history_count}" }
 
 # ============================================================================
 # PRODUCT REVIEWS

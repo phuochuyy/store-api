@@ -180,7 +180,7 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
         # The service returns the payment it created; the controller renders that one.
         payment = create(:payment, order: order, payment_method: payment_method, status: 'completed',
                                    transaction_id: 'TXN123')
-        allow(Payments::PaymentProcessorService).to receive(:process_payment).and_return(
+        allow(Payments::PaymentProcessingCoreService).to receive(:process_payment).and_return(
           { success: true, message: 'Payment processed successfully', payment: payment }
         )
 
@@ -266,7 +266,7 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
 
       it 'returns error' do
         # Mock the service to return failure
-        allow(Payments::PaymentProcessorService).to receive(:process_payment)
+        allow(Payments::PaymentProcessingCoreService).to receive(:process_payment)
           .and_return({
                         success: false,
                         error: 'Payment processing failed',
@@ -295,7 +295,7 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
       end
 
       it 'returns error' do
-        allow(Payments::PaymentProcessorService).to receive(:process_payment)
+        allow(Payments::PaymentProcessingCoreService).to receive(:process_payment)
           .and_return({
                         success: false,
                         error: 'Payment method is not active'
@@ -334,7 +334,7 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
 
     context 'when payment is not found after service creates it' do
       it 'handles gracefully' do
-        allow(Payments::PaymentProcessorService).to receive(:process_payment)
+        allow(Payments::PaymentProcessingCoreService).to receive(:process_payment)
           .and_return({
                         success: true,
                         message: 'Payment processed successfully',
@@ -475,7 +475,7 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
       end
 
       it 'refunds payment successfully' do
-        allow(Payments::PaymentProcessorService).to receive(:refund_payment)
+        allow(Payments::PaymentProcessingCoreService).to receive(:refund_payment)
           .and_return({
                         success: true,
                         message: 'Refund processed successfully'
@@ -496,10 +496,10 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
       end
 
       it 'processes partial refund' do
-        allow(Payments::PaymentProcessorService).to receive(:refund_payment).and_return({
-                                                                                          success: true,
-                                                                                          message: 'Partial refund processed successfully'
-                                                                                        })
+        allow(Payments::PaymentProcessingCoreService).to receive(:refund_payment).and_return({
+                                                                                               success: true,
+                                                                                               message: 'Partial refund processed successfully'
+                                                                                             })
 
         post :refund, params: {
           id: payment.id,
@@ -532,7 +532,7 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
       end
 
       it 'returns error when refund processing fails' do
-        allow(Payments::PaymentProcessorService).to receive(:refund_payment)
+        allow(Payments::PaymentProcessingCoreService).to receive(:refund_payment)
           .and_return({
                         success: false,
                         error: 'Refund processing failed',
