@@ -5,9 +5,9 @@ if ENV['COVERAGE'] == 'true'
   SimpleCov.start 'rails' do
     enable_coverage :branch
     add_filter %w[/spec/ /config/ /db/ /vendor/]
-    # Ratchet: measured 79.5% of lines and 56.7% of branches on 2026-12-11 (local, without Elasticsearch),
+    # Ratchet: measured 81.0% of lines and 59.2% of branches on 2026-12-12 (local, without Elasticsearch),
     # with the app eager loaded as in CI (config/environments/test.rb). Raise it as coverage grows; never lower it.
-    minimum_coverage line: 78, branch: 55
+    minimum_coverage line: 80, branch: 58
   end
 end
 

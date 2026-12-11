@@ -1,6 +1,6 @@
 # 05 · Testing
 
-> Latest result (2026-12-11): 1042 examples, 0 failures, 5 pending (Elasticsearch), on PostgreSQL
+> Latest result (2026-12-12): 1147 examples, 0 failures, 5 pending (Elasticsearch), on PostgreSQL
 
 Every file in `spec/` is tracked by git. Before #47, `.gitignore` silently hid new specs and factories ([KI-020](../known-issues.md#ki-020)). Now `bin/check-gitignore` runs in CI and in `bin/ci` to keep that from coming back.
 
@@ -25,22 +25,21 @@ ELASTICSEARCH_URL=http://localhost:9200 bundle exec rspec spec/services/products
 
 | Folder | Files | Examples (approx.) | Contents |
 |---|---|---|---|
-| `spec/controllers/` | 6 | 224 | auth, orders, payments; the authentication and authorization concerns; the v1 controller inheritance check |
+| `spec/controllers/` | 6 | 223 | auth, orders, payments; the authentication and authorization concerns; the v1 controller inheritance check |
 | `spec/models/` | 7 | 218 | order, payment, product, user, jwt_blacklist_token; concurrency specs for stock (stock_concurrency) and code usage (usage_limit_concurrency) |
 | `spec/services/` | 9 | 156 | `auth/*`, `auth/jwt/*`, `discounts/promotion_service`, text search, Elasticsearch search |
-| `spec/policies/` | 1 | 79 | every admin-only action and every policy scope |
-| `spec/requests/` | 31 | 360 | rswag contract specs for products, brands, categories, carts, orders, order items, payments, payment methods, product variants, addresses, returns, promotions, discounts, notifications, stock alerts, shipping, tax and the user profile; the end-to-end order flow (order_lifecycle); token revocation with real tokens (auth_revocation); discount codes on orders (order_discounts); payments with every `gateway_type` (payment_gateways); promotion gifts; refunds; payment webhooks; statistics; owner-only records (owner_scoped_records); review authorization; N+1 detection on every list endpoint (list_queries); route coverage of the Swagger docs (api_documentation); health checks |
+| `spec/policies/` | 1 | 81 | every admin-only action and every policy scope |
+| `spec/requests/` | 35 | 464 | rswag contract specs for every controller: auth, products, brands, categories, reviews, wishlists, comparisons, carts, orders, order items, payments, payment methods, payment webhooks, product variants, addresses, user addresses, returns, promotions, discounts, notifications, stock alerts, shipping, tax, statistics and the user profile; the end-to-end order flow (order_lifecycle); token revocation with real tokens (auth_revocation); discount codes on orders (order_discounts); payments with every `gateway_type` (payment_gateways); promotion gifts; refunds; payment webhooks; statistics; owner-only records (owner_scoped_records); review authorization; N+1 detection on every list endpoint (list_queries); route coverage of the Swagger docs (api_documentation); health checks |
 | `spec/lib/` | 1 | 4 | Sentry's sensitive-data scrubbing, with events going through the SDK's real pipeline |
 | `spec/db/` | 1 | 1 | The seed doesn't run in production ([KI-035](../known-issues.md#ki-035)) |
 
-- **Latest coverage:** 79.45% of lines and 56.74% of branches (2026-12-11), measured with the whole app eager loaded, as CI does.
+- **Latest coverage:** 80.99% of lines and 59.15% of branches (2026-12-12), measured with the whole app eager loaded, as CI does.
   - Before 2026-11-26, local runs measured without eager loading, so they showed only 49.43%. Before phase 0, with that old measurement, it was 37.42% and 25.81%.
   - Now, when `COVERAGE=true` is set, the test environment eager loads the app ([test.rb](../../config/environments/test.rb)), so local and CI numbers match. The small remaining difference comes from the Elasticsearch specs, which only run on CI.
-- **Minimum threshold:** 78% of lines and 55% of branches, configured in [spec_helper.rb](../../spec/spec_helper.rb). It is a ratchet: whenever coverage rises, raise the threshold with it, never lower it.
+- **Minimum threshold:** 80% of lines and 58% of branches, configured in [spec_helper.rb](../../spec/spec_helper.rb). It is a ratchet: whenever coverage rises, raise the threshold with it, never lower it.
   - The threshold covers the whole app, so running a single spec file with `COVERAGE=true` fails. Only enable coverage for the full suite.
 
 **Still thin:**
-- **Contract specs:** auth, reviews, wishlists, comparisons, user addresses, statistics and payment webhooks have request specs but none that checks the response schema.
 - **Models:** 30 of the 33 models have no model spec, including ReturnRequest, Discount, Coupon, Promotion, StockAlert; request specs cover them indirectly.
 - **Services:** most Orders, Payments, Discounts, Returns, StockAlerts, Shipping and Tax services are covered only through request specs.
 

@@ -150,32 +150,22 @@ module Api
         return render_error('Email has already been verified', :unprocessable_content) if user.email_verified?
 
         user.verify_email!
-        render_success({ user: user }, 'Email verified successfully')
+        render_success({ user: UserSerializer.new(user).as_json }, 'Email verified successfully')
       end
 
-      # POST /api/v1/auth/resend_verification — Resend verification email (params: email).
+      # POST /api/v1/auth/resend_verification — Resend verification email (params: email). The answer is
+      # the same whether or not the account exists or is verified, so it doesn't reveal who has an account.
       def resend_verification
-        email = params[:email]
-
+        email = params[:email].to_s.strip.downcase
         return render_error('Email is required', :bad_request) if email.blank?
 
-        # Normalize email for lookup
-        normalized_email = email.to_s.strip.downcase
-        user = User.find_by(email: normalized_email)
-
-        return render_error('User not found', :not_found) unless user
-
-        return render_error('Email has already been verified', :unprocessable_content) if user.email_verified?
-
-        user.generate_email_verification_token!
-        begin
-          EmailVerificationMailer.resend_verification_email(user).deliver_now
-        rescue StandardError => e
-          Rails.logger.error "Email sending failed: #{e.message}"
-          Rails.logger.error e.backtrace.join("\n")
+        user = User.find_by(email: email)
+        if user && !user.email_verified?
+          user.generate_email_verification_token!
+          EmailVerificationMailer.resend_verification_email(user).deliver_later
         end
 
-        render_success(nil, 'Verification email sent successfully')
+        render_success(nil, 'If the account exists and is not verified yet, a verification email is on its way.')
       end
 
       # POST /api/v1/auth/revoke_all_tokens — Revoke all tokens for a user (admin only, params: user_id).
@@ -249,10 +239,10 @@ module Api
           return render_error('Current password is incorrect', :unauthorized)
         end
 
-        current_user.password = new_password
-
-        if current_user.save
-          render_success(nil, 'Password changed successfully')
+        # Raising token_version signs out every session, this one included; the answer carries new tokens.
+        if current_user.update(password: new_password, token_version: current_user.token_version + 1)
+          tokens = Auth::AuthService.issue_tokens(current_user, device_id: device_id, ip_address: request.remote_ip)
+          render_success(tokens, 'Password changed successfully. Other sessions are signed out.')
         else
           render_error('Failed to change password', :unprocessable_content, current_user.errors.full_messages)
         end
