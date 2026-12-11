@@ -23,7 +23,6 @@ class Payment < ApplicationRecord
   # Associations
   belongs_to :order
   belongs_to :payment_method
-  # PaymentHistory model may not exist, so we make this conditional
 
   # Validations
   validates :amount, presence: true, numericality: { greater_than: 0 }

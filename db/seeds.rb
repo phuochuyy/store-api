@@ -10,10 +10,6 @@ end
 # Clear existing data
 # Destroy in order to respect foreign key constraints
 Coupon.destroy_all
-# Destroy payment_histories using SQL since model may not exist
-if ActiveRecord::Base.connection.table_exists?('payment_histories')
-  ActiveRecord::Base.connection.execute('DELETE FROM payment_histories')
-end
 Payment.destroy_all
 OrderItem.destroy_all
 Order.destroy_all

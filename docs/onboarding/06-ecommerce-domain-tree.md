@@ -83,7 +83,7 @@ Ecommerce
 │   ├── 6.4 Cancelling an order ........................... ✅ restocks, refunds, gives back the discount use
 │   ├── 6.5 Public order tracking ......................... ✅ /track/:tracking_number
 │   ├── 6.6 Invoices, tax invoices ........................ ❌
-│   ├── 6.7 Order change history (audit log) .............. ❌ the payment_histories table is still in the schema but unused (KI-017)
+│   ├── 6.7 Order change history (audit log) .............. ❌ none yet; order_events is planned in phase E5
 │   └── 6.8 Internal notes, editing after ordering ........ 🟡 admins can edit items; no notes
 │
 ├── 7. Payments
