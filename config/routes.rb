@@ -31,21 +31,6 @@ Rails.application.routes.draw do
 
       # Products namespace
       namespace :products do
-        # Main products resource
-        resources :products, controller: 'products', path: '' do
-          collection do
-            get :search
-          end
-          member do
-            post :upload_image
-            delete :remove_image
-            post :add_to_wishlist
-            delete :remove_from_wishlist
-          end
-          resources :reviews, only: %i[index create], controller: 'reviews'
-          resources :variants, only: %i[index show create update destroy], controller: 'variants'
-        end
-
         # Product Reviews (standalone)
         resources :reviews, only: %i[index show update destroy], controller: 'reviews' do
           member do
@@ -66,6 +51,21 @@ Rails.application.routes.draw do
           collection do
             get :my_comparisons
           end
+        end
+
+        # Match collection names before the dynamic product ID.
+        resources :products, controller: 'products', path: '' do
+          collection do
+            get :search
+          end
+          member do
+            post :upload_image
+            delete :remove_image
+            post :add_to_wishlist
+            delete :remove_from_wishlist
+          end
+          resources :reviews, only: %i[index create], controller: 'reviews'
+          resources :variants, only: %i[index show create update destroy], controller: 'variants'
         end
       end
 

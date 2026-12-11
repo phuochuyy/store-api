@@ -17,7 +17,7 @@ Danh sách lỗi và rủi ro phát hiện khi đọc code. **Mỗi lỗi chỉ 
 
 Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` và thêm dòng **Đã sửa** vào phần chi tiết. Đừng xóa dòng, để giữ lịch sử.
 
-**Tình hình hiện tại:** 36 lỗi đã ghi nhận, 25 đã sửa. Còn mở: 0 Critical, 0 High, 0 Medium, 11 Low.
+**Current status:** 36 issues recorded, 33 fixed, 1 no longer applies. Open: 0 Critical, 0 High, 0 Medium, 2 Low (both partly fixed).
 
 ## Tổng quan
 
@@ -37,11 +37,11 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 | [KI-012](#ki-012) | Medium | Hoàn tất đổi trả / hủy đơn không hoàn tiền | ✅ đọc code | fixed (#69) |
 | [KI-013](#ki-013) | Medium | `docker-compose.prod.yml` không kết nối được DB | ✅ đọc code | fixed (#66) |
 | [KI-014](#ki-014) | Low | Doanh thu dashboard tính cả đơn đã hủy | ✅ chạy thật | fixed |
-| [KI-015](#ki-015) | Low | Swagger lệch: yaml 88 path, json 59 path | ✅ chạy thật | open |
+| [KI-015](#ki-015) | Low | Swagger lệch: yaml 88 path, json 59 path | ✅ chạy thật | fixed |
 | [KI-016](#ki-016) | Low | Blacklist JWT "fail open" khi cả Redis và DB lỗi | ✅ đọc code | fixed |
-| [KI-017](#ki-017) | Low | Code chết và lớp trùng lặp | ✅ đọc code | open |
-| [KI-018](#ki-018) | Low | Phân quyền và pagination làm theo nhiều kiểu khác nhau | ✅ đọc code | open |
-| [KI-019](#ki-019) | Low | `make docs` gọi rake task không tồn tại | ✅ chạy thật | open |
+| [KI-017](#ki-017) | Low | Code chết và lớp trùng lặp | ✅ đọc code | open (partly fixed) |
+| [KI-018](#ki-018) | Low | Phân quyền và pagination làm theo nhiều kiểu khác nhau | ✅ đọc code | open (partly fixed) |
+| [KI-019](#ki-019) | Low | `make docs` gọi rake task không tồn tại | ✅ chạy thật | fixed |
 | [KI-020](#ki-020) | Medium | `.gitignore` bỏ qua mọi spec mới, chỉ giữ các file trong whitelist | ✅ chạy thật | fixed (#47) |
 | [KI-021](#ki-021) | High | Ruby 3.4.5 dính CVE-2026-132825 (có thể dẫn tới RCE) | ✅ Brakeman 8.1.1 | fixed (#46) |
 | [KI-022](#ki-022) | Medium | `POST /addresses/validate` báo mọi địa chỉ là hợp lệ | ✅ chạy thật | fixed (#49) |
@@ -55,7 +55,7 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 | [KI-030](#ki-030) | High | `POST /promotions/:id/apply` luôn trả 500; cả `apply` lẫn `applicable` không kiểm tra chủ đơn | ✅ chạy thật | fixed (#62) |
 | [KI-031](#ki-031) | Medium | Promotion tặng sản phẩm thêm order item nhưng không trừ tồn kho | ✅ đọc code | fixed (#68) |
 | [KI-032](#ki-032) | Medium | Áp được mã giảm giá cho đơn đã giao hoặc đã hủy | ✅ chạy thật | fixed (#62) |
-| [KI-033](#ki-033) | Low | Thanh toán offline: không hoàn tiền được qua API, payment `pending` không được dọn | ✅ đọc code | open |
+| [KI-033](#ki-033) | Low | Thanh toán offline: không hoàn tiền được qua API, payment `pending` không được dọn | ✅ đọc code | fixed |
 | [KI-034](#ki-034) | Low | Hủy đơn không trả lượt dùng mã giảm giá | ✅ đọc code | fixed (#69) |
 | [KI-035](#ki-035) | High | `db/seeds.rb` chạy trong production thì xóa sạch dữ liệu và tạo admin với mật khẩu biết trước | ✅ chạy thật | fixed (#66) |
 | [KI-036](#ki-036) | Low | `/health/all` luôn trả 500, vì check Sidekiq gọi method không tồn tại | ✅ chạy thật | fixed (#66) |
@@ -243,6 +243,7 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 - Lúc ghi nhận, chỉ 3 request spec (carts, orders, payments) kiểm tra response theo schema. Từ #49 đến #52 đã có thêm variants, addresses, returns và order items.
 - **Lỗi gõ `get::`** ở 17 operation trong 12 file `swagger/v1/paths/*.yaml`: YAML đọc thành key `"get:"`, nên các thao tác GET đó không có trong tài liệu. Tìm bằng `grep -rn 'get::' swagger/v1/paths`.
 - Lệnh kiểm tra: `ruby -ryaml -rjson -e 'y=YAML.load_file("swagger/v1/swagger.yaml");j=JSON.parse(File.read("swagger/v1/swagger.json"));p y["paths"].size, j["paths"].size'`
+- **Fixed:** `swagger.yaml` and `swagger.json` both document 104 paths, the `get::` typos are gone, and returns are documented under `/api/v1/returns`. [api_documentation_spec.rb](../spec/requests/api/v1/api_documentation_spec.rb) fails when a route under `/api/v1` or `/track` is missing from `/api-docs/swagger.json` or documented with the wrong HTTP method. Response-schema contract specs for every endpoint remain a phase 1 goal.
 
 ### KI-016
 **Blacklist JWT "fail open"** · Low
@@ -260,6 +261,7 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 - **Lớp chỉ chuyển tiếp:** `Payments::PaymentProcessorService` chỉ gọi thẳng sang core service và webhook service.
 - **Action không có route:** nhiều action trong `notifications_controller` (`unread_count`, `recent`, `send_daily_summary`…) và `stock_alerts_controller` (`resolve`, `dismiss`, `bulk_operation`…).
 - **Method công khai nhầm:** một số helper để `public` lẽ ra phải `private` (payments, payment methods, comparisons, reviews, statistics). `ShippingController#methods` ghi đè `Object#methods` của Ruby.
+- **Partly fixed:** the unused services, `Coupon#use!`, the `track_*` methods and the payment history serializer, the `square` branch, the unrouted actions and the misplaced public helpers are gone; `ShippingController#methods` is now `#available_methods`. Still open: `Payments::PaymentProcessorService` only forwards calls, and the `payment_histories` table is still in the schema with no code using it.
 
 ### KI-018
 **Phân quyền và pagination làm theo nhiều kiểu** · Low
@@ -274,11 +276,14 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
   2. Tự viết trong service (brands, products), không giới hạn.
   3. Dựng trực tiếp trong controller (orders, categories, payments).
 - **Status code 422 lẫn lộn:** `:unprocessable_content` và `:unprocessable_entity`.
+- **Partly fixed:** categories, discounts, promotions, variants and returns authorize through their policies in a `before_action`; `ensure_admin!` is gone. Every list endpoint and service paginates through `Common::Pagination`. Only `:unprocessable_content` is used. Still open: orders, order items, payments, payment methods, stock alerts, shipping, tax and statistics still call `admin_only!`.
 
 ### KI-019
 **`make docs` gọi task không tồn tại** · Low
 
 [Makefile:180](../Makefile) gọi `rails swagger:docs`, nhưng chỉ có `swagger:merge`, `swagger:validate`, `swagger:generate`… Ngoài ra, README hướng dẫn `make docker-dev-up`, nhưng target này nằm trong `Makefile.docker`, không phải `Makefile`. Phải chạy `make -f Makefile.docker docker-dev-up`.
+
+**Fixed.** `make docs` runs `rake swagger:merge`, and the README calls the Docker targets with `make -f Makefile.docker`.
 
 ### KI-020
 **`.gitignore` bỏ qua mọi spec mới** · Medium
@@ -433,6 +438,7 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
   - Thêm action hoàn tiền thủ công: admin ghi nhận đã trả lại tiền, payment chuyển sang `refunded`.
   - Khi hủy đơn, hoặc khi một payment khác hoàn tất, chuyển các payment offline `pending` của đơn sang `cancelled`.
 - **Đã sửa một phần (#69):** khi hủy đơn, payment offline đang `pending` được chuyển sang `cancelled`. Còn mở: action hoàn tiền thủ công, và payment `pending` khi đơn đã trả bằng cách khác.
+- **Fixed:** admins record a full refund paid outside the app with `POST /payments/:id/record_manual_refund`, which marks the payment `refunded`. When a payment completes, the order's other pending offline payments are cancelled. A data migration cancelled the pending offline payments left on paid, refunded or cancelled orders.
 
 ### KI-034
 **Hủy đơn không trả lượt dùng mã giảm giá** · Low

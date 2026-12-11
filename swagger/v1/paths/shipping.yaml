@@ -20,7 +20,7 @@ shipping_methods:
                 data:
                   type: array
                   items:
-                    $ref: './components/schemas.yaml#/ShippingMethod'
+                    $ref: '../components/schemas.yaml#/ShippingMethod'
                 message:
                   type: string
                   example: "Shipping methods retrieved successfully"
@@ -29,7 +29,7 @@ shipping_methods:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 shipping_calculate:
   get:
@@ -116,19 +116,19 @@ shipping_calculate:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '422':
         description: Unprocessable entity
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 shipping_zones:
   get:
@@ -152,7 +152,7 @@ shipping_zones:
                 data:
                   type: array
                   items:
-                    $ref: './components/schemas.yaml#/ShippingZone'
+                    $ref: '../components/schemas.yaml#/ShippingZone'
                 message:
                   type: string
                   example: "Shipping zones retrieved successfully"
@@ -161,11 +161,11 @@ shipping_zones:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (Admin only)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 

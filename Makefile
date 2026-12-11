@@ -177,7 +177,7 @@ shell-redis:
 	docker compose exec redis redis-cli
 
 docs:
-	bundle exec rails swagger:docs
+	bundle exec rake swagger:merge
 
 health:
 	@echo "Checking application health..."

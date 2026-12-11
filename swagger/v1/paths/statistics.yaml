@@ -1,6 +1,5 @@
-statistics:
-  dashboard:
-    get:
+dashboard:
+  get:
     tags:
       - Statistics
     summary: Get dashboard statistics
@@ -47,16 +46,16 @@ statistics:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Admin access required
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  inventory:
-    get:
+inventory:
+  get:
     tags:
       - Statistics
     summary: Get inventory statistics
@@ -114,16 +113,16 @@ statistics:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Admin access required
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  sales:
-    get:
+sales:
+  get:
     tags:
       - Statistics
     summary: Get sales statistics
@@ -204,10 +203,10 @@ statistics:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Admin access required
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'

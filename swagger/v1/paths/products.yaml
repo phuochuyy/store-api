@@ -38,9 +38,9 @@ products:
                     products:
                       type: array
                       items:
-                        $ref: './components/schemas.yaml#/Product'
+                        $ref: '../components/schemas.yaml#/Product'
                     pagination:
-                      $ref: './components/schemas.yaml#/Pagination'
+                      $ref: '../components/schemas.yaml#/Pagination'
                 message:
                   type: string
                   example: "Products retrieved successfully"
@@ -49,7 +49,7 @@ products:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   post:
     tags:
@@ -104,7 +104,7 @@ products:
                   type: object
                   properties:
                     product:
-                      $ref: './components/schemas.yaml#/Product'
+                      $ref: '../components/schemas.yaml#/Product'
                 message:
                   type: string
                   example: "Product created successfully"
@@ -113,30 +113,30 @@ products:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Admin access required
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  product_by_id:
-    get:
-      tags:
-        - Products
-      summary: Get product by ID
-      description: Get detailed information about a specific product
-      security:
-        - bearerAuth: []
-      parameters:
-      - name: id
-        in: path
-        required: true
-        description: Product ID
-        schema:
-          type: integer
-          example: 1
+product_by_id:
+  get:
+    tags:
+      - Products
+    summary: Get product by ID
+    description: Get detailed information about a specific product
+    security:
+      - bearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Product ID
+      schema:
+        type: integer
+        example: 1
     responses:
       '200':
         description: Product retrieved successfully
@@ -152,7 +152,7 @@ products:
                   type: object
                   properties:
                     product:
-                      $ref: './components/schemas.yaml#/Product'
+                      $ref: '../components/schemas.yaml#/Product'
                 message:
                   type: string
                   example: "Product retrieved successfully"
@@ -161,7 +161,7 @@ products:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   patch:
     tags:
@@ -212,7 +212,7 @@ products:
                   type: object
                   properties:
                     product:
-                      $ref: './components/schemas.yaml#/Product'
+                      $ref: '../components/schemas.yaml#/Product'
                 message:
                   type: string
                   example: "Product updated successfully"
@@ -221,7 +221,7 @@ products:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   delete:
     tags:
@@ -257,10 +257,69 @@ products:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  search:
-    get::
+  put:
+    tags:
+    - Products
+    summary: Update product
+    description: Update product information (Admin only)
+    security:
+    - bearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Product ID
+      schema:
+        type: integer
+        example: 1
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                example: iPhone 15 Pro Max
+              description:
+                type: string
+                example: Updated description
+              price:
+                type: string
+                example: '1099.99'
+              stock_quantity:
+                type: integer
+                example: 75
+    responses:
+      '200':
+        description: Product updated successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  properties:
+                    product:
+                      "$ref": "../components/schemas.yaml#/Product"
+                message:
+                  type: string
+                  example: Product updated successfully
+      '404':
+        description: Product not found
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+search:
+  get:
     tags:
       - Products
     summary: Search products
@@ -306,15 +365,15 @@ products:
                     products:
                       type: array
                       items:
-                        $ref: './components/schemas.yaml#/Product'
+                        $ref: '../components/schemas.yaml#/Product'
                     pagination:
-                      $ref: './components/schemas.yaml#/Pagination'
+                      $ref: '../components/schemas.yaml#/Pagination'
                 message:
                   type: string
                   example: "Search results retrieved successfully"
 
-  upload_image:
-    post::
+upload_image:
+  post:
     tags:
       - Products
     summary: Upload product image
@@ -355,8 +414,8 @@ products:
                   type: string
                   example: "Image uploaded successfully"
 
-  remove_image:
-    delete::
+remove_image:
+  delete:
     tags:
       - Products
     summary: Remove product image
@@ -385,3 +444,36 @@ products:
                 message:
                   type: string
                   example: "Image removed successfully"
+products_add_to_wishlist:
+  post:
+    tags:
+    - Products
+    summary: Add the product to the current wishlist
+    security:
+    - bearerAuth: []
+    responses:
+      '200':
+        description: Add the product to the current wishlist
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+
+products_remove_from_wishlist:
+  delete:
+    tags:
+    - Products
+    summary: Remove the product from the current wishlist
+    security:
+    - bearerAuth: []
+    responses:
+      '200':
+        description: Remove the product from the current wishlist
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
