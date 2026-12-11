@@ -324,6 +324,10 @@ components:
       "$ref": "./components/schemas.yaml#/User"
     Product:
       "$ref": "./components/schemas.yaml#/Product"
+    NamedRef:
+      "$ref": "./components/schemas.yaml#/NamedRef"
+    ProductRequest:
+      "$ref": "./components/schemas.yaml#/ProductRequest"
     Brand:
       "$ref": "./components/schemas.yaml#/Brand"
     Category:
@@ -348,6 +352,8 @@ components:
       "$ref": "./components/schemas.yaml#/Notification"
     StockAlert:
       "$ref": "./components/schemas.yaml#/StockAlert"
+    StockAlertDetail:
+      "$ref": "./components/schemas.yaml#/StockAlertDetail"
     PaymentMethod:
       "$ref": "./components/schemas.yaml#/PaymentMethod"
     PaymentMethodSummary:

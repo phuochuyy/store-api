@@ -1,9 +1,5 @@
-# Checks discount params before they reach the model. On update, pass the discount: the params
-# are checked merged over its current values, so a partial update only sends what changes.
 class DiscountValidator
-  include ActiveModel::Model
-  include ActiveModel::Attributes
-  include ActiveModel::Validations
+  include ParamsValidator
 
   attribute :name, :string
   attribute :description, :string
@@ -35,12 +31,6 @@ class DiscountValidator
   validate :valid_date_range
   validate :valid_conditions_json
   validate :valid_applies_to_ids
-
-  def self.for(discount, params)
-    current = discount ? discount.attributes.slice(*attribute_names) : {}
-    current['conditions'] = current['conditions'].to_json unless current['conditions'].nil?
-    new(current.merge(params.to_h.stringify_keys))
-  end
 
   # The model stores codes in upper case, so a lower-case code is accepted too.
   def code=(value)

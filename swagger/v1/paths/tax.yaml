@@ -2,104 +2,86 @@ tax_calculate:
   get:
     tags:
       - Tax
-    summary: Calculate tax
-    description: Calculate tax for cart items based on destination
+    summary: "Tax on my cart"
+    description: "Tax on the signed-in user's active cart for a destination."
     security:
       - bearerAuth: []
     parameters:
-      - name: country_code
-        in: query
-        required: true
-        schema:
-          type: string
-          pattern: '^[A-Z]{2}$'
-        description: Country code (ISO 3166-1 alpha-2)
-        example: "US"
-      - name: region
-        in: query
-        required: false
-        schema:
-          type: string
-        description: Region/State code
-        example: "CA"
-      - name: address
-        in: query
-        required: false
-        schema:
-          type: object
-        description: Full address object (alternative to separate params)
+      - {name: country_code, in: query, required: false, description: "Required, e.g. US", schema: {type: string}}
+      - {name: region, in: query, required: false, description: "State or province", schema: {type: string}}
     responses:
       '200':
-        description: Tax calculated successfully
+        description: "Tax calculated"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [tax_amount, tax_rate, tax_breakdown]
                   properties:
                     tax_amount:
-                      type: number
+                      type: string
                       format: decimal
-                      example: 8.50
                     tax_rate:
                       type: object
+                      required: [id, name, rate, type]
                       properties:
                         id:
                           type: integer
-                          example: 1
                         name:
                           type: string
-                          example: "California Sales Tax"
                         rate:
-                          type: number
+                          type: string
                           format: decimal
-                          example: 8.5
+                          description: Percent
                         type:
                           type: string
                           enum: [VAT, GST, Sales]
-                          example: "Sales"
                     tax_breakdown:
                       type: array
                       items:
                         type: object
+                        required: [product_id, tax_rate_id, tax_rate_value, tax_amount, subtotal]
                         properties:
                           order_item_id:
                             type: integer
+                            nullable: true
                           product_id:
                             type: integer
                           tax_rate_id:
                             type: integer
                           tax_rate_value:
-                            type: number
+                            type: string
                             format: decimal
                           tax_amount:
-                            type: number
+                            type: string
                             format: decimal
                           subtotal:
-                            type: number
+                            type: string
                             format: decimal
                 message:
                   type: string
                   example: "Tax calculated successfully"
       '400':
-        description: Bad request
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
-      '401':
-        description: Unauthorized
+        description: "The cart is empty, or country_code is missing"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '422':
-        description: Unprocessable entity
+        description: "No tax rate covers the destination"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Unauthorized"
         content:
           application/json:
             schema:
@@ -109,33 +91,21 @@ tax_rates:
   get:
     tags:
       - Tax
-    summary: Get tax rates
-    description: Get tax rates (Admin only). Can filter by country and region
+    summary: "List active tax rates (admin)"
+    description: "Optionally for one country or region."
     security:
       - bearerAuth: []
     parameters:
-      - name: country_code
-        in: query
-        required: false
-        schema:
-          type: string
-          pattern: '^[A-Z]{2}$'
-        description: Filter by country code
-        example: "US"
-      - name: region
-        in: query
-        required: false
-        schema:
-          type: string
-        description: Filter by region
-        example: "CA"
+      - {name: country_code, in: query, required: false, schema: {type: string}}
+      - {name: region, in: query, required: false, description: "Used with country_code", schema: {type: string}}
     responses:
       '200':
-        description: Tax rates retrieved successfully
+        description: "Tax rates retrieved"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
@@ -148,15 +118,14 @@ tax_rates:
                   type: string
                   example: "Tax rates retrieved successfully"
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
-        description: Forbidden (Admin only)
+        description: "Admin access required"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
-
