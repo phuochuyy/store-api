@@ -189,11 +189,10 @@ yarn.lock
 # PostgreSQL
 *.pgsql
 *.sql
-!docker/mysql/init/*.sql
 backup_*.sql
 *.dump
 
-# MySQL
+# Compressed SQL backups
 *.sql.gz
 *.sql.bz2
 

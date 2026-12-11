@@ -12,7 +12,7 @@
 ```mermaid
 flowchart LR
   P0[0 · Sửa lỗi] --> P1[1 · Đồng nhất]
-  P1 --> P2[2 · Data/Aurora]
+  P1 --> P2[2 · PostgreSQL]
   P1 --> P3[3 · Observability]
   P2 --> P4[4 · Microservices]
   P3 --> P4
@@ -71,13 +71,12 @@ flowchart LR
 
 **Kỹ năng thể hiện:** thiết kế API nhất quán, tài liệu hóa API, refactor an toàn có test bảo vệ.
 
-## Giai đoạn 2 · Data hướng Aurora MySQL
-- **MySQL làm mặc định trong dev** (`DB_ADAPTER=trilogy`), PostgreSQL chỉ còn là lượt thứ hai trong matrix CI.
-- **Rà toàn bộ cột `string`** chứa token, URL và mã code. Chuẩn hóa collation cho các cột `code` ([03-data-model](../onboarding/03-data-model.md#tương-thích-mysql--aurora-mysql)).
+## Giai đoạn 2 · Dữ liệu PostgreSQL
+- **Rà toàn bộ cột `string`** chứa token, URL và mã code. Chuẩn hóa collation cho các cột `code` ([03-data-model](../onboarding/03-data-model.md#quy-ước-khi-viết-migration)).
 - **Idempotency key cho `POST /payments` và tạo đơn.** Có bảng `idempotency_keys` và header `Idempotency-Key`.
-- **Read replica giả lập:** Rails multiple databases (`reading`/`writing`) chạy trên một MySQL primary và một replica trong compose. Mô phỏng reader endpoint của Aurora.
+- **Read replica giả lập:** Rails multiple databases (`reading`/`writing`) chạy trên một PostgreSQL primary và một replica trong compose.
 - **Elasticsearch:** thêm facet (brand, category, khoảng giá), autocomplete, và dashboard so sánh độ trễ giữa ES và SQL.
-- **Tiêu chí xong:** CI xanh khi MySQL là mặc định. Có tài liệu "chạy với replica".
+- **Tiêu chí xong:** CI xanh trên PostgreSQL. Có tài liệu "chạy với replica".
 
 ## Giai đoạn 3 · Observability (tương đương Datadog/Bugsnag)
 - **Log:** giữ lograge, thêm `trace_id`, đẩy về Loki.
@@ -129,7 +128,6 @@ flowchart LR
 ## Giai đoạn 7 · Chia sẻ ra bên ngoài
 Mỗi giai đoạn nên kết thúc bằng một bài viết ngắn:
 - Giai đoạn 0: *"5 lỗi phân quyền tôi tìm thấy khi đọc một Rails API"*
-- Giai đoạn 2: *"Chạy Rails trên cả PostgreSQL và MySQL: VARCHAR(255) và những cái bẫy"*
 - Giai đoạn 4: *"Transactional outbox trong Rails, không cần Kafka"*
 
 Có thể tách các phần dùng lại được thành gem OSS nhỏ, ví dụ outbox relay hoặc bộ kiểm tra Swagger lệch với route.

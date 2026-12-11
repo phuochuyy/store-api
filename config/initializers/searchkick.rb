@@ -1,7 +1,5 @@
-# Product search on Elasticsearch through Searchkick (enabled with SEARCH_BACKEND=elasticsearch).
-# The cluster URL comes from ELASTICSEARCH_URL (default http://localhost:9200).
-#
-# Keep requests short: when the cluster is slow or down, product search falls back to SQL
-# instead of holding the request open.
-Searchkick.timeout = 2
-Searchkick.client_options = { retry_on_failure: 1, request_timeout: 2 }
+# Index creation and bulk imports need more time than interactive searches.
+Searchkick.timeout = 30
+Searchkick.search_timeout = 2
+# Retrying an index creation after a lost response can create the same index twice.
+Searchkick.client_options = { retry_on_failure: false }

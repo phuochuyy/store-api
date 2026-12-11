@@ -51,6 +51,20 @@ RSpec.describe Order, type: :model do
     end
   end
 
+  describe '#shipping_status' do
+    {
+      pending: 'not_shipped',
+      confirmed: 'not_shipped',
+      shipped: 'in_transit',
+      delivered: 'delivered',
+      cancelled: 'not_shipped'
+    }.each do |status, shipping_status|
+      it "returns #{shipping_status} for a #{status} order" do
+        expect(described_class.new(status: status).shipping_status).to eq(shipping_status)
+      end
+    end
+  end
+
   describe 'scopes' do
     let!(:recent_order) { create(:order, created_at: 1.day.ago) }
     let!(:old_order) { create(:order, created_at: 2.days.ago) }

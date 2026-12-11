@@ -36,7 +36,7 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 | [KI-011](#ki-011) | Medium | Webhook thanh toán: không có route, chữ ký giả, cột không tồn tại | ✅ đọc code | fixed (#70) |
 | [KI-012](#ki-012) | Medium | Hoàn tất đổi trả / hủy đơn không hoàn tiền | ✅ đọc code | fixed (#69) |
 | [KI-013](#ki-013) | Medium | `docker-compose.prod.yml` không kết nối được DB | ✅ đọc code | fixed (#66) |
-| [KI-014](#ki-014) | Low | Doanh thu dashboard tính cả đơn đã hủy | ✅ đọc code | open |
+| [KI-014](#ki-014) | Low | Doanh thu dashboard tính cả đơn đã hủy | ✅ chạy thật | fixed |
 | [KI-015](#ki-015) | Low | Swagger lệch: yaml 88 path, json 59 path | ✅ chạy thật | open |
 | [KI-016](#ki-016) | Low | Blacklist JWT "fail open" khi cả Redis và DB lỗi | ✅ đọc code | open |
 | [KI-017](#ki-017) | Low | Code chết và lớp trùng lặp | ✅ đọc code | open |
@@ -45,12 +45,12 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 | [KI-020](#ki-020) | Medium | `.gitignore` bỏ qua mọi spec mới, chỉ giữ các file trong whitelist | ✅ chạy thật | fixed (#47) |
 | [KI-021](#ki-021) | High | Ruby 3.4.5 dính CVE-2026-132825 (có thể dẫn tới RCE) | ✅ Brakeman 8.1.1 | fixed (#46) |
 | [KI-022](#ki-022) | Medium | `POST /addresses/validate` báo mọi địa chỉ là hợp lệ | ✅ chạy thật | fixed (#49) |
-| [KI-023](#ki-023) | Low | `db:schema:load` trên MySQL lỗi khi database đã có bảng | ✅ chạy thật | open |
+| [KI-023](#ki-023) | Low | Nạp lại schema trên MySQL | ✅ chạy thật | không còn áp dụng |
 | [KI-024](#ki-024) | Medium | Admin sửa order item không cập nhật tồn kho, kể cả với đơn đã giao | ✅ đọc code | fixed (#67) |
 | [KI-025](#ki-025) | High | Thanh toán `bank_transfer` / `cash_on_delivery` / `wallet` luôn thất bại | ✅ chạy thật | fixed (#60) |
-| [KI-026](#ki-026) | Low | `shipping_status` trả `not_shipped` cho đơn đã giao | ✅ chạy thật | open |
+| [KI-026](#ki-026) | Low | `shipping_status` trả `not_shipped` cho đơn đã giao | ✅ chạy thật | fixed |
 | [KI-027](#ki-027) | Medium | Confirm đơn tính tồn kho đã giữ hai lần: đơn mua hết kho không confirm được | ✅ chạy thật | fixed (#53) |
-| [KI-028](#ki-028) | Low | CI: spec Elasticsearch thỉnh thoảng fail với "index already exists" | ✅ chạy thật (CI) | open |
+| [KI-028](#ki-028) | Low | CI: spec Elasticsearch thỉnh thoảng fail với "index already exists" | ✅ chạy thật (CI) | fixed |
 | [KI-029](#ki-029) | Low | "Logout mọi phiên" bỏ sót token cấp trong cùng giây với lúc logout | ✅ đọc code | open |
 | [KI-030](#ki-030) | High | `POST /promotions/:id/apply` luôn trả 500; cả `apply` lẫn `applicable` không kiểm tra chủ đơn | ✅ chạy thật | fixed (#62) |
 | [KI-031](#ki-031) | Medium | Promotion tặng sản phẩm thêm order item nhưng không trừ tồn kho | ✅ đọc code | fixed (#68) |
@@ -232,7 +232,7 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 ### KI-014
 **Doanh thu tính cả đơn đã hủy** · Low
 
-[statistics_controller.rb:10](../app/controllers/api/v1/statistics_controller.rb) dùng `Order.sum(:total_amount)` không lọc theo trạng thái.
+**Đã sửa.** Dashboard và báo cáo bán hàng loại đơn đã hủy khỏi doanh thu. Tổng số đơn vẫn bao gồm đơn đã hủy.
 
 ### KI-015
 **Swagger lệch so với route thật** · Low
@@ -306,6 +306,8 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 - **Đã sửa:** #49 dừng khi `valid` là false. Contract spec ở [addresses_spec.rb](../spec/requests/api/v1/addresses_spec.rb).
 
 ### KI-023
+**Không còn áp dụng** từ khi dự án chỉ dùng PostgreSQL.
+
 **`db:schema:load` trên MySQL lỗi khi database đã có bảng** · Low
 
 - **Tái hiện:** chạy `DB_ADAPTER=trilogy DATABASE_PORT=3307 RAILS_ENV=test bin/rails db:schema:load` hai lần. Lần hai báo `Cannot drop table 'active_storage_blobs' referenced by a foreign key constraint ... on table 'active_storage_variant_records'`.
@@ -356,8 +358,8 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 
 - **Ở đâu:** [order.rb:104](../app/models/order.rb) `shipping_status` mở đầu bằng `return 'not_shipped' unless shipped?`. `shipped?` là predicate của enum, chỉ đúng khi `status == 'shipped'`. Vì vậy đơn `delivered` thoát ra từ dòng này, trước khi tới phép kiểm tra `delivered?`.
 - **Tái hiện:** `Order.new(status: 'delivered').shipping_status` trả `"not_shipped"`. Chỉ `shipped` cho ra `in_transit`, còn mọi trạng thái khác đều ra `not_shipped`.
-- **Ảnh hưởng:** trường `shipping_status` trong response order ([order_serializer_service.rb:24](../app/services/orders/order_serializer_service.rb)) và trong `GET /orders/:id/tracking` ([orders_controller.rb:108](../app/controllers/api/v1/orders/orders_controller.rb)) báo đơn đã giao là chưa gửi. Trường `status` trả về cùng lúc vẫn đúng.
-- **Hướng sửa:** kiểm tra `delivered?` trước. Thêm unit test cho cả 5 trạng thái.
+- **Ảnh hưởng:** trường `shipping_status` trong response order ([order_serializer_service.rb:24](../app/services/orders/order_serializer_service.rb)) và trong `GET /track/:tracking_number` ([orders_controller.rb:108](../app/controllers/api/v1/orders/orders_controller.rb)) báo đơn đã giao là chưa gửi. Trường `status` trả về cùng lúc vẫn đúng.
+- **Đã sửa:** kiểm tra `delivered?` trước `shipped?`. Thêm spec cho cả 5 trạng thái và kiểm tra response của trang theo dõi đơn qua API trước và sau khi giao.
 
 ### KI-027
 **Confirm đơn kiểm tra lại phần tồn kho mà chính đơn đó đã giữ** · Medium
@@ -374,11 +376,10 @@ Khi sửa xong một lỗi, đổi cột *Trạng thái* thành `fixed (#PR)` v�
 ### KI-028
 **CI: spec Elasticsearch thỉnh thoảng fail với "index already exists"** · Low
 
-- **Ở đâu:** [elasticsearch_search_spec.rb](../spec/services/products/elasticsearch_search_spec.rb) gọi `Product.reindex` trong `before`. [searchkick.rb](../config/initializers/searchkick.rb) đặt `request_timeout: 2` và `retry_on_failure: 1`.
+- **Ở đâu:** [elasticsearch_search_spec.rb](../spec/services/products/elasticsearch_search_spec.rb) gọi `Product.reindex` trong `before`. [searchkick.rb](../config/initializers/searchkick.rb) trước đây đặt `request_timeout: 2` và `retry_on_failure: 1`.
 - **Vì sao:** Elasticsearch trên CI chỉ có 512 MB heap, nên lệnh tạo index đôi khi chạy quá 2 giây. Client hết thời gian chờ và gửi lại đúng lệnh đó, trong khi lần đầu thực ra đã tạo xong, nên ES trả `resource_already_exists_exception`.
 - **Đã gặp:** job `test (mysql)` của #54, một PR chỉ sửa docs. Chạy lại job thì xanh.
-- **Tạm thời:** chạy lại job bị fail.
-- **Hướng sửa:** trong môi trường test, tăng `request_timeout` và tắt retry cho các lệnh không idempotent như tạo index.
+- **Đã sửa:** thao tác lập chỉ mục có timeout 30 giây. Truy vấn tìm kiếm giữ timeout 2 giây. Client tắt retry tự động để tránh gửi lặp yêu cầu tạo index.
 
 ### KI-029
 **"Logout mọi phiên" bỏ sót token cấp trong cùng giây với lúc logout** · Low
