@@ -1,6 +1,5 @@
 module Search
-  # Case-insensitive "contains" condition that behaves the same on PostgreSQL (ILIKE) and
-  # MySQL (LIKE under the default case-insensitive collation). The term is escaped, so a
+  # PostgreSQL case-insensitive substring search. The term is escaped, so a
   # user typing % or _ matches those characters instead of using them as wildcards.
   #
   #   Product.where(Search::Like.contains(Product.arel_table[:name], params[:q]))

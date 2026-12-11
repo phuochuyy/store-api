@@ -3,7 +3,7 @@
 # A use counter with an optional cap (used_count / usage_limit), shared by Discount and Promotion.
 #
 # Taking a use is a single conditional UPDATE, so concurrent requests can never push used_count
-# past usage_limit, on PostgreSQL or MySQL. Reading used_count, checking it and saving it back
+# past usage_limit. Reading used_count, checking it and saving it back
 # (the old increment_usage!) let every concurrent request see the same free use.
 module UsageLimited
   extend ActiveSupport::Concern

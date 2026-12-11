@@ -7,7 +7,7 @@ module Api
       def dashboard
         stats = {
           total_orders: Order.count,
-          total_revenue: Order.sum(:total_amount),
+          total_revenue: Order.not_cancelled.sum(:total_amount),
           total_products: Product.count,
           total_customers: User.where(role: 'customer').count
         }
@@ -29,33 +29,38 @@ module Api
 
       def sales
         date_range = calculate_date_range
+        return render_error('Invalid date range', :bad_request) unless date_range
+
         sales_stats = build_sales_stats(date_range)
         render_success(sales_stats, 'Sales statistics retrieved successfully')
       end
 
+      private
+
       def calculate_date_range
-        if params[:start_date] && params[:end_date]
-          Date.parse(params[:start_date])..Date.parse(params[:end_date])
-        else
-          30.days.ago..Time.current
-        end
+        return 30.days.ago..Time.current unless params.key?(:start_date) || params.key?(:end_date)
+
+        start_date = Date.parse(params[:start_date].to_s)
+        end_date = Date.parse(params[:end_date].to_s)
+        start_date.in_time_zone...end_date.next_day.in_time_zone if start_date <= end_date
+      rescue Date::Error
+        nil
       end
 
       def build_sales_stats(date_range)
         orders_in_range = Order.where(created_at: date_range)
+        sales = orders_in_range.not_cancelled
         {
-          total_sales: orders_in_range.sum(:total_amount),
+          total_sales: sales.sum(:total_amount),
           total_orders: orders_in_range.count,
-          average_order_value: orders_in_range.average(:total_amount),
-          sales_by_day: calculate_sales_by_day(orders_in_range),
-          top_customers: calculate_top_customers(orders_in_range)
+          average_order_value: sales.average(:total_amount),
+          sales_by_day: calculate_sales_by_day(sales),
+          top_customers: calculate_top_customers(sales)
         }
       end
 
       def calculate_sales_by_day(orders)
-        # PostgreSQL: use ::date; MySQL/SQLite: DATE(created_at)
-        date_expr = Order.connection.adapter_name.match?(/PostgreSQL/i) ? '(orders.created_at)::date' : 'DATE(orders.created_at)'
-        orders.reorder(nil).group(date_expr).sum(:total_amount)
+        orders.reorder(nil).group('(orders.created_at)::date').sum(:total_amount)
       end
 
       def calculate_top_customers(orders)

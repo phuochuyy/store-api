@@ -57,11 +57,19 @@ RSpec.describe 'Order lifecycle', type: :request do
     ship(order_id)
     expect(order_state(order_id)).to eq(%w[shipped paid])
 
+    get '/track/TRK1'
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.dig('data', 'order', 'shipping_status')).to eq('in_transit')
+
     deliver(order_id)
     expect(order_state(order_id)).to eq(%w[delivered paid])
 
     shown = api(:get, "/api/v1/orders/#{order_id}", as: customer)['order']
-    expect(shown).to include('status' => 'delivered', 'payment_status' => 'paid')
+    expect(shown).to include('status' => 'delivered', 'payment_status' => 'paid', 'shipping_status' => 'delivered')
+
+    get '/track/TRK1'
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.dig('data', 'order', 'shipping_status')).to eq('delivered')
   end
 
   it 'paid on delivery: ship first, pay afterwards' do

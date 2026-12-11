@@ -74,14 +74,14 @@ ActionController::API
 - **Thời hạn:** access token 30 phút, refresh token 7 ngày. Claim `type` nhận một trong các giá trị `access`, `refresh`, `password_reset`, `email_verification`.
 - **Thu hồi token:** dùng hai lớp lưu trữ.
   - Bảng `jwt_blacklist_tokens` là nguồn chính. Bảng lưu SHA-256 của token (`token_digest`), không lưu token thô (#55).
-  - Redis ([cache_service.rb](../../app/services/auth/jwt/cache_service.rb)) cache theo SHA256 của token, và lưu mốc "logout tất cả" của từng user.
+  - Redis ([cache_service.rb](../../app/services/auth/jwt/cache_service.rb)) cache các token đã thu hồi theo SHA256. Logout mọi phiên tăng `users.token_version` trong PostgreSQL.
 - **Luồng:** `AuthController` → [`Auth::AuthService`](../../app/services/auth/auth_service.rb) → các service con `Jwt::*`. `Api::Authentication` gọi `TokenValidationService.authenticate` cho mỗi request.
 - **Vai trò:** `users.role` có hai giá trị, `admin` và `customer`.
 
 ## Quy ước bắt buộc
-1. **Chạy được trên cả PostgreSQL và MySQL**, vì CI chạy matrix cả hai.
+1. **Dùng PostgreSQL** trong dev, test và production.
    - Tìm kiếm text dùng [`Search::Like`](../../app/services/search/like.rb), **không viết `ILIKE`**.
-   - Cột lưu chuỗi dài (token, URL) dùng `text` hoặc lưu digest, vì `string` trên MySQL chỉ có 255 ký tự ([KI-006](../known-issues.md#ki-006)).
+   - Cột lưu chuỗi dài (token, URL) dùng `text` hoặc lưu digest ([KI-006](../known-issues.md#ki-006)).
 2. **Thay đổi tồn kho phải qua `Product#reduce_stock` / `add_stock` hoặc phương thức tương ứng của variant.** Các method này dùng `with_lock` ([product.rb:88](../../app/models/product.rb)) và ghi `StockMovement`. Có spec kiểm tra đồng thời ở `spec/models/stock_concurrency_spec.rb`.
 3. **Style code:** RuboCop, nháy đơn, tối đa 120 ký tự mỗi dòng. Chạy `bin/rubocop -a`.
 4. **Git:**
