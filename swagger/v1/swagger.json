@@ -13401,8 +13401,8 @@
         "tags": [
           "User Profile"
         ],
-        "summary": "Get user profile",
-        "description": "Get the current user's profile",
+        "summary": "Get my profile",
+        "description": "The signed-in user, with notification preferences and addresses.",
         "security": [
           {
             "bearerAuth": []
@@ -13410,11 +13410,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Profile retrieved successfully",
+            "description": "Profile retrieved",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -13422,6 +13427,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "profile"
+                      ],
                       "properties": {
                         "profile": {
                           "$ref": "#/components/schemas/UserProfile"
@@ -13449,12 +13457,12 @@
           }
         }
       },
-      "put": {
+      "patch": {
         "tags": [
           "User Profile"
         ],
-        "summary": "Update user profile",
-        "description": "Update the current user's profile",
+        "summary": "Update my profile",
+        "description": "Changes only the fields sent.",
         "security": [
           {
             "bearerAuth": []
@@ -13487,7 +13495,12 @@
                       },
                       "phone": {
                         "type": "string",
-                        "example": "+1234567890"
+                        "example": "+1 555 0100"
+                      },
+                      "date_of_birth": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "1990-04-01"
                       },
                       "gender": {
                         "type": "string",
@@ -13510,11 +13523,16 @@
         },
         "responses": {
           "200": {
-            "description": "Profile updated successfully",
+            "description": "Profile updated",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -13522,6 +13540,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "profile"
+                      ],
                       "properties": {
                         "profile": {
                           "$ref": "#/components/schemas/UserProfile"
@@ -13537,8 +13558,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad request",
+          "422": {
+            "description": "Invalid values, for example a phone with letters or a date of birth less than 13 years ago",
             "content": {
               "application/json": {
                 "schema": {
@@ -13556,25 +13577,15 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Unprocessable entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       },
-      "patch": {
+      "put": {
         "tags": [
           "User Profile"
         ],
-        "summary": "Update user profile (partial)",
-        "description": "Partially update the current user's profile",
+        "summary": "Update my profile",
+        "description": "Changes only the fields sent.",
         "security": [
           {
             "bearerAuth": []
@@ -13586,21 +13597,33 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "profile"
+                ],
                 "properties": {
                   "profile": {
                     "type": "object",
                     "properties": {
                       "name": {
-                        "type": "string"
+                        "type": "string",
+                        "example": "John Doe"
                       },
                       "first_name": {
-                        "type": "string"
+                        "type": "string",
+                        "example": "John"
                       },
                       "last_name": {
-                        "type": "string"
+                        "type": "string",
+                        "example": "Doe"
                       },
                       "phone": {
-                        "type": "string"
+                        "type": "string",
+                        "example": "+1 555 0100"
+                      },
+                      "date_of_birth": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "1990-04-01"
                       },
                       "gender": {
                         "type": "string",
@@ -13611,7 +13634,8 @@
                         ]
                       },
                       "bio": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 1000
                       }
                     }
                   }
@@ -13622,11 +13646,16 @@
         },
         "responses": {
           "200": {
-            "description": "Profile updated successfully",
+            "description": "Profile updated",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -13634,6 +13663,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "profile"
+                      ],
                       "properties": {
                         "profile": {
                           "$ref": "#/components/schemas/UserProfile"
@@ -13649,8 +13681,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad request",
+          "422": {
+            "description": "Invalid values, for example a phone with letters or a date of birth less than 13 years ago",
             "content": {
               "application/json": {
                 "schema": {
@@ -13661,16 +13693,6 @@
           },
           "401": {
             "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -13687,8 +13709,8 @@
         "tags": [
           "User Profile"
         ],
-        "summary": "Upload profile avatar",
-        "description": "Upload a profile avatar image",
+        "summary": "Upload my avatar",
+        "description": "JPEG, PNG, GIF or WebP, at most 5 MB. Replaces the current avatar.",
         "security": [
           {
             "bearerAuth": []
@@ -13706,8 +13728,7 @@
                 "properties": {
                   "avatar": {
                     "type": "string",
-                    "format": "binary",
-                    "description": "Image file (JPEG, PNG, GIF)"
+                    "format": "binary"
                   }
                 }
               }
@@ -13716,11 +13737,16 @@
         },
         "responses": {
           "200": {
-            "description": "Avatar uploaded successfully",
+            "description": "Avatar uploaded",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -13728,6 +13754,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "profile"
+                      ],
                       "properties": {
                         "profile": {
                           "$ref": "#/components/schemas/UserProfile"
@@ -13743,8 +13772,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad request",
+          "422": {
+            "description": "No file, a file that is not an image, or a file over 5 MB",
             "content": {
               "application/json": {
                 "schema": {
@@ -13762,16 +13791,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Unprocessable entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       },
@@ -13779,8 +13798,8 @@
         "tags": [
           "User Profile"
         ],
-        "summary": "Remove profile avatar",
-        "description": "Remove the current user's profile avatar",
+        "summary": "Remove my avatar",
+        "description": "Deletes the stored file.",
         "security": [
           {
             "bearerAuth": []
@@ -13788,11 +13807,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Avatar removed successfully",
+            "description": "Avatar removed",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -13800,6 +13824,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "profile"
+                      ],
                       "properties": {
                         "profile": {
                           "$ref": "#/components/schemas/UserProfile"
@@ -13811,6 +13838,16 @@
                       "example": "Avatar removed successfully"
                     }
                   }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "There is no avatar to remove",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -17452,14 +17489,26 @@
       },
       "UserProfile": {
         "type": "object",
+        "required": [
+          "id",
+          "email",
+          "first_name",
+          "last_name",
+          "display_name",
+          "phone",
+          "date_of_birth",
+          "gender",
+          "bio",
+          "avatar_url",
+          "preferences",
+          "addresses",
+          "created_at",
+          "updated_at"
+        ],
         "properties": {
           "id": {
             "type": "integer",
             "example": 1
-          },
-          "name": {
-            "type": "string",
-            "example": "John Doe"
           },
           "email": {
             "type": "string",
@@ -17468,16 +17517,27 @@
           },
           "first_name": {
             "type": "string",
+            "nullable": true,
             "example": "John"
           },
           "last_name": {
             "type": "string",
+            "nullable": true,
             "example": "Doe"
+          },
+          "display_name": {
+            "type": "string",
+            "example": "John Doe"
           },
           "phone": {
             "type": "string",
             "nullable": true,
-            "example": "+1234567890"
+            "example": "+1 555 0100"
+          },
+          "date_of_birth": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           },
           "gender": {
             "type": "string",
@@ -17496,13 +17556,83 @@
             "type": "string",
             "nullable": true
           },
-          "role": {
-            "type": "string",
-            "enum": [
-              "customer",
-              "admin"
+          "preferences": {
+            "type": "object",
+            "required": [
+              "email_notifications_enabled",
+              "sms_notifications_enabled",
+              "push_notifications_enabled",
+              "preferences"
             ],
-            "example": "customer"
+            "properties": {
+              "email_notifications_enabled": {
+                "type": "boolean"
+              },
+              "sms_notifications_enabled": {
+                "type": "boolean"
+              },
+              "push_notifications_enabled": {
+                "type": "boolean"
+              },
+              "preferences": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "address_type",
+                "full_name",
+                "address_line1",
+                "city",
+                "postal_code",
+                "country",
+                "is_default"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "address_type": {
+                  "type": "string"
+                },
+                "full_name": {
+                  "type": "string"
+                },
+                "address_line1": {
+                  "type": "string"
+                },
+                "address_line2": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "city": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "postal_code": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                },
+                "phone": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "is_default": {
+                  "type": "boolean"
+                }
+              }
+            }
           },
           "created_at": {
             "type": "string",
