@@ -4,8 +4,8 @@ module Api
   module V1
     module Payments
       class MethodsController < Api::V1::BaseController
+        before_action -> { authorize!(action_name, PaymentMethod) }, only: %i[create update destroy stats]
         before_action :set_payment_method, only: %i[show update destroy stats]
-        before_action :admin_only!, only: %i[create update destroy stats]
 
         def index
           @payment_methods = Payments::PaymentMethodService.get_active_payment_methods

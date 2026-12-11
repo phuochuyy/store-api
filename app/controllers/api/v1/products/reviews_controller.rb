@@ -6,7 +6,7 @@ module Api
       class ReviewsController < Api::V1::BaseController
         before_action :set_product, only: %i[index create]
         before_action :set_review, only: %i[show update destroy helpful]
-        before_action :authenticate_user!, only: %i[create update destroy helpful]
+        before_action -> { authorize!(action_name, @review) }, only: %i[update destroy]
 
         def index
           @reviews = build_reviews_query
@@ -39,8 +39,6 @@ module Api
         end
 
         def update
-          return render_error('You can only update your own reviews', :forbidden) unless @review.user == current_user
-
           if @review.update(review_params)
             @review.update(status: 'pending') # Re-approval required after update
             render_success({ review: review_serializer(@review) },
@@ -51,11 +49,6 @@ module Api
         end
 
         def destroy
-          unless @review.user == current_user || current_user.admin?
-            return render_error('You can only delete your own reviews',
-                                :forbidden)
-          end
-
           @review.destroy
           render_success(nil, 'Review deleted successfully')
         end
