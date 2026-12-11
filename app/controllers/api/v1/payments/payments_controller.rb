@@ -265,15 +265,7 @@ module Api
         end
 
         def payment_method_serializer(payment_method)
-          {
-            id: payment_method.id,
-            name: payment_method.name,
-            description: payment_method.description,
-            gateway_type: payment_method.gateway_type,
-            processing_fee_percentage: payment_method.processing_fee_percentage,
-            processing_fee_fixed: payment_method.processing_fee_fixed,
-            is_active: payment_method.is_active
-          }
+          PaymentMethodSerializer.new(payment_method).as_json
         end
       end
     end

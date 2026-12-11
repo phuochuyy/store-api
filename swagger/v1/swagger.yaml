@@ -346,6 +346,12 @@ components:
       "$ref": "./components/schemas.yaml#/StockAlert"
     PaymentMethod:
       "$ref": "./components/schemas.yaml#/PaymentMethod"
+    PaymentMethodSummary:
+      "$ref": "./components/schemas.yaml#/PaymentMethodSummary"
+    PaymentMethodRequest:
+      "$ref": "./components/schemas.yaml#/PaymentMethodRequest"
+    PaymentMethodStats:
+      "$ref": "./components/schemas.yaml#/PaymentMethodStats"
     Payment:
       "$ref": "./components/schemas.yaml#/Payment"
     Pagination:

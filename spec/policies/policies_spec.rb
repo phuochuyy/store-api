@@ -18,7 +18,7 @@ RSpec.describe 'Policies' do
     Order => %i[update destroy confirm cancel ship deliver],
     OrderItem => %i[create update destroy],
     Payment => %i[index update destroy refund confirm record_manual_refund],
-    PaymentMethod => %i[create update destroy stats],
+    PaymentMethod => %i[create update destroy stats validate_config],
     StockAlert => %i[index show update destroy],
     Product => %i[create update destroy upload_image remove_image],
     ProductVariant => %i[create update destroy],

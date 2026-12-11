@@ -396,6 +396,8 @@ StockAlert:
 # Payment schemas
 PaymentMethod:
   type: object
+  required: [id, name, gateway_type, processing_fee_percentage, processing_fee_fixed, is_active,
+             supports_refunds, supports_partial_refunds, gateway_configured, created_at, updated_at]
   properties:
     id:
       type: integer
@@ -405,11 +407,12 @@ PaymentMethod:
       example: "Credit Card"
     description:
       type: string
+      nullable: true
       example: "Visa, MasterCard, American Express"
-    payment_type:
+    gateway_type:
       type: string
-      enum: [credit_card, debit_card, bank_transfer, digital_wallet, cash_on_delivery]
-      example: "credit_card"
+      enum: [stripe, paypal, bank_transfer, cash_on_delivery, wallet]
+      example: "stripe"
     processing_fee_percentage:
       type: string
       format: decimal
@@ -417,14 +420,110 @@ PaymentMethod:
     processing_fee_fixed:
       type: string
       format: decimal
-      example: "0.30"
-    enabled:
+      example: "0.3"
+    is_active:
       type: boolean
+      example: true
+    supports_refunds:
+      type: boolean
+      example: true
+    supports_partial_refunds:
+      type: boolean
+      example: true
+    gateway_configured:
+      type: boolean
+      description: Whether a gateway configuration is stored (offline methods need none)
       example: true
     created_at:
       type: string
       format: date-time
     updated_at:
+      type: string
+      format: date-time
+
+PaymentMethodSummary:
+  type: object
+  description: The payment method as embedded in a payment
+  required: [id, name, gateway_type]
+  properties:
+    id:
+      type: integer
+      example: 1
+    name:
+      type: string
+      example: "Credit Card"
+    gateway_type:
+      type: string
+      enum: [stripe, paypal, bank_transfer, cash_on_delivery, wallet]
+      example: "stripe"
+
+PaymentMethodRequest:
+  type: object
+  required:
+    - payment_method
+  properties:
+    payment_method:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Credit Card"
+        description:
+          type: string
+          example: "Visa, MasterCard, American Express"
+        gateway_type:
+          type: string
+          enum: [stripe, paypal, bank_transfer, cash_on_delivery, wallet]
+          example: "stripe"
+        processing_fee_percentage:
+          type: number
+          example: 2.5
+        processing_fee_fixed:
+          type: number
+          example: 0.30
+        is_active:
+          type: boolean
+          example: true
+        gateway_config:
+          type: object
+          additionalProperties: true
+
+PaymentMethodStats:
+  type: object
+  required: [total_transactions, successful_transactions, failed_transactions, total_amount,
+             average_transaction_amount, success_rate, refund_rate, period, start_date, end_date]
+  properties:
+    total_transactions:
+      type: integer
+      example: 150
+    successful_transactions:
+      type: integer
+      example: 147
+    failed_transactions:
+      type: integer
+      example: 3
+    total_amount:
+      type: string
+      format: decimal
+      example: "25000.0"
+    average_transaction_amount:
+      type: string
+      format: decimal
+      example: "170.07"
+    success_rate:
+      type: number
+      description: Percentage of payments that completed
+      example: 98.0
+    refund_rate:
+      type: number
+      example: 1.33
+    period:
+      type: string
+      example: "month"
+    start_date:
+      type: string
+      format: date-time
+    end_date:
       type: string
       format: date-time
 
@@ -464,7 +563,7 @@ Payment:
       nullable: true
       example: "TXN_987654321"
     payment_method:
-      $ref: '#/components/schemas/PaymentMethod'
+      $ref: '#/components/schemas/PaymentMethodSummary'
     order:
       $ref: '#/components/schemas/Order'
     created_at:

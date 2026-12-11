@@ -57,32 +57,6 @@ module Payments
           details: e.message
         }
       end
-
-      # @param payment_method [PaymentMethod] The payment method to delete
-      # @return [Hash] Result with success status
-      def delete_payment_method(payment_method)
-        return { success: false, error: 'Payment method not found' } unless payment_method
-
-        if payment_method.destroy
-          {
-            success: true,
-            message: 'Payment method deleted successfully'
-          }
-        else
-          {
-            success: false,
-            errors: payment_method.errors.full_messages,
-            message: 'Failed to delete payment method'
-          }
-        end
-      rescue StandardError => e
-        Rails.logger.error "Payment method deletion error: #{e.message}"
-        {
-          success: false,
-          error: 'Payment method deletion failed',
-          details: e.message
-        }
-      end
     end
   end
 end
