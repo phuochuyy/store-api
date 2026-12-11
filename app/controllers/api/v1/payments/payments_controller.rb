@@ -5,8 +5,8 @@ module Api
     module Payments
       class PaymentsController < Api::V1::BaseController
         # admin_only! first, so a customer gets 403 on admin actions without the payment being looked up.
-        before_action :admin_only!, only: %i[index update destroy refund confirm]
-        before_action :set_payment, only: %i[show update destroy refund confirm]
+        before_action :admin_only!, only: %i[index update destroy refund confirm record_manual_refund]
+        before_action :set_payment, only: %i[show update destroy refund confirm record_manual_refund]
         before_action :set_order, only: %i[create]
         before_action :reject_status_change, only: %i[update]
 
@@ -114,8 +114,14 @@ module Api
           end
         end
 
-        # POST /api/v1/payments/:id/confirm — admin: the money of a cash on delivery or bank transfer
-        # payment arrived. Completing it marks the order paid.
+        def record_manual_refund
+          unless ::Payments::OfflinePaymentService.record_refund(payment: @payment, admin: current_user)
+            return render_error('Only collected offline payments can be refunded manually', :unprocessable_content)
+          end
+
+          render_success({ payment: payment_serializer(@payment) }, 'Full manual refund recorded')
+        end
+
         def confirm
           result = ::Payments::PaymentProcessorService.confirm_offline_payment(payment: @payment,
                                                                                confirmed_by: current_user)

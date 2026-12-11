@@ -17,6 +17,20 @@ module Payments
         { success: true, payment: payment, message: 'Payment confirmed' }
       end
 
+      # Records an administrator's acknowledgement that the full amount was returned outside the app.
+      def record_refund(payment:, admin:)
+        payment.order.with_lock do
+          payment.reload
+          return false unless payment.payment_method.offline?
+          return true if payment.refunded?
+          return false unless payment.completed?
+
+          metadata = (payment.metadata || {}).merge('refunded_by' => admin.id, 'refunded_at' => Time.current.iso8601,
+                                                    'refund_amount' => payment.amount.to_s('F'))
+          payment.update!(status: 'refunded', metadata: metadata)
+        end
+      end
+
       private
 
       # Runs under the order's lock. Returns an error message, or nil once the payment is completed
