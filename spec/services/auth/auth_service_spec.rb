@@ -268,7 +268,7 @@ RSpec.describe Auth::AuthService, type: :service do
         result = described_class.refresh_token(token)
 
         expect(result[:success]).to be false
-        expect(result[:error]).to eq('User not found')
+        expect(result[:error]).to eq('Invalid or expired refresh token')
       end
     end
   end
