@@ -37,32 +37,21 @@ Development environment runs Rails server locally with Docker containers for DB 
    - Health Check: http://localhost:3000/api/v1/health
    - Documentation: http://localhost:3000/api-docs
 
-### Running on MySQL
-
-PostgreSQL is the default. The app and its test suite also run on MySQL 8 (Trilogy adapter), and CI runs every spec on both:
-
-```bash
-docker compose --profile mysql up -d mysql   # MySQL 8.4 on localhost:3307
-export DB_ADAPTER=trilogy DATABASE_PORT=3307
-bin/rails db:prepare
-bundle exec rspec
-```
-
-Text search goes through `Search::Like`, which builds `ILIKE` on PostgreSQL and `LIKE` on MySQL and escapes `%` / `_` in user input. Do not write raw `ILIKE` in queries.
-
 ### Product search with Elasticsearch
 
 `GET /api/v1/products/search` runs on SQL by default. With Elasticsearch it gains typo tolerance (`iphnoe` finds iPhone) and relevance ranking: name > brand > category > description.
 
 ```bash
-docker compose --profile search up -d elasticsearch     # Elasticsearch 9.5 on localhost:9200
+docker compose --profile search up -d --wait db redis elasticsearch
 export SEARCH_BACKEND=elasticsearch ELASTICSEARCH_URL=http://localhost:9200
-bin/rails searchkick:reindex CLASS=Product               # full rebuild behind an alias, no downtime
-ELASTICSEARCH_URL=http://localhost:9200 bundle exec rspec spec/services/products/elasticsearch_search_spec.rb
+bin/rails db:prepare
+bin/rails searchkick:reindex CLASS=Product
+RAILS_ENV=test bin/rails db:prepare
+bundle exec rspec spec/services/products/elasticsearch_search_spec.rb
 ```
 
 How it behaves:
-- **Index updates:** product saves queue an index update through Active Job (Sidekiq), so a save never waits on Elasticsearch. Renaming a brand or category reindexes its products.
+- **Index updates:** product saves queue an index update through Active Job (Sidekiq), so a save never waits on Elasticsearch. Start the worker in a shell with the same exported variables using `bundle exec sidekiq -q searchkick -q default`. Start or restart the Rails server with those variables too. Renaming a brand or category reindexes its products.
 - **Outages:** if the cluster is down or slower than 2 s, search falls back to SQL and logs `[search] Elasticsearch unavailable`. Results lose typo tolerance, but requests keep succeeding.
 - **Default:** with `SEARCH_BACKEND` unset, no index callbacks run and Elasticsearch is not needed.
 

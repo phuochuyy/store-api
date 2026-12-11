@@ -1,6 +1,6 @@
 # 05 · Testing
 
-> Cập nhật theo commit: `2ba3302` · Kết quả gần nhất: 759 examples, 0 failures, 5 pending (Elasticsearch), trên cả PostgreSQL và MySQL
+> Cập nhật theo commit: `2ba3302` · Kết quả gần nhất: 759 examples, 0 failures, 5 pending (Elasticsearch), trên PostgreSQL
 
 Mọi file trong `spec/` đều được git theo dõi. Trước #47, spec và factory mới bị `.gitignore` ẩn mà không có cảnh báo nào ([KI-020](../known-issues.md#ki-020)). Giờ `bin/check-gitignore` chạy trong CI và trong `bin/ci` để chặn lỗi này quay lại.
 
@@ -17,7 +17,6 @@ Mọi file trong `spec/` đều được git theo dõi. Trước #47, spec và f
 bundle exec rspec                                   # toàn bộ, chạy trên PostgreSQL
 bundle exec rspec spec/models/order_spec.rb:42      # một test theo dòng
 COVERAGE=true bundle exec rspec                     # cả bộ test kèm coverage (giống CI), xem coverage/index.html
-DB_ADAPTER=trilogy DATABASE_PORT=3307 bundle exec rspec   # chạy trên MySQL, cần profile mysql
 ELASTICSEARCH_URL=http://localhost:9200 bundle exec rspec spec/services/products/elasticsearch_search_spec.rb
 ```
 

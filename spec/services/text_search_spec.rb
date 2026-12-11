@@ -1,7 +1,6 @@
 require 'rails_helper'
 
-# Text search must behave the same on PostgreSQL and MySQL (CI runs the suite on both):
-# matching is case-insensitive, and % or _ typed by a user is matched literally.
+# PostgreSQL text search must match case-insensitively and escape wildcards.
 RSpec.describe 'Case-insensitive text search' do
   def names(rows)
     rows.map { |row| row[:name] || row['name'] }
