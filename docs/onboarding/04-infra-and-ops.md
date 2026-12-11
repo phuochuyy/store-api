@@ -1,102 +1,103 @@
-# 04 · Hạ tầng và vận hành
+# 04 · Infrastructure and operations
 
-> Cập nhật theo commit: `b47d3cc`
+> Updated as of commit: `b47d3cc`
 
-## Môi trường local
+## Local environment
 
-| Thành phần | Phiên bản | Cách chạy | Cổng |
+| Component | Version | How to run | Port |
 |---|---|---|---|
-| Ruby | 3.4.13 ([.ruby-version](../../.ruby-version)), Bundler 2.7.1 | Cài trên máy qua mise/rbenv (`mise install`). Trước #46 là 3.4.5, dính [KI-021](../known-issues.md#ki-021) | — |
+| Ruby | 3.4.13 ([.ruby-version](../../.ruby-version)), Bundler 2.7.1 | Installed on the machine with mise/rbenv (`mise install`). Before #46 it was 3.4.5, affected by [KI-021](../known-issues.md#ki-021) | — |
 | PostgreSQL | 15 | `docker compose up -d` (service `db`) | 5433 |
 | Redis | 7 | `docker compose up -d` (service `redis`) | 6379 |
-| Elasticsearch | 9.5.5, tùy chọn | `docker compose --profile search up -d elasticsearch` | 9200 |
+| Elasticsearch | 9.5.5, optional | `docker compose --profile search up -d elasticsearch` | 9200 |
 
-Rails chạy **trên máy**, chỉ các dịch vụ phụ trợ chạy trong container:
+Rails runs **on the machine**; only the supporting services run in containers:
 ```bash
 bin/rails db:prepare
 bin/rails server
 bundle exec sidekiq
 ```
 
-## Biến môi trường quan trọng
+## Important environment variables
 
-| Biến | Mặc định | Ý nghĩa |
+| Variable | Default | Meaning |
 |---|---|---|
 | `DATABASE_HOST` / `DATABASE_PORT` | `127.0.0.1` / 5433 | |
 | `REDIS_URL` | `redis://localhost:6379/0` | Cache, Sidekiq, JWT cache |
-| `JWT_SECRET_KEY` | dùng `secret_key_base` | Khóa ký JWT |
-| `SEARCH_BACKEND` | `sql` | Đặt `elasticsearch` để bật searchkick callbacks và tìm kiếm bằng ES |
+| `JWT_SECRET_KEY` | falls back to `secret_key_base` | JWT signing key |
+| `SEARCH_BACKEND` | `sql` | Set to `elasticsearch` to enable searchkick callbacks and search with ES |
 | `ELASTICSEARCH_URL` | — | |
-| `COVERAGE` | — | Đặt `true` để bật SimpleCov (CI có bật) |
-| `SENTRY_DSN`, `APP_VERSION` | — | Chỉ có tác dụng ở production và staging |
+| `COVERAGE` | — | Set to `true` to enable SimpleCov (CI enables it) |
+| `SENTRY_DSN`, `APP_VERSION` | — | Only take effect in production and staging |
+| `STRIPE_WEBHOOK_SECRET`, `PAYPAL_WEBHOOK_SECRET` | — | Webhook signing secrets; without one, that gateway's webhooks return 503 |
 
-- **Figaro** đã được cài nhưng hầu như không dùng. Không cần tạo `config/application.yml`.
-- `.env.example` và `application.yml.example` có giá trị DB **không khớp** với `database.yml`. Đừng chép nguyên các file này.
+- **Figaro** is installed but barely used. There is no need to create `config/application.yml`.
+- `.env.example` and `application.yml.example` have database values that **don't match** `database.yml`. Don't copy them as they are.
 
 ## CI (GitHub Actions)
 
-[.github/workflows/ci.yml](../../.github/workflows/ci.yml) chạy cho mọi PR và mỗi lần push lên `main`.
+[.github/workflows/ci.yml](../../.github/workflows/ci.yml) runs on every PR and every push to `main`.
 
-| Job | Nội dung |
+| Job | What it does |
 |---|---|
-| `test` | Khởi động PostgreSQL 15, Redis 7 và ES 9.5.5. Các bước: `db:schema:load` → `rspec` với `COVERAGE=true` → upload artifact coverage |
-| `lint` | `bin/rubocop -f github`, rồi `bin/check-gitignore` (báo lỗi nếu `.gitignore` ẩn file mới trong `spec/`) |
-| `security` | `brakeman --exit-on-warn` và `bundler-audit check --update`. `bin/brakeman` có `--ensure-latest`, nên **job này đỏ ngay khi có bản Brakeman mới**, cho tới khi nâng phiên bản ([KI-021](../known-issues.md#ki-021)) |
-| `docker` | Chạy sau 3 job trên. Build image (buildx, cache GHA) rồi smoke test bằng `bin/rails --version`. Không push image |
+| `test` | Starts PostgreSQL 15, Redis 7 and ES 9.5.5. Steps: `db:schema:load` → `rspec` with `COVERAGE=true` → upload the coverage artifact |
+| `lint` | `bin/rubocop -f github`, then `bin/check-gitignore` (fails if `.gitignore` hides new files in `spec/`) |
+| `security` | `brakeman --exit-on-warn` and `bundler-audit check --update`. `bin/brakeman` has `--ensure-latest`, so **this job turns red as soon as a new Brakeman version ships**, until the version is bumped ([KI-021](../known-issues.md#ki-021)) |
+| `docker` | Runs after the three jobs above. Builds the image (buildx, GHA cache), then smoke-tests it with `bin/rails --version`. Doesn't push the image |
 
-- Dependabot cập nhật gem và GitHub Actions hằng ngày.
-- **Chạy giống CI ở máy local:** `bin/ci` (dùng `ActiveSupport::ContinuousIntegration`, cấu hình trong [config/ci.rb](../../config/ci.rb)).
+- Dependabot updates gems and GitHub Actions daily.
+- **Running what CI runs, locally:** `bin/ci` (uses `ActiveSupport::ContinuousIntegration`, configured in [config/ci.rb](../../config/ci.rb)).
 
-## Container
-- **[Dockerfile](../../Dockerfile)** là bản cho **development**:
-  - Chỉ có một stage, dùng `ruby:3.4.13-slim`.
-  - `RAILS_ENV=development`, chạy bằng root.
-  - Chỉ có client của PostgreSQL. jemalloc được cấu hình trong entrypoint nhưng không được cài.
-- **[bin/docker-entrypoint](../../bin/docker-entrypoint)** chỉ hỗ trợ PostgreSQL: chờ `psql` sẵn sàng rồi chạy `db:prepare`.
-- **[docker-compose.prod.yml](../../docker-compose.prod.yml)** gồm `db`, `redis` (có password) và `web`.
-  - Thiếu worker Sidekiq và Elasticsearch.
-  - Kết nối được DB, tự tạo và migrate database, healthcheck dùng `/health/all` (#66, [KI-013](../known-issues.md#ki-013)). Seed demo không chạy trong production ([KI-035](../known-issues.md#ki-035)).
-- **Makefile:**
-  - [Makefile](../../Makefile) dùng cho thao tác hằng ngày.
-  - [Makefile.docker](../../Makefile.docker) phải gọi bằng `make -f Makefile.docker …`.
-  - `make docs` bị hỏng ([KI-019](../known-issues.md#ki-019)).
-- Chưa có Kubernetes, Helm, Kamal, Terraform, Ansible hay Packer.
+## Containers
+- **The [Dockerfile](../../Dockerfile)** is a **development** image:
+  - A single stage on `ruby:3.4.13-slim`.
+  - `RAILS_ENV=development`, runs as root.
+  - Only the PostgreSQL client is installed. jemalloc is configured in the entrypoint but not installed.
+- **[bin/docker-entrypoint](../../bin/docker-entrypoint)** supports PostgreSQL only: it waits for `psql` to be ready, then runs `db:prepare`.
+- **[docker-compose.prod.yml](../../docker-compose.prod.yml)** has `db`, `redis` (with a password) and `web`.
+  - No Sidekiq worker and no Elasticsearch.
+  - Connects to the database, creates and migrates it, and its healthcheck uses `/health/all` (#66, [KI-013](../known-issues.md#ki-013)). The demo seed doesn't run in production ([KI-035](../known-issues.md#ki-035)).
+- **Makefiles:**
+  - The [Makefile](../../Makefile) is for everyday tasks. `make docs` regenerates `swagger.json` with `rake swagger:merge` ([KI-019](../known-issues.md#ki-019)).
+  - [Makefile.docker](../../Makefile.docker) must be called as `make -f Makefile.docker …`.
+- No Kubernetes, Helm, Kamal, Terraform, Ansible or Packer yet.
 
 ## Observability
 
-| Hạng mục | Hiện trạng | File |
+| Area | Current state | File |
 |---|---|---|
-| Log | Lograge xuất JSON gồm `time`, `request_id`, `user_id`, `ip`, `user_agent`, bỏ qua request health check. Production ghi ra stdout, gắn tag `request_id`. Header `X-Request-ID` được mở qua CORS | [lograge.rb](../../config/initializers/lograge.rb) |
-| Error tracking | Sentry, `traces_sample_rate` 0.1 ở production. Mặc định SDK không gửi request body. [SentryScrubber](../../lib/sentry_scrubber.rb) che dữ liệu nhạy cảm ở mọi độ sâu theo `filter_parameters` (#56, [KI-009](../known-issues.md#ki-009)) | [sentry.rb](../../config/initializers/sentry.rb) |
-| Health check | `/health` (OkComputer: database, redis, sidekiq, app, version) và `/api/v1/health` (tự viết) | [okcomputer.rb](../../config/initializers/okcomputer.rb) |
-| Metrics / APM | **Chưa có** (không có StatsD, Prometheus, Datadog) | — |
-| Sidekiq UI | Chưa mount | — |
+| Logs | Lograge writes JSON with `time`, `request_id`, `user_id`, `ip`, `user_agent`, skipping health check requests. Production logs to stdout, tagged with `request_id`. The `X-Request-ID` header is exposed through CORS | [lograge.rb](../../config/initializers/lograge.rb) |
+| Error tracking | Sentry, `traces_sample_rate` 0.1 in production. By default the SDK doesn't send request bodies. [SentryScrubber](../../lib/sentry_scrubber.rb) masks sensitive data at any depth, following `filter_parameters` (#56, [KI-009](../known-issues.md#ki-009)) | [sentry.rb](../../config/initializers/sentry.rb) |
+| Health checks | `/health` (OkComputer: database, redis, sidekiq, app, version) and `/api/v1/health` (hand-written) | [okcomputer.rb](../../config/initializers/okcomputer.rb) |
+| Metrics / APM | **None yet** (no StatsD, Prometheus or Datadog) | — |
+| Sidekiq UI | Not mounted | — |
 
 ## Rate limiting ([rack_attack.rb](../../config/initializers/rack_attack.rb))
-- **Giới hạn:**
-  - 60 request/phút mỗi IP (áp dụng cho mọi request).
-  - Đăng nhập: 5 lần/20 giây theo IP và theo email.
-  - Đăng ký: 3 lần/giờ. Reset mật khẩu: 5 lần/giờ.
-  - `/api/` 100 request/phút. Giới hạn này **không bao giờ chạm tới**, vì giới hạn 60/phút ở trên chặn trước.
-- Lưu bộ đếm bằng Redis ở production, bằng memory ở các môi trường khác. Rack::Attack bị tắt khi chạy test.
-- Khi bị chặn, trả 429 kèm body JSON và các header `X-RateLimit-*`.
+- **Limits:**
+  - 60 requests/minute per IP (applies to every request).
+  - Login: 5 attempts per 20 seconds, per IP and per email.
+  - Sign-up: 3 per hour. Password reset: 5 per hour.
+  - `/api/` 100 requests/minute. This limit is **never reached**, because the 60/minute limit above blocks first.
+- Counters are stored in Redis in production and in memory elsewhere. Rack::Attack is disabled in tests.
+- A blocked request gets 429 with a JSON body and `X-RateLimit-*` headers.
 
-## Tìm kiếm sản phẩm
-- **Mặc định:** dùng SQL `LIKE`/`ILIKE` qua [Search::Like](../../app/services/search/like.rb).
-- **Khi `SEARCH_BACKEND=elasticsearch`:**
-  - Dùng searchkick ([product.rb:43](../../app/models/product.rb)). Boost theo `name^5`, `brand_name^3`, `category_name^2`, `description`.
-  - Có tolerance cho lỗi gõ.
-  - Index được cập nhật bất đồng bộ qua Active Job. Đổi tên brand hoặc category sẽ reindex các sản phẩm liên quan.
-- **Khi ES lỗi hoặc chậm hơn 2 giây:** ghi log `[search] Elasticsearch unavailable` rồi quay về tìm bằng SQL.
-- **Reindex không downtime:** `bin/rails searchkick:reindex CLASS=Product`.
+## Product search
+- **Default:** SQL `ILIKE` through [Search::Like](../../app/services/search/like.rb).
+- **With `SEARCH_BACKEND=elasticsearch`:**
+  - Uses searchkick ([product.rb](../../app/models/product.rb)). Boosts `name^5`, `brand_name^3`, `category_name^2`, `description`.
+  - Tolerates typos.
+  - The index is updated asynchronously through Active Job. Renaming a brand or category reindexes its products.
+- **Timeouts** ([searchkick.rb](../../config/initializers/searchkick.rb)): 30 seconds for indexing, 2 seconds for searches, and no automatic retry, so a slow index creation is never sent twice ([KI-028](../known-issues.md#ki-028)).
+- **When ES fails or takes longer than 2 seconds:** logs `[search] Elasticsearch unavailable`, then falls back to SQL search.
+- **Reindexing without downtime:** `bin/rails searchkick:reindex CLASS=Product`.
 
-## Tài liệu API (Swagger)
-- **Nguồn hiện tại là YAML viết tay:** [swagger/v1/swagger.yaml](../../swagger/v1/swagger.yaml), cùng `paths/*.yaml` và `components/*.yaml`.
-- **File được phục vụ:** `bin/rails swagger:merge` sinh ra `swagger.json`. Trang `/api-docs` ([api_docs_controller.rb](../../app/controllers/api_docs_controller.rb), swagger-ui 5.9.0 tải từ unpkg) hiển thị file này.
-- **Contract test:** [spec/swagger_helper.rb](../../spec/swagger_helper.rb) kiểm tra response theo `components/schemas.yaml`. Không chạy `rswag:specs:swaggerize`.
-- **YAML và JSON đang lệch nhau** ([KI-015](../known-issues.md#ki-015)).
+## API documentation (Swagger)
+- **The source is hand-written YAML:** [swagger/v1/swagger.yaml](../../swagger/v1/swagger.yaml), plus `paths/*.yaml` and `components/*.yaml`.
+- **The served file:** `bin/rails swagger:merge` (or `make docs`) generates `swagger.json`. The `/api-docs` page ([api_docs_controller.rb](../../app/controllers/api_docs_controller.rb), swagger-ui 5.9.0 loaded from unpkg) displays it.
+- **Contract tests:** [spec/swagger_helper.rb](../../spec/swagger_helper.rb) checks responses against `components/schemas.yaml`. `rswag:specs:swaggerize` is not used.
+- **Route coverage:** [api_documentation_spec.rb](../../spec/requests/api/v1/api_documentation_spec.rb) fails when a route under `/api/v1` or `/track` is missing from `swagger.json` or documented with the wrong HTTP method ([KI-015](../known-issues.md#ki-015)).
 
-## Job nền (Sidekiq)
-- Active Job dùng adapter Sidekiq ở mọi môi trường.
-- Lịch cron nằm ở [config/schedule.yml](../../config/schedule.yml), được sidekiq-cron nạp vào.
-- Danh sách job: `JwtCleanupJob` (02:00 mỗi ngày), `StockAlertNotificationJob` (enqueue khi có alert), và job reindex của searchkick.
+## Background jobs (Sidekiq)
+- Active Job uses the Sidekiq adapter in every environment.
+- The cron schedule lives in [config/schedule.yml](../../config/schedule.yml), loaded by sidekiq-cron.
+- Jobs: `JwtCleanupJob` (02:00 daily), `StockAlertNotificationJob` (enqueued when an alert is raised), searchkick's reindex job, and Action Mailer's delivery jobs (`deliver_later`).

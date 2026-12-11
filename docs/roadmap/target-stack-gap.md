@@ -1,44 +1,44 @@
-# So sánh hiện trạng với target stack
+# The current state compared with the target stack
 
-> Cập nhật theo commit: `2ba3302`
+> Updated as of commit: `2ba3302`
 
-**Target stack** là bộ công nghệ của một vị trí Rails backend mà dự án này hướng tới:
-- **Hạ tầng:** AWS/GCP, PostgreSQL, Elasticsearch, DynamoDB
+The **target stack** is the technology set of the Rails backend role this project is aiming at:
+- **Infrastructure:** AWS/GCP, PostgreSQL, Elasticsearch, DynamoDB
 - **CI/CD:** CircleCI, CodeBuild, GitHub Actions
-- **IaC và cấu hình:** Terraform, Packer, Ansible
+- **IaC and configuration:** Terraform, Packer, Ansible
 - **Monitoring:** Datadog, Bugsnag
-- **Khác:** Swagger, Docker/Kubernetes, và kinh nghiệm refactor monolith sang microservices
+- **Other:** Swagger, Docker/Kubernetes, and experience refactoring a monolith into microservices
 
-**Ràng buộc hiện tại:** chưa dùng cloud. Mọi hạng mục phải chạy được ở local với chi phí 0đ và để lại bằng chứng: code, CI xanh, tài liệu.
+**Current constraint:** no cloud yet. Everything must run on a local machine at zero cost and leave evidence: code, green CI, documentation.
 
-## Bảng so sánh
+## Comparison
 
-| Hạng mục target | Hiện trạng | Khoảng trống | Thay thế ở local |
+| Target area | Current state | Gap | Local substitute |
 |---|---|---|---|
-| **Rails thiết kế và triển khai** | Rails 8.1, nhiều tầng rõ ràng | Giai đoạn 0 xong (#46–#62): lỗi phân quyền, IDOR, state machine đơn hàng, logout trên MySQL, các cổng thanh toán và promotion. Không còn lỗi Critical hay High nào đang mở | — |
-| **API design và tài liệu (Swagger)** | OpenAPI viết tay, 3 contract spec | YAML và JSON lệch nhau, phần lớn endpoint chưa có contract test ([KI-015](../known-issues.md#ki-015)) | rswag, CI kiểm tra drift |
-| **PostgreSQL** | Dev, test và production dùng PostgreSQL | Chưa có read replica | PostgreSQL 15 trong Compose |
-| **Elasticsearch** | searchkick, có fallback về SQL, reindex qua alias | Chỉ áp dụng cho Product. Chưa có analyzer tiếng Việt và facet | ES 9.5 trong compose |
-| **DynamoDB** | Không có | Toàn bộ | DynamoDB Local hoặc LocalStack |
-| **Microservices** | Monolith một DB, coupling qua callback và transaction | Chưa có ranh giới module, chưa có domain event | packwerk, outbox, message broker trong compose |
-| **Docker** | Dockerfile dev, compose cho dev và prod | Chưa có image production (multi-stage, non-root) và worker Sidekiq. Prod compose đã chạy được từ #66 ([KI-013](../known-issues.md#ki-013)) | Docker |
-| **Kubernetes** | Không có | Toàn bộ | kind hoặc minikube, Helm |
-| **CI/CD** | GitHub Actions: test PostgreSQL, lint, security, build image | Chưa có bước CD, chưa push image | GitHub Actions và GHCR (miễn phí cho repo public). CircleCI có gói free nếu cần so sánh |
-| **Terraform** | Không có | Toàn bộ | Terraform với provider AWS trỏ vào LocalStack |
-| **Packer** | Không có | Toàn bộ | Packer với builder `docker` |
-| **Ansible** | Không có | Toàn bộ | Ansible provision máy ảo Multipass hoặc Vagrant |
-| **Datadog (APM, metrics, log)** | Log JSON (lograge), có request_id | Chưa có metrics và tracing | OpenTelemetry → Jaeger/Tempo, Prometheus + Grafana (yabeda). Datadog có trial nếu muốn demo |
-| **Bugsnag (error tracking)** | Sentry SDK có, lọc PII ở mọi độ sâu (#56, [KI-009](../known-issues.md#ki-009)) | Chưa có môi trường chạy thử | GlitchTip tự host, tương thích Sentry SDK |
-| **Phát hiện vấn đề từ log** | Có request_id, user_id trong log | Chưa có nơi tập trung log | Loki + Grafana |
-| **Đo hiệu quả để cải thiện chất lượng** | Coverage 61,4% số dòng, ngưỡng ratchet 60% số dòng và 34% số nhánh | Chưa có SLO, chưa đo latency | k6 load test + dashboard |
-| **Kinh nghiệm OSS và viết bài ra bên ngoài** | — | — | Blog viết từ các giai đoạn của roadmap |
+| **Rails design and delivery** | Rails 8.1, clearly separated layers | Phase 0 is done (#46–#62): authorization bugs, IDOR, the order state machine, logout on MySQL, payment gateways and promotions. No Critical or High issue is open | — |
+| **API design and docs (Swagger)** | Hand-written OpenAPI; YAML and JSON in sync; a spec checks every route is documented | Most endpoints have no response-schema contract test yet ([KI-015](../known-issues.md#ki-015)) | rswag, CI drift checks |
+| **PostgreSQL** | Development, test and production use PostgreSQL | No read replica yet | PostgreSQL 15 in Compose |
+| **Elasticsearch** | searchkick, with a SQL fallback, reindexing through an alias | Only for Product. No Vietnamese analyzer and no facets | ES 9.5 in Compose |
+| **DynamoDB** | None | Everything | DynamoDB Local or LocalStack |
+| **Microservices** | A single-database monolith, coupled through callbacks and transactions | No module boundaries, no domain events | packwerk, outbox, a message broker in Compose |
+| **Docker** | Development Dockerfile, Compose for development and production | No production image (multi-stage, non-root) and no Sidekiq worker. The production Compose works since #66 ([KI-013](../known-issues.md#ki-013)) | Docker |
+| **Kubernetes** | None | Everything | kind or minikube, Helm |
+| **CI/CD** | GitHub Actions: PostgreSQL tests, lint, security, image build | No CD step, no image push | GitHub Actions and GHCR (free for public repositories). CircleCI has a free plan for comparison |
+| **Terraform** | None | Everything | Terraform with the AWS provider pointed at LocalStack |
+| **Packer** | None | Everything | Packer with the `docker` builder |
+| **Ansible** | None | Everything | Ansible provisioning Multipass or Vagrant VMs |
+| **Datadog (APM, metrics, logs)** | JSON logs (lograge) with request_id | No metrics or tracing | OpenTelemetry → Jaeger/Tempo, Prometheus + Grafana (yabeda). Datadog has a trial for a demo |
+| **Bugsnag (error tracking)** | Sentry SDK, scrubbing PII at any depth (#56, [KI-009](../known-issues.md#ki-009)) | No environment to try it in | Self-hosted GlitchTip, compatible with the Sentry SDK |
+| **Finding problems from logs** | request_id and user_id in logs | No central log store | Loki + Grafana |
+| **Measuring to improve quality** | Coverage 61.4% of lines; ratchet at 60% of lines and 34% of branches | No SLOs, no latency measurement | k6 load tests + a dashboard |
+| **OSS and public writing** | — | — | Blog posts written from the roadmap phases |
 
-## Gợi ý chọn middleware (để lập luận khi phỏng vấn)
-- **Message broker cho domain event:**
-  - Bắt đầu bằng **transactional outbox + Sidekiq**, vì dự án đã có Redis và Sidekiq.
-  - Khi cần nhiều consumer hoặc replay event, chuyển sang **RabbitMQ** hoặc **Redis Streams**.
-  - Chỉ cân nhắc Kafka khi throughput lớn. Với quy mô này Kafka là quá mức cần thiết.
-- **Dùng DynamoDB cho gì:** chọn dữ liệu truy cập theo key, có TTL, không cần JOIN.
-  - Ứng viên tốt nhất là **JWT blacklist**: TTL tự xóa, bỏ được `JwtCleanupJob`. Bảng đã lưu `token_digest` (#55), nên có sẵn partition key.
-  - Ứng viên thứ hai là **notification feed**: tra theo `user_id` và `created_at`.
-  - **Không** đưa Order hay Payment sang DynamoDB, vì hai domain này cần transaction quan hệ.
+## Middleware choices (to argue for in an interview)
+- **Message broker for domain events:**
+  - Start with a **transactional outbox + Sidekiq**, since the project already has Redis and Sidekiq.
+  - Move to **RabbitMQ** or **Redis Streams** when several consumers or event replay are needed.
+  - Consider Kafka only for high throughput. At this scale Kafka is overkill.
+- **What DynamoDB is for:** data accessed by key, with a TTL, needing no JOINs.
+  - The best candidate is the **JWT blacklist**: TTL removes expired rows, so `JwtCleanupJob` can go. The table already stores `token_digest` (#55), which gives a partition key.
+  - The second candidate is the **notification feed**: looked up by `user_id` and `created_at`.
+  - **Don't** move Order or Payment to DynamoDB: those domains need relational transactions.
