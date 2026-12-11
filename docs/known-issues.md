@@ -17,7 +17,7 @@ Bugs and risks found while reading the code. **Each issue is described only here
 
 When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fixed** line to its details. Don't delete rows, so the history is kept.
 
-**Current status:** 36 issues recorded, 35 fixed, 1 no longer applies. No open issues.
+**Current status:** 37 issues recorded, 36 fixed, 1 no longer applies. No open issues.
 
 ## Overview
 
@@ -59,6 +59,7 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 | [KI-034](#ki-034) | Low | Cancelling an order doesn't give back the discount use | ✅ code read | fixed (#69) |
 | [KI-035](#ki-035) | High | Running `db/seeds.rb` in production wipes all data and creates an admin with a known password | ✅ reproduced | fixed (#66) |
 | [KI-036](#ki-036) | Low | `/health/all` always returns 500, because the Sidekiq check calls a method that doesn't exist | ✅ reproduced | fixed (#66) |
+| [KI-037](#ki-037) | High | The whole payment methods API returns 500 | ✅ reproduced | fixed |
 
 ---
 
@@ -469,3 +470,18 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 - **Where (before #66):** the Sidekiq check in [okcomputer.rb](../config/initializers/okcomputer.rb) called `Sidekiq::Stats#busy`. Sidekiq 8 has no such method; the right one is `workers_size`.
 - **Consequence:** the readiness check always failed in every environment, so it couldn't be used as a container healthcheck.
 - **Fixed:** #66, with [health_checks_spec.rb](../spec/requests/health_checks_spec.rb).
+
+### KI-037
+**The whole payment methods API returns 500** · High
+
+- **Where:** [payments/methods_controller.rb](../app/controllers/api/v1/payments/methods_controller.rb). Inside `Api::V1::Payments`, the bare constant `Payments::PaymentMethodService` names `Api::V1::Payments::PaymentMethodService`, which doesn't exist. Every action that called a service answered 500 `uninitialized constant`.
+- **Reproduce:** `GET /api/v1/payments/methods` as any signed-in user. No spec called the controller, so nothing caught it; the N+1 spec of phase 1 did.
+- **Hidden behind it:**
+  - The controller called service methods that don't exist (`get_active_payment_methods`, `deactivate_payment_method`).
+  - `validate_config` never loaded its payment method, wasn't limited to admins, and its service read a `status` column that doesn't exist.
+  - Fee calculation and validation read `fee_percentage` and `fee_fixed_amount` instead of the `processing_fee_percentage` and `processing_fee_fixed` columns. Statistics computed a chargeback rate from a status that doesn't exist, and the controller expected a `success` key the statistics never returned.
+  - The Swagger `PaymentMethod` schema described `payment_type` and `enabled` instead of `gateway_type` and `is_active`.
+- **Fixed:**
+  - The controller calls `::Payments::` services. `Payments::PaymentMethodService` only forwarded calls and is gone, with the statistics and connectivity methods nothing called.
+  - `DELETE` deactivates the method instead of deleting it, so past payments keep it; the list shows active methods only. `validate_config` is admin only and answers `is_valid` with the list of problems. Fees come from `PaymentMethod#calculate_processing_fee`.
+  - [payment_methods_spec.rb](../spec/requests/api/v1/payment_methods_spec.rb) covers every action against the corrected Swagger schemas.
