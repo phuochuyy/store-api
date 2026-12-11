@@ -3,7 +3,7 @@ module Api
     class PromotionsController < Api::V1::BaseController
       before_action :set_promotion, only: %i[show update destroy stats apply]
       before_action :set_order, only: %i[applicable apply]
-      before_action :admin_only!, only: %i[create update destroy stats]
+      before_action -> { authorize!(action_name, @promotion || Promotion) }, only: %i[create update destroy stats]
 
       def index
         filters = extract_filters

@@ -5,6 +5,8 @@ module Api
     class ReturnsController < Api::V1::BaseController
       before_action :set_return_request, only: %i[show cancel approve reject complete]
 
+      before_action -> { authorize!(:update, @return_request) }, only: %i[approve reject complete]
+
       # GET /api/v1/returns
       def index
         return_requests = current_user.return_requests.includes(:order, :return_items).order(created_at: :desc)
@@ -34,7 +36,7 @@ module Api
         if result[:success]
           render_success(return_request_serializer(result[:return_request]), result[:message], :created)
         else
-          render_error(result[:error], :unprocessable_entity, result[:details])
+          render_error(result[:error], :unprocessable_content, result[:details])
         end
       end
 
@@ -43,45 +45,39 @@ module Api
         if @return_request.cancel!
           render_success(return_request_serializer(@return_request), 'Return request cancelled successfully')
         else
-          render_error('Cannot cancel this return request', :unprocessable_entity)
+          render_error('Cannot cancel this return request', :unprocessable_content)
         end
       end
 
       # PATCH /api/v1/returns/:id/approve (admin only)
       def approve
-        authorize! :update, @return_request
-
         if @return_request.approve!(admin_notes: params[:admin_notes])
           render_success(return_request_serializer(@return_request), 'Return request approved successfully')
         else
-          render_error('Cannot approve this return request', :unprocessable_entity)
+          render_error('Cannot approve this return request', :unprocessable_content)
         end
       end
 
       # PATCH /api/v1/returns/:id/reject (admin only)
       def reject
-        authorize! :update, @return_request
-
         rejection_reason = params[:rejection_reason]
         return render_error('Rejection reason is required', :bad_request) if rejection_reason.blank?
 
         if @return_request.reject!(rejection_reason)
           render_success(return_request_serializer(@return_request), 'Return request rejected successfully')
         else
-          render_error('Cannot reject this return request', :unprocessable_entity)
+          render_error('Cannot reject this return request', :unprocessable_content)
         end
       end
 
       # PATCH /api/v1/returns/:id/complete (admin only)
       def complete
-        authorize! :update, @return_request
-
         result = ::Returns::ReturnProcessingService.process_return(@return_request, processed_by: current_user)
 
         if result[:success]
           render_success(return_request_serializer(result[:return_request]), result[:message])
         else
-          render_error(result[:error], :unprocessable_entity, result[:details])
+          render_error(result[:error], :unprocessable_content, result[:details])
         end
       end
 

@@ -16,7 +16,7 @@ module Api
                            suggestions: result[:suggestions] || []
                          }, result[:valid] ? 'Address is valid' : 'Address validation failed')
         else
-          render_error(result[:error], :unprocessable_entity, result[:details])
+          render_error(result[:error], :unprocessable_content, result[:details])
         end
       end
 
@@ -35,7 +35,7 @@ module Api
                            suggestions: result[:suggestions] || []
                          }, 'Address suggestions retrieved successfully')
         else
-          render_error(result[:error], :unprocessable_entity, result[:details])
+          render_error(result[:error], :unprocessable_content, result[:details])
         end
       end
 

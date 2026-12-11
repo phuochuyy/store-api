@@ -1,9 +1,11 @@
 module Brands
   class BrandService
+    extend Common::Pagination
+
     class << self
       def list_brands(pagination: {})
         brands = Brand.includes(:products)
-        brands = paginate(brands, pagination)
+        brands = paginate(brands, **pagination)
 
         {
           brands: brands.map { |brand| BrandSerializer.new(brand).as_json },
@@ -45,22 +47,6 @@ module Brands
         { success: true }
       end
 
-      private
-
-      def paginate(brands, pagination)
-        page = pagination[:page] || 1
-        per_page = pagination[:per_page] || 10
-        brands.page(page).per(per_page)
-      end
-
-      def pagination_meta(paginated_brands)
-        {
-          current_page: paginated_brands.current_page,
-          total_pages: paginated_brands.total_pages,
-          total_count: paginated_brands.total_count,
-          per_page: paginated_brands.limit_value
-        }
-      end
     end
   end
 end

@@ -1,5 +1,7 @@
 module Discounts
   class DiscountService
+    extend Common::Pagination
+
     class << self
       def create_discount(params)
         discount = Discount.new(params)
@@ -32,7 +34,7 @@ module Discounts
       def list_discounts(filters: {}, pagination: {})
         discounts = Discount.all
         discounts = apply_filters(discounts, filters)
-        discounts = paginate(discounts, pagination)
+        discounts = paginate(discounts, **pagination)
 
         {
           discounts: discounts.map { |discount| DiscountSerializer.new(discount).as_json },
@@ -139,22 +141,6 @@ module Discounts
         discounts = discounts.where(created_at: ..(filters[:date_to])) if filters[:date_to].present?
 
         discounts
-      end
-
-      def paginate(discounts, pagination)
-        page = pagination[:page] || 1
-        per_page = pagination[:per_page] || 10
-
-        discounts.page(page).per(per_page)
-      end
-
-      def pagination_meta(discounts)
-        {
-          current_page: discounts.current_page,
-          total_pages: discounts.total_pages,
-          total_count: discounts.total_count,
-          per_page: discounts.limit_value
-        }
       end
 
       def generate_unique_coupon_code

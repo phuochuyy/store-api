@@ -21,7 +21,7 @@ Rails.application.routes.draw do
       post 'auth/password/change', to: 'auth#password_change'
 
       # Shipping
-      get 'shipping/methods', to: 'shipping#methods'
+      get 'shipping/methods', to: 'shipping#available_methods'
       get 'shipping/calculate', to: 'shipping#calculate'
       get 'shipping/zones', to: 'shipping#zones'
 

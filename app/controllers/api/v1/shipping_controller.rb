@@ -9,7 +9,7 @@ module Api
       # Calculate shipping cost for cart items
       def calculate
         cart = current_user.cart
-        return render_error('Cart is empty', :bad_request) if cart.cart_items.empty?
+        return render_error('Cart is empty', :bad_request) if cart.nil? || cart.cart_items.empty?
 
         shipping_method_id = params[:shipping_method_id]
         country_code = params[:country_code] || params.dig(:address, :country_code)
@@ -47,13 +47,13 @@ module Api
                            weight: result[:weight]
                          }, 'Shipping cost calculated successfully')
         else
-          render_error(result[:error], :unprocessable_entity, result[:details])
+          render_error(result[:error], :unprocessable_content, result[:details])
         end
       end
 
       # GET /api/v1/shipping/methods
       # Get available shipping methods
-      def methods
+      def available_methods
         methods = ShippingMethod.active.order(:name)
         render_success(methods.map { |m| shipping_method_serializer(m) }, 'Shipping methods retrieved successfully')
       end

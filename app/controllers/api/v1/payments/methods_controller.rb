@@ -92,6 +92,24 @@ module Api
           process_fee_calculation(payment_method)
         end
 
+        def validate_config
+          result = Payments::PaymentMethodService.validate_payment_method_config(@payment_method)
+
+          data = {
+            payment_method: payment_method_serializer(@payment_method),
+            is_valid: result[:success],
+            errors: result[:errors]
+          }
+
+          if result[:success]
+            render_success(data, result[:message])
+          else
+            render_error(result[:message], :unprocessable_content, result[:errors])
+          end
+        end
+
+        private
+
         def validate_calculate_fees_params
           amount = params[:amount]&.to_f
           return render_error('Amount is required', :bad_request) unless amount&.positive?
@@ -128,24 +146,6 @@ module Api
             payment_method: payment_method_serializer(payment_method)
           }
         end
-
-        def validate_config
-          result = Payments::PaymentMethodService.validate_payment_method_config(@payment_method)
-
-          data = {
-            payment_method: payment_method_serializer(@payment_method),
-            is_valid: result[:success],
-            errors: result[:errors]
-          }
-
-          if result[:success]
-            render_success(data, result[:message])
-          else
-            render_error(result[:message], :unprocessable_content, result[:errors])
-          end
-        end
-
-        private
 
         def set_payment_method
           @payment_method = PaymentMethod.find_by(id: params[:id])
