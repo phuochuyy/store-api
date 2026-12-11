@@ -63,12 +63,13 @@ flowchart LR
 - **Authorization:** only policies through `before_action`. Remove `ensure_admin!` and the scattered `admin_only!` calls. Use the idle `DiscountPolicy`, `PromotionPolicy` and `CategoryPolicy` ([KI-018](../known-issues.md#ki-018)). *Done: every controller authorizes through a policy (`authorize!`, `admin_actions`, `policy_scope`); `ensure_admin!` and `admin_only!` are gone.*
 - **Pagination:** only `Common::Pagination`, capped at 100 records per page, the same meta shape on every list endpoint. *Done.*
 - **Dead code:** remove what [KI-017](../known-issues.md#ki-017) lists, fix `make docs` ([KI-019](../known-issues.md#ki-019)). *Done: `Payments::PaymentProcessorService` and the `payment_histories` table are gone. `make docs` works.*
-- **Contract tests:** rswag for every endpoint. A CI check comparing routes with Swagger paths and YAML with JSON ([KI-015](../known-issues.md#ki-015)). *The route check exists (`api_documentation_spec.rb`); response-schema specs for every endpoint remain.*
+- **Contract tests:** rswag for every endpoint. A CI check comparing routes with Swagger paths and YAML with JSON ([KI-015](../known-issues.md#ki-015)). *The route check exists (`api_documentation_spec.rb`). Contract specs that validate responses against the component schemas cover 19 of 26 controllers; still to write for auth, reviews, wishlists, comparisons, user addresses, statistics and payment webhooks, which have plain request specs.*
 - **Remove N+1 queries** in serializers (for example `products.count` in Brand). Use the `bullet` gem in tests. *Done: Bullet fails any spec that triggers an N+1 query or an unused eager load, and [list_queries_spec.rb](../../spec/requests/list_queries_spec.rb) calls every list endpoint with several related records.*
 - **Done when:**
-  - Line coverage ≥ 70%, measured as CI does. The old target was 60%, set while local runs measured without eager loading (49% at the time).
-  - No controller lacks request specs.
-  - CI fails when Swagger drifts from the routes.
+  - ~~Line coverage ≥ 70%, measured as CI does~~: 79.5% of lines and 56.7% of branches on 2026-12-11; the floor is now 78% and 55%. The old target was 60%, set while local runs measured without eager loading (49% at the time).
+  - ~~No controller lacks request specs~~: every controller under `app/controllers/api/v1` has one.
+  - ~~CI fails when Swagger drifts from the routes~~: `api_documentation_spec.rb`.
+- **Found on the way:** writing the specs turned up [KI-037](../known-issues.md#ki-037) to [KI-042](../known-issues.md#ki-042); all are fixed except [KI-040](../known-issues.md#ki-040) (coupon codes), which belongs to the checkout of phase E2.
 
 **Skills shown:** consistent API design, API documentation, safe refactoring under test.
 
