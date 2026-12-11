@@ -11,7 +11,7 @@ module Api
         result = fetch_stock_alerts(filters)
 
         if result[:success]
-          render_success(result, 'Stock alerts retrieved successfully')
+          render_success(result.except(:success), 'Stock alerts retrieved successfully')
         else
           render_error(result[:error], :unprocessable_content, result[:details])
         end

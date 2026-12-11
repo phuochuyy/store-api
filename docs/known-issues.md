@@ -17,7 +17,7 @@ Bugs and risks found while reading the code. **Each issue is described only here
 
 When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fixed** line to its details. Don't delete rows, so the history is kept.
 
-**Current status:** 40 issues recorded, 38 fixed, 1 no longer applies, 1 open ([KI-040](#ki-040)).
+**Current status:** 41 issues recorded, 39 fixed, 1 no longer applies, 1 open ([KI-040](#ki-040)).
 
 ## Overview
 
@@ -63,6 +63,7 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 | [KI-038](#ki-038) | High | IDOR: anyone can read another user's addresses, wishlist items and comparisons | ✅ reproduced | fixed |
 | [KI-039](#ki-039) | High | Any customer can list every discount code; the admin discount API is mostly broken | ✅ reproduced | fixed |
 | [KI-040](#ki-040) | Medium | Generated coupon codes cannot be redeemed | ✅ reproduced | open |
+| [KI-041](#ki-041) | Medium | Admin updates of products, brands, categories and promotions require every field | ✅ reproduced | fixed |
 
 ---
 
@@ -526,3 +527,18 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 - **Where:** `generate_codes` in [discounts_controller.rb](../app/controllers/api/v1/discounts_controller.rb) creates `Coupon` rows; nothing else reads them.
 - **Reproduce:** generate a code for a discount, then send it to `POST /api/v1/discounts/validate` or `POST /api/v1/orders/:id/apply_discount`: both answer "Invalid discount code", because they only look up `Discount.code`.
 - **Plan:** redeem single-use coupon codes in the checkout of phase E2 (look up `Coupon`, mark it used with the order), or remove coupons if no campaign needs them.
+
+### KI-041
+**Admin updates of products, brands, categories and promotions require every field** · Medium
+
+- **Where:** the `update` actions of [products_controller.rb](../app/controllers/api/v1/products/products_controller.rb), [brands_controller.rb](../app/controllers/api/v1/brands_controller.rb), [categories_controller.rb](../app/controllers/api/v1/categories_controller.rb) and [promotions_controller.rb](../app/controllers/api/v1/promotions_controller.rb) checked the params with the same validator as `create`.
+- **Reproduce:** `PATCH /api/v1/products/:id` with `{ "product": { "price": 12 } }` answers 422 with eight errors ("Name can't be blank", "Brand can't be blank", …). The same happens for a brand, a category or a promotion.
+- **Found with it:**
+  - `POST /api/v1/products/:id/upload_image` without a file answered 200 "Image uploaded successfully" and attached nothing.
+  - `GET /api/v1/notifications?start_date=yesterday&end_date=…` answered 500.
+  - Product create and update answered `data.success` inside `data`; so did the stock alert list.
+  - The Swagger docs of products, notifications, stock alerts, shipping and tax described fields the API doesn't return (for example `enabled` and `last_triggered_at` on stock alerts, `user_id` on notifications) and numbers as strings.
+- **Fixed:**
+  - [params_validator.rb](../app/validators/params_validator.rb): a validator built with `.for(record, params)` checks the params merged over the record's current values, so an update only sends what changes. All five params validators use it.
+  - An upload without an image file answers 422. A date that isn't `YYYY-MM-DD` answers 422.
+  - Swagger rewritten from the code for these endpoints. Contract specs: [products_spec.rb](../spec/requests/api/v1/products_spec.rb), [brands_spec.rb](../spec/requests/api/v1/brands_spec.rb), [categories_spec.rb](../spec/requests/api/v1/categories_spec.rb), [notifications_spec.rb](../spec/requests/api/v1/notifications_spec.rb), [stock_alerts_spec.rb](../spec/requests/api/v1/stock_alerts_spec.rb), [shipping_and_tax_spec.rb](../spec/requests/api/v1/shipping_and_tax_spec.rb).

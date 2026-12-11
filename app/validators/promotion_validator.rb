@@ -1,7 +1,5 @@
 class PromotionValidator
-  include ActiveModel::Model
-  include ActiveModel::Attributes
-  include ActiveModel::Validations
+  include ParamsValidator
 
   attribute :name, :string
   attribute :description, :string

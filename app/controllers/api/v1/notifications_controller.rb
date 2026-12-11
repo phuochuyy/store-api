@@ -7,35 +7,8 @@ module Api
       before_action :set_notification, only: %i[show update destroy mark_read]
 
       def index
-        filters = {
-          notification_type: params[:notification_type],
-          read: params[:read],
-          start_date: params[:start_date],
-          end_date: params[:end_date]
-        }
-
-        notifications = current_user.notifications.includes(:user)
-
-        # Apply filters
-        if filters[:notification_type].present?
-          notifications = notifications.where(notification_type: filters[:notification_type])
-        end
-        notifications = notifications.where(read: filters[:read]) if filters[:read].present?
-
-        # Date range filters
-        if filters[:start_date].present? && filters[:end_date].present?
-          start_date = Date.parse(filters[:start_date])
-          end_date = Date.parse(filters[:end_date])
-          notifications = notifications.where(created_at: start_date.beginning_of_day..end_date.end_of_day)
-        end
-
-        # Order by recency
-        notifications = notifications.recent
-
-        # Pagination
-        page = params[:page] || 1
-        per_page = params[:per_page] || 20
-        notifications = paginate(notifications, page: page, per_page: per_page)
+        notifications = filtered_notifications.recent
+        notifications = paginate(notifications, page: params[:page] || 1, per_page: params[:per_page] || 20)
 
         data = {
           notifications: notifications.map { |notification| notification_serializer(notification) },
@@ -44,6 +17,8 @@ module Api
         }
 
         render_success(data, 'Notifications retrieved successfully')
+      rescue Date::Error
+        render_error('start_date and end_date must be dates (YYYY-MM-DD)', :unprocessable_content)
       end
 
       def show
@@ -82,6 +57,18 @@ module Api
       end
 
       private
+
+      def filtered_notifications
+        notifications = current_user.notifications.includes(:user)
+        if params[:notification_type].present?
+          notifications = notifications.where(notification_type: params[:notification_type])
+        end
+        notifications = notifications.where(read: params[:read]) if params[:read].present?
+        return notifications unless params[:start_date].present? && params[:end_date].present?
+
+        range = Date.iso8601(params[:start_date]).beginning_of_day..Date.iso8601(params[:end_date]).end_of_day
+        notifications.where(created_at: range)
+      end
 
       def set_notification
         @notification = current_user.notifications.find_by(id: params[:id])

@@ -2,38 +2,33 @@ products:
   get:
     tags:
       - Products
-    summary: List products
-    description: Get a paginated list of products
-    security:
-      - bearerAuth: []
+    summary: "List products"
+    description: "Public. Filters combine."
+    security: []
     parameters:
-      - name: page
-        in: query
-        description: Page number
-        required: false
-        schema:
-          type: integer
-          default: 1
-      - name: per_page
-        in: query
-        description: Number of items per page
-        required: false
-        schema:
-          type: integer
-          default: 10
+      - {name: page, in: query, required: false, schema: {type: integer}}
+      - {name: per_page, in: query, required: false, description: "Default 10, at most 100", schema: {type: integer}}
+      - {name: search, in: query, required: false, description: "Part of the name or description", schema: {type: string}}
+      - {name: brand_id, in: query, required: false, schema: {type: integer}}
+      - {name: category_id, in: query, required: false, schema: {type: integer}}
+      - {name: min_price, in: query, required: false, schema: {type: number}}
+      - {name: max_price, in: query, required: false, schema: {type: number}}
+      - {name: in_stock, in: query, required: false, schema: {type: boolean}}
     responses:
       '200':
-        description: Products retrieved successfully
+        description: "Products retrieved"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [products, pagination]
                   properties:
                     products:
                       type: array
@@ -44,18 +39,12 @@ products:
                 message:
                   type: string
                   example: "Products retrieved successfully"
-      '401':
-        description: Unauthorized
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   post:
     tags:
       - Products
-    summary: Create product
-    description: Create a new product (Admin only)
+    summary: "Create product (admin)"
+    description: "The brand and category must exist."
     security:
       - bearerAuth: []
     requestBody:
@@ -63,59 +52,42 @@ products:
       content:
         application/json:
           schema:
-            type: object
-            required:
-              - name
-              - price
-              - stock_quantity
-              - brand_id
-              - category_id
-            properties:
-              name:
-                type: string
-                example: "iPhone 15 Pro"
-              description:
-                type: string
-                example: "The most advanced iPhone"
-              price:
-                type: string
-                example: "999.99"
-              stock_quantity:
-                type: integer
-                example: 50
-              brand_id:
-                type: integer
-                example: 1
-              category_id:
-                type: integer
-                example: 1
+            $ref: '../components/schemas.yaml#/ProductRequest'
     responses:
       '201':
-        description: Product created successfully
+        description: "Product created"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [product]
                   properties:
                     product:
                       $ref: '../components/schemas.yaml#/Product'
                 message:
                   type: string
                   example: "Product created successfully"
+      '422':
+        description: "Invalid values"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
-        description: Admin access required
+        description: "Admin access required"
         content:
           application/json:
             schema:
@@ -125,39 +97,43 @@ product_by_id:
   get:
     tags:
       - Products
-    summary: Get product by ID
-    description: Get detailed information about a specific product
-    security:
-      - bearerAuth: []
+    summary: "Get product"
+    description: "Public. With up to four products of the same category."
+    security: []
     parameters:
-    - name: id
-      in: path
-      required: true
-      description: Product ID
-      schema:
-        type: integer
-        example: 1
+      - name: id
+        in: path
+        required: true
+        description: Product ID
+        schema:
+          type: integer
     responses:
       '200':
-        description: Product retrieved successfully
+        description: "Product retrieved"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [product, related_products]
                   properties:
                     product:
                       $ref: '../components/schemas.yaml#/Product'
+                    related_products:
+                      type: array
+                      items:
+                        $ref: '../components/schemas.yaml#/Product'
                 message:
                   type: string
                   example: "Product retrieved successfully"
       '404':
-        description: Product not found
+        description: "Product not found"
         content:
           application/json:
             schema:
@@ -166,8 +142,8 @@ product_by_id:
   patch:
     tags:
       - Products
-    summary: Update product
-    description: Update product information (Admin only)
+    summary: "Update product (admin)"
+    description: "Changes only the fields sent. The new values are checked together with the current ones."
     security:
       - bearerAuth: []
     parameters:
@@ -177,47 +153,119 @@ product_by_id:
         description: Product ID
         schema:
           type: integer
-          example: 1
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              name:
-                type: string
-                example: "iPhone 15 Pro Max"
-              description:
-                type: string
-                example: "Updated description"
-              price:
-                type: string
-                example: "1099.99"
-              stock_quantity:
-                type: integer
-                example: 75
+            $ref: '../components/schemas.yaml#/ProductRequest'
     responses:
       '200':
-        description: Product updated successfully
+        description: "Product updated"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [product]
                   properties:
                     product:
                       $ref: '../components/schemas.yaml#/Product'
                 message:
                   type: string
                   example: "Product updated successfully"
+      '422':
+        description: "Invalid values"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Unauthorized"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '403':
+        description: "Admin access required"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Product not found
+        description: "Product not found"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+
+  put:
+    tags:
+      - Products
+    summary: "Update product (admin)"
+    description: "Changes only the fields sent. The new values are checked together with the current ones."
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Product ID
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas.yaml#/ProductRequest'
+    responses:
+      '200':
+        description: "Product updated"
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, data, message]
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  required: [product]
+                  properties:
+                    product:
+                      $ref: '../components/schemas.yaml#/Product'
+                message:
+                  type: string
+                  example: "Product updated successfully"
+      '422':
+        description: "Invalid values"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Unauthorized"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '403':
+        description: "Admin access required"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '404':
+        description: "Product not found"
         content:
           application/json:
             schema:
@@ -226,8 +274,8 @@ product_by_id:
   delete:
     tags:
       - Products
-    summary: Delete product
-    description: Delete a product (Admin only)
+    summary: "Delete product (admin)"
+    description: "A product that was ordered cannot be deleted."
     security:
       - bearerAuth: []
     parameters:
@@ -237,130 +285,79 @@ product_by_id:
         description: Product ID
         schema:
           type: integer
-          example: 1
     responses:
       '200':
-        description: Product deleted successfully
+        description: "Product deleted"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
+                data:
+                  type: object
                 message:
                   type: string
                   example: "Product deleted successfully"
+      '422':
+        description: "The product was ordered"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Unauthorized"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '403':
+        description: "Admin access required"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Product not found
+        description: "Product not found"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  put:
-    tags:
-    - Products
-    summary: Update product
-    description: Update product information (Admin only)
-    security:
-    - bearerAuth: []
-    parameters:
-    - name: id
-      in: path
-      required: true
-      description: Product ID
-      schema:
-        type: integer
-        example: 1
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              name:
-                type: string
-                example: iPhone 15 Pro Max
-              description:
-                type: string
-                example: Updated description
-              price:
-                type: string
-                example: '1099.99'
-              stock_quantity:
-                type: integer
-                example: 75
-    responses:
-      '200':
-        description: Product updated successfully
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                success:
-                  type: boolean
-                  example: true
-                data:
-                  type: object
-                  properties:
-                    product:
-                      "$ref": "../components/schemas.yaml#/Product"
-                message:
-                  type: string
-                  example: Product updated successfully
-      '404':
-        description: Product not found
-        content:
-          application/json:
-            schema:
-              "$ref": "../components/schemas.yaml#/ErrorResponse"
 search:
   get:
     tags:
       - Products
-    summary: Search products
-    description: Search products by name or description
-    security:
-      - bearerAuth: []
+    summary: "Search products"
+    description: "Public. Full-text search through Elasticsearch when it is configured, SQL otherwise."
+    security: []
     parameters:
-      - name: q
-        in: query
-        required: true
-        description: Search query
-        schema:
-          type: string
-          example: "iPhone"
-      - name: page
-        in: query
-        description: Page number
-        required: false
-        schema:
-          type: integer
-          default: 1
-      - name: per_page
-        in: query
-        description: Number of items per page
-        required: false
-        schema:
-          type: integer
-          default: 10
+      - {name: page, in: query, required: false, schema: {type: integer}}
+      - {name: per_page, in: query, required: false, description: "Default 10, at most 100", schema: {type: integer}}
+      - {name: search, in: query, required: false, description: "Part of the name or description", schema: {type: string}}
+      - {name: brand_id, in: query, required: false, schema: {type: integer}}
+      - {name: category_id, in: query, required: false, schema: {type: integer}}
+      - {name: min_price, in: query, required: false, schema: {type: number}}
+      - {name: max_price, in: query, required: false, schema: {type: number}}
+      - {name: in_stock, in: query, required: false, schema: {type: boolean}}
     responses:
       '200':
-        description: Search results retrieved successfully
+        description: "Search results"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [products, pagination]
                   properties:
                     products:
                       type: array
@@ -370,14 +367,14 @@ search:
                       $ref: '../components/schemas.yaml#/Pagination'
                 message:
                   type: string
-                  example: "Search results retrieved successfully"
+                  example: "Products search completed successfully"
 
 upload_image:
   post:
     tags:
       - Products
-    summary: Upload product image
-    description: Upload an image for a product (Admin only)
+    summary: "Upload product image (admin)"
+    description: "A product holds one image: remove it before uploading another."
     security:
       - bearerAuth: []
     parameters:
@@ -387,39 +384,65 @@ upload_image:
         description: Product ID
         schema:
           type: integer
-          example: 1
     requestBody:
       required: true
       content:
         multipart/form-data:
           schema:
             type: object
+            required: [image]
             properties:
               image:
                 type: string
                 format: binary
-                description: Product image file
     responses:
       '200':
-        description: Image uploaded successfully
+        description: "Image uploaded"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
+                data:
+                  type: object
                 message:
                   type: string
                   example: "Image uploaded successfully"
+      '422':
+        description: "No image file, or the product already has an image"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Unauthorized"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '403':
+        description: "Admin access required"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '404':
+        description: "Product not found"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 remove_image:
   delete:
     tags:
       - Products
-    summary: Remove product image
-    description: Remove image from a product (Admin only)
+    summary: "Remove product image (admin)"
+    description: "Deletes the stored file."
     security:
       - bearerAuth: []
     parameters:
@@ -429,51 +452,148 @@ remove_image:
         description: Product ID
         schema:
           type: integer
-          example: 1
     responses:
       '200':
-        description: Image removed successfully
+        description: "Image removed"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                message:
+                  type: string
+                  example: "Image removed successfully"
+      '422':
+        description: "The product has no image"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Unauthorized"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '403':
+        description: "Admin access required"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '404':
+        description: "Product not found"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+
+products_add_to_wishlist:
+  post:
+    tags:
+      - Wishlists
+    summary: "Add product to my wishlist"
+    description: "Same as POST /products/wishlists."
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Product ID
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: "Added"
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, data, message]
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  required: [wishlist]
+                  properties:
+                    wishlist:
+                      type: object
+                      required: [id, product_id]
+                      properties:
+                        id:
+                          type: integer
+                        product_id:
+                          type: integer
+                message:
+                  type: string
+                  example: "Product added to wishlist successfully"
+      '422':
+        description: "Already in the wishlist"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Unauthorized"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '404':
+        description: "Product not found"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+
+products_remove_from_wishlist:
+  delete:
+    tags:
+      - Wishlists
+    summary: "Remove product from my wishlist"
+    description: "Removes the product from the signed-in user's wishlist."
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Product ID
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: "Removed"
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 message:
                   type: string
-                  example: "Image removed successfully"
-products_add_to_wishlist:
-  post:
-    tags:
-    - Products
-    summary: Add the product to the current wishlist
-    security:
-    - bearerAuth: []
-    responses:
-      '200':
-        description: Add the product to the current wishlist
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: integer
-
-products_remove_from_wishlist:
-  delete:
-    tags:
-    - Products
-    summary: Remove the product from the current wishlist
-    security:
-    - bearerAuth: []
-    responses:
-      '200':
-        description: Remove the product from the current wishlist
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: integer
+                  example: "Product removed from wishlist successfully"
+      '401':
+        description: "Unauthorized"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '404':
+        description: "Product not found, or not in the wishlist"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
