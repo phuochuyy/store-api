@@ -12,7 +12,8 @@
 ```mermaid
 flowchart LR
   P0[0 · Sửa lỗi] --> P1[1 · Đồng nhất]
-  P1 --> P2[2 · PostgreSQL]
+  P1 --> PE[E · Ecommerce features]
+  PE --> P2[2 · PostgreSQL]
   P1 --> P3[3 · Observability]
   P2 --> P4[4 · Microservices]
   P3 --> P4
@@ -71,9 +72,27 @@ flowchart LR
 
 **Kỹ năng thể hiện:** thiết kế API nhất quán, tài liệu hóa API, refactor an toàn có test bảo vệ.
 
+## Phase E · Ecommerce features (minimal real shop)
+**Goal:** a customer can pick a variant, check out from the cart, pay for real through Stripe or PayPal sandboxes, receive emails, get the goods, download an invoice, and return items for a refund. Admins see each order's full history. The gaps come from the [ecommerce domain tree](../onboarding/06-ecommerce-domain-tree.md).
+
+**Decisions:** international market (USD, Stripe test mode, PayPal sandbox, zone-based shipping as today); minimal-shop scope; starts after phase 1 and before phase 2.
+
+| # | Work | Done when |
+|---|---|---|
+| E1 | **Cart variants:** unique index on `(cart_id, product_id, product_variant_id)` with `nulls_not_distinct`; `Cart#add_product` and `CartService` take a variant and check its stock | Two sizes of one shirt fit in one cart; exceeding a variant's stock returns 422 |
+| E2 | **Checkout from the cart:** `POST /checkout/preview` (quote, no writes) and `POST /checkout` with a required `Idempotency-Key` header (moved here from phase 2). One transaction: current prices, items and stock through `OrderCreationService`, an address snapshot in `orders.shipping_address_snapshot` (jsonb), shipping and tax through the existing calculators, the discount code, `orders.currency`, cart marked `completed`. `POST /orders` and order items become admin-only | Total = subtotal − discount + shipping + tax; the same `Idempotency-Key` returns the same order; running out of stock mid-way rolls everything back |
+| E3 | **Real payments:** `stripe` and `paypal-server-sdk` gems behind a gateway adapter (`Stripe`, `Paypal`, `Fake` for tests). Online payments become asynchronous: `processing` until the webhook completes them; webhooks verified with the gateways' own SDKs. A `refunds` table for repeated partial refunds. Drop the simulated `wallet` gateway. `ExpireUnpaidOrdersJob` cancels online orders still unpaid after 30 minutes | A Stripe CLI test card marks an order `paid`; two partial refunds work; an abandoned order cancels itself and restocks |
+| E4 | **Transactional email:** one `Orders::Notifier` for in-app notifications and email; `OrderMailer` (placed, paid, shipped, delivered, cancelled, refunded) and `ReturnMailer`; SMTP through ENV in production; `AbandonedCartJob` | Specs check `ActionMailer::Base.deliveries` at every step; a mail failure never fails an order |
+| E5 | **Invoices and order history:** `order_events` written in the same transaction as every order and payment change, plus admin notes; `GET /orders/:id/events`. `invoices` numbered from a PostgreSQL sequence, issued when the order is paid, PDF through `prawn`, credit notes for refunds. Drop the unused `payment_histories` table | A full order lifecycle has every event in order; invoice numbers never collide under concurrency |
+| E6 | **Catalog:** product status `draft / active / archived` (customers and the search index see only `active`); slugs and SEO fields; category tree with `parent_id` (max depth 3); `dependent: :restrict_with_error` on brands and categories | No public endpoint exposes a draft product; deleting a category that still has products returns 422 |
+
+**Order:** E1 → E2 → E3, then E4, E5 and E6 in any order. About 14–18 PRs, each with request specs and Swagger.
+
+**Out of scope:** OAuth/2FA, loyalty and gift cards, several warehouses, CMS, staff roles, CSV export, carrier integration, split shipments, back-in-stock notifications, search facets (already in phase 2).
+
 ## Giai đoạn 2 · Dữ liệu PostgreSQL
 - **Rà toàn bộ cột `string`** chứa token, URL và mã code. Chuẩn hóa collation cho các cột `code` ([03-data-model](../onboarding/03-data-model.md#quy-ước-khi-viết-migration)).
-- **Idempotency key cho `POST /payments` và tạo đơn.** Có bảng `idempotency_keys` và header `Idempotency-Key`.
+- **Idempotency key cho `POST /payments` và tạo đơn:** moved to phase E (E2).
 - **Read replica giả lập:** Rails multiple databases (`reading`/`writing`) chạy trên một PostgreSQL primary và một replica trong compose.
 - **Elasticsearch:** thêm facet (brand, category, khoảng giá), autocomplete, và dashboard so sánh độ trễ giữa ES và SQL.
 - **Tiêu chí xong:** CI xanh trên PostgreSQL. Có tài liệu "chạy với replica".

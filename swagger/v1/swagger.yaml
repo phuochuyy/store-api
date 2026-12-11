@@ -66,123 +66,123 @@ paths:
   "/api/v1/health":
     "$ref": "./paths/health.yaml#/health"
   "/api/v1/auth/login":
-    "$ref": "./paths/auth.yaml#/auth/login"
+    "$ref": "./paths/auth.yaml#/login"
   "/api/v1/auth/register":
-    "$ref": "./paths/auth.yaml#/auth/register"
+    "$ref": "./paths/auth.yaml#/register"
   "/api/v1/auth/me":
-    "$ref": "./paths/auth.yaml#/auth/me"
+    "$ref": "./paths/auth.yaml#/me"
   "/api/v1/auth/logout":
-    "$ref": "./paths/auth.yaml#/auth/logout"
+    "$ref": "./paths/auth.yaml#/logout"
   "/api/v1/auth/refresh_token":
-    "$ref": "./paths/auth.yaml#/auth/refresh_token"
+    "$ref": "./paths/auth.yaml#/refresh_token"
   "/api/v1/auth/verify_email":
-    "$ref": "./paths/auth.yaml#/auth/verify_email"
+    "$ref": "./paths/auth.yaml#/verify_email"
   "/api/v1/auth/resend_verification":
-    "$ref": "./paths/auth.yaml#/auth/resend_verification"
+    "$ref": "./paths/auth.yaml#/resend_verification"
   "/api/v1/auth/revoke_all_tokens":
-    "$ref": "./paths/auth.yaml#/auth/revoke_all_tokens"
+    "$ref": "./paths/auth.yaml#/revoke_all_tokens"
   "/api/v1/products":
     "$ref": "./paths/products.yaml#/products"
   "/api/v1/products/{id}":
-    "$ref": "./paths/products.yaml#/products/product_by_id"
+    "$ref": "./paths/products.yaml#/product_by_id"
   "/api/v1/products/search":
-    "$ref": "./paths/products.yaml#/products/search"
+    "$ref": "./paths/products.yaml#/search"
   "/api/v1/products/{id}/upload_image":
-    "$ref": "./paths/products.yaml#/products/upload_image"
+    "$ref": "./paths/products.yaml#/upload_image"
   "/api/v1/products/{id}/remove_image":
-    "$ref": "./paths/products.yaml#/products/remove_image"
+    "$ref": "./paths/products.yaml#/remove_image"
   "/api/v1/brands":
     "$ref": "./paths/brands.yaml#/brands"
   "/api/v1/brands/{id}":
-    "$ref": "./paths/brands.yaml#/brands/brand_by_id"
+    "$ref": "./paths/brands.yaml#/brand_by_id"
   "/api/v1/categories":
     "$ref": "./paths/categories.yaml#/categories"
   "/api/v1/categories/{id}":
-    "$ref": "./paths/categories.yaml#/categories/category_by_id"
+    "$ref": "./paths/categories.yaml#/category_by_id"
   "/api/v1/carts":
     "$ref": "./paths/carts.yaml#/carts"
   "/api/v1/carts/{id}":
-    "$ref": "./paths/carts.yaml#/carts/cart_by_id"
+    "$ref": "./paths/carts.yaml#/cart_by_id"
   "/api/v1/carts/{id}/clear":
-    "$ref": "./paths/carts.yaml#/carts/clear_cart"
+    "$ref": "./paths/carts.yaml#/clear_cart"
   "/api/v1/carts/{cart_id}/items":
-    "$ref": "./paths/carts.yaml#/carts/cart_items"
+    "$ref": "./paths/carts.yaml#/cart_items"
   "/api/v1/carts/{cart_id}/items/{id}":
-    "$ref": "./paths/carts.yaml#/carts/cart_item_by_id"
+    "$ref": "./paths/carts.yaml#/cart_item_by_id"
   "/api/v1/carts/items/{id}":
-    "$ref": "./paths/carts.yaml#/carts/cart_item_by_id"
+    "$ref": "./paths/carts.yaml#/standalone_cart_item"
   "/api/v1/orders":
     "$ref": "./paths/orders.yaml#/orders"
   "/api/v1/orders/{id}":
-    "$ref": "./paths/orders.yaml#/orders/order_by_id"
+    "$ref": "./paths/orders.yaml#/order_by_id"
   "/api/v1/orders/{id}/confirm":
-    "$ref": "./paths/orders.yaml#/orders/confirm_order"
+    "$ref": "./paths/orders.yaml#/confirm_order"
   "/api/v1/orders/{id}/cancel":
-    "$ref": "./paths/orders.yaml#/orders/cancel_order"
+    "$ref": "./paths/orders.yaml#/cancel_order"
   "/api/v1/orders/{id}/apply_discount":
-    "$ref": "./paths/orders.yaml#/orders/apply_discount"
+    "$ref": "./paths/orders.yaml#/apply_discount"
   "/api/v1/orders/{id}/remove_discount":
-    "$ref": "./paths/orders.yaml#/orders/remove_discount"
+    "$ref": "./paths/orders.yaml#/remove_discount"
   "/api/v1/orders/{order_id}/items":
-    "$ref": "./paths/orders.yaml#/orders/order_items"
+    "$ref": "./paths/orders.yaml#/order_items"
   "/api/v1/orders/items/{id}":
-    "$ref": "./paths/orders.yaml#/orders/order_item_by_id"
+    "$ref": "./paths/orders.yaml#/order_item_by_id"
   "/api/v1/discounts":
     "$ref": "./paths/discounts.yaml#/discounts"
   "/api/v1/discounts/{id}":
-    "$ref": "./paths/discounts.yaml#/discounts/discount_by_id"
+    "$ref": "./paths/discounts.yaml#/discount_by_id"
   "/api/v1/discounts/{id}/stats":
-    "$ref": "./paths/discounts.yaml#/discounts/stats"
+    "$ref": "./paths/discounts.yaml#/stats"
   "/api/v1/discounts/{id}/generate_codes":
-    "$ref": "./paths/discounts.yaml#/discounts/generate_codes"
+    "$ref": "./paths/discounts.yaml#/generate_codes"
   "/api/v1/discounts/validate":
-    "$ref": "./paths/discounts.yaml#/discounts/validate"
+    "$ref": "./paths/discounts.yaml#/validate"
   "/api/v1/promotions":
     "$ref": "./paths/promotions.yaml#/promotions"
   "/api/v1/promotions/{id}":
-    "$ref": "./paths/promotions.yaml#/promotions/promotion_by_id"
+    "$ref": "./paths/promotions.yaml#/promotion_by_id"
   "/api/v1/promotions/{id}/stats":
-    "$ref": "./paths/promotions.yaml#/promotions/stats"
+    "$ref": "./paths/promotions.yaml#/stats"
   "/api/v1/promotions/{id}/apply":
-    "$ref": "./paths/promotions.yaml#/promotions/apply"
+    "$ref": "./paths/promotions.yaml#/apply"
   "/api/v1/promotions/applicable":
-    "$ref": "./paths/promotions.yaml#/promotions/applicable"
+    "$ref": "./paths/promotions.yaml#/applicable"
   "/api/v1/notifications":
     "$ref": "./paths/notifications.yaml#/notifications"
   "/api/v1/notifications/{id}":
-    "$ref": "./paths/notifications.yaml#/notifications/notification_by_id"
+    "$ref": "./paths/notifications.yaml#/notification_by_id"
   "/api/v1/notifications/{id}/mark_read":
-    "$ref": "./paths/notifications.yaml#/notifications/mark_read"
+    "$ref": "./paths/notifications.yaml#/mark_read"
   "/api/v1/notifications/mark_all_read":
-    "$ref": "./paths/notifications.yaml#/notifications/mark_all_read"
+    "$ref": "./paths/notifications.yaml#/mark_all_read"
   "/api/v1/stock_alerts":
     "$ref": "./paths/stock_alerts.yaml#/stock_alerts"
   "/api/v1/stock_alerts/{id}":
-    "$ref": "./paths/stock_alerts.yaml#/stock_alerts/stock_alert_by_id"
+    "$ref": "./paths/stock_alerts.yaml#/stock_alert_by_id"
   "/api/v1/payments/methods":
     "$ref": "./paths/payment_methods.yaml#/payment_methods"
   "/api/v1/payments/methods/{id}":
-    "$ref": "./paths/payment_methods.yaml#/payment_methods/payment_method_by_id"
+    "$ref": "./paths/payment_methods.yaml#/payment_method_by_id"
   "/api/v1/payments/methods/{id}/stats":
-    "$ref": "./paths/payment_methods.yaml#/payment_methods/payment_method_stats"
+    "$ref": "./paths/payment_methods.yaml#/payment_method_stats"
   "/api/v1/payments/methods/{id}/validate_config":
-    "$ref": "./paths/payment_methods.yaml#/payment_methods/validate_config"
+    "$ref": "./paths/payment_methods.yaml#/validate_config"
   "/api/v1/payments/methods/calculate_fees":
-    "$ref": "./paths/payment_methods.yaml#/payment_methods/calculate_fees"
+    "$ref": "./paths/payment_methods.yaml#/calculate_fees"
   "/api/v1/payments":
     "$ref": "./paths/payments.yaml#/payments"
   "/api/v1/payments/{id}":
-    "$ref": "./paths/payments.yaml#/payments/payment_by_id"
+    "$ref": "./paths/payments.yaml#/payment_by_id"
   "/api/v1/payments/{id}/refund":
-    "$ref": "./paths/payments.yaml#/payments/refund_payment"
+    "$ref": "./paths/payments.yaml#/refund_payment"
   "/api/v1/payments/{id}/confirm":
-    "$ref": "./paths/payments.yaml#/payments/confirm_payment"
+    "$ref": "./paths/payments.yaml#/confirm_payment"
   "/api/v1/statistics/dashboard":
-    "$ref": "./paths/statistics.yaml#/statistics/dashboard"
+    "$ref": "./paths/statistics.yaml#/dashboard"
   "/api/v1/statistics/inventory":
-    "$ref": "./paths/statistics.yaml#/statistics/inventory"
+    "$ref": "./paths/statistics.yaml#/inventory"
   "/api/v1/statistics/sales":
-    "$ref": "./paths/statistics.yaml#/statistics/sales"
+    "$ref": "./paths/statistics.yaml#/sales"
   
   # ============================================================================
   # Product Variants
@@ -213,16 +213,18 @@ paths:
   # ============================================================================
   # Returns
   # ============================================================================
-  "/api/v1/return_requests":
+  "/api/v1/returns":
     "$ref": "./paths/returns.yaml#/returns"
-  "/api/v1/return_requests/{id}":
+  "/api/v1/returns/{id}":
     "$ref": "./paths/returns.yaml#/return_by_id"
-  "/api/v1/return_requests/{id}/approve":
+  "/api/v1/returns/{id}/cancel":
+    "$ref": "./paths/returns.yaml#/return_cancel"
+  "/api/v1/returns/{id}/approve":
     "$ref": "./paths/returns.yaml#/return_approve"
-  "/api/v1/return_requests/{id}/reject":
+  "/api/v1/returns/{id}/reject":
     "$ref": "./paths/returns.yaml#/return_reject"
-  "/api/v1/return_requests/{id}/process":
-    "$ref": "./paths/returns.yaml#/return_process"
+  "/api/v1/returns/{id}/complete":
+    "$ref": "./paths/returns.yaml#/return_complete"
   
   # ============================================================================
   # Addresses
@@ -282,6 +284,34 @@ paths:
   "/api/v1/users/addresses/default":
     "$ref": "./paths/users_addresses.yaml#/users_address_default"
   
+  "/api/v1/auth/password/reset":
+    "$ref": "./paths/auth.yaml#/auth_password_reset"
+  "/api/v1/auth/password/reset/confirm":
+    "$ref": "./paths/auth.yaml#/auth_password_reset_confirm"
+  "/api/v1/auth/password/change":
+    "$ref": "./paths/auth.yaml#/auth_password_change"
+  "/api/v1/products/{id}/add_to_wishlist":
+    "$ref": "./paths/products.yaml#/products_add_to_wishlist"
+  "/api/v1/products/{id}/remove_from_wishlist":
+    "$ref": "./paths/products.yaml#/products_remove_from_wishlist"
+  "/api/v1/products/{product_id}/reviews":
+    "$ref": "./paths/product_reviews.yaml#/reviews_index"
+  "/api/v1/carts/items":
+    "$ref": "./paths/carts.yaml#/items_index_items"
+  "/api/v1/carts/merge":
+    "$ref": "./paths/carts.yaml#/carts_merge"
+  "/api/v1/orders/{id}/ship":
+    "$ref": "./paths/orders.yaml#/orders_ship"
+  "/api/v1/orders/{id}/deliver":
+    "$ref": "./paths/orders.yaml#/orders_deliver"
+  "/api/v1/orders/{order_id}/items/{id}":
+    "$ref": "./paths/orders.yaml#/items_show_items"
+  "/api/v1/payments/webhooks/{gateway}":
+    "$ref": "./paths/payments.yaml#/webhooks_create"
+  "/api/v1/payments/{id}/record_manual_refund":
+    "$ref": "./paths/payments.yaml#/payments_record_manual_refund"
+  "/track/{tracking_number}":
+    "$ref": "./paths/orders.yaml#/orders_track"
 components:
   securitySchemes:
     bearerAuth:
@@ -324,3 +354,25 @@ components:
       "$ref": "./components/schemas.yaml#/AuthResponse"
     ErrorResponse:
       "$ref": "./components/schemas.yaml#/ErrorResponse"
+    ProductVariant:
+      "$ref": "./components/schemas.yaml#/ProductVariant"
+    VariantOption:
+      "$ref": "./components/schemas.yaml#/VariantOption"
+    ShippingMethod:
+      "$ref": "./components/schemas.yaml#/ShippingMethod"
+    ShippingZone:
+      "$ref": "./components/schemas.yaml#/ShippingZone"
+    TaxRate:
+      "$ref": "./components/schemas.yaml#/TaxRate"
+    ReturnRequest:
+      "$ref": "./components/schemas.yaml#/ReturnRequest"
+    UserProfile:
+      "$ref": "./components/schemas.yaml#/UserProfile"
+    UserAddress:
+      "$ref": "./components/schemas.yaml#/UserAddress"
+    ProductReview:
+      "$ref": "./components/schemas.yaml#/ProductReview"
+    ProductWishlist:
+      "$ref": "./components/schemas.yaml#/ProductWishlist"
+    ProductComparison:
+      "$ref": "./components/schemas.yaml#/ProductComparison"

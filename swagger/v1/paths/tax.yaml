@@ -91,19 +91,19 @@ tax_calculate:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '422':
         description: Unprocessable entity
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 tax_rates:
   get:
@@ -143,7 +143,7 @@ tax_rates:
                 data:
                   type: array
                   items:
-                    $ref: './components/schemas.yaml#/TaxRate'
+                    $ref: '../components/schemas.yaml#/TaxRate'
                 message:
                   type: string
                   example: "Tax rates retrieved successfully"
@@ -152,11 +152,11 @@ tax_rates:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (Admin only)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 

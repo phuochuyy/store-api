@@ -38,9 +38,9 @@ payments:
                     payments:
                       type: array
                       items:
-                        $ref: './components/schemas.yaml#/Payment'
+                        $ref: '../components/schemas.yaml#/Payment'
                     pagination:
-                      $ref: './components/schemas.yaml#/Pagination'
+                      $ref: '../components/schemas.yaml#/Pagination'
                 message:
                   type: string
                   example: "Payments retrieved successfully"
@@ -49,7 +49,7 @@ payments:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   post:
     tags:
@@ -100,7 +100,7 @@ payments:
                   type: object
                   properties:
                     payment:
-                      $ref: './components/schemas.yaml#/Payment'
+                      $ref: '../components/schemas.yaml#/Payment'
                 message:
                   type: string
                   example: "Payment created successfully"
@@ -109,10 +109,10 @@ payments:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  payment_by_id:
-    get::
+payment_by_id:
+  get:
     tags:
       - Payments
     summary: Get payment by ID
@@ -142,7 +142,7 @@ payments:
                   type: object
                   properties:
                     payment:
-                      $ref: './components/schemas.yaml#/Payment'
+                      $ref: '../components/schemas.yaml#/Payment'
                 message:
                   type: string
                   example: "Payment retrieved successfully"
@@ -151,7 +151,7 @@ payments:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   patch:
     tags:
@@ -207,7 +207,7 @@ payments:
                   type: object
                   properties:
                     payment:
-                      $ref: './components/schemas.yaml#/Payment'
+                      $ref: '../components/schemas.yaml#/Payment'
                 message:
                   type: string
                   example: "Payment updated successfully"
@@ -216,7 +216,7 @@ payments:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   delete:
     tags:
@@ -252,10 +252,74 @@ payments:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  refund_payment:
-    post::
+  put:
+    tags:
+    - Payments
+    summary: Update payment (admin only)
+    description: 'Update a payment''s annotations. The status and transaction id cannot
+      be set directly (422): payments are completed by the gateway, and refunds go through
+      the refund action, which keeps the order''s payment_status in step.'
+    security:
+    - bearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Payment ID
+      schema:
+        type: integer
+        example: 1
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - payment
+            properties:
+              payment:
+                type: object
+                properties:
+                  gateway_response:
+                    type: string
+                    example: '{"reconciled": true}'
+                  failure_reason:
+                    type: string
+                    example: Card declined
+                  metadata:
+                    type: object
+                    example:
+                      note: Checked with the bank
+    responses:
+      '200':
+        description: Payment updated successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  properties:
+                    payment:
+                      "$ref": "../components/schemas.yaml#/Payment"
+                message:
+                  type: string
+                  example: Payment updated successfully
+      '404':
+        description: Payment not found
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+refund_payment:
+  post:
     tags:
       - Payments
     summary: Process refund
@@ -323,61 +387,111 @@ payments:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  confirm_payment:
-    post:
-      tags:
-        - Payments
-      summary: Confirm an offline payment was received (admin)
-      description: >-
-        For cash on delivery and bank transfers: the money arrived, so the pending payment becomes
-        completed and the order paid. Refused with 422 for online payments, payments that are not
-        pending, and orders that cannot be paid any more (cancelled, or paid another way).
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: Payment ID
+confirm_payment:
+  post:
+    tags:
+      - Payments
+    summary: Confirm an offline payment was received (admin)
+    description: >-
+      For cash on delivery and bank transfers: the money arrived, so the pending payment becomes
+      completed and the order paid. Refused with 422 for online payments, payments that are not
+      pending, and orders that cannot be paid any more (cancelled, or paid another way).
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Payment ID
+        schema:
+          type: integer
+          example: 1
+    responses:
+      '200':
+        description: Payment confirmed; the order is paid
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                message:
+                  type: string
+                  example: "Payment confirmed"
+                data:
+                  type: object
+                  properties:
+                    payment:
+                      $ref: '../components/schemas.yaml#/Payment'
+      '403':
+        description: Admin access required
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '404':
+        description: Payment not found
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '422':
+        description: Not a pending offline payment, or the order cannot be paid
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+
+webhooks_create:
+  post:
+    tags:
+    - Payments
+    summary: Receive a signed payment gateway event
+    security: []
+    responses:
+      '200':
+        description: Create webhook
+    parameters:
+    - in: header
+      name: X-Webhook-Signature
+      required: true
+      schema:
+        type: string
+    - name: gateway
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      content:
+        application/json:
           schema:
-            type: integer
-            example: 1
-      responses:
-        '200':
-          description: Payment confirmed; the order is paid
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                    example: true
-                  message:
-                    type: string
-                    example: "Payment confirmed"
-                  data:
-                    type: object
-                    properties:
-                      payment:
-                        $ref: './components/schemas.yaml#/Payment'
-        '403':
-          description: Admin access required
-          content:
-            application/json:
-              schema:
-                $ref: './components/schemas.yaml#/ErrorResponse'
-        '404':
-          description: Payment not found
-          content:
-            application/json:
-              schema:
-                $ref: './components/schemas.yaml#/ErrorResponse'
-        '422':
-          description: Not a pending offline payment, or the order cannot be paid
-          content:
-            application/json:
-              schema:
-                $ref: './components/schemas.yaml#/ErrorResponse'
+            type: object
+            description: Gateway event with an event ID and transaction details
+
+payments_record_manual_refund:
+  post:
+    tags:
+    - Payments
+    summary: Record a full refund already paid back manually (admin)
+    security:
+    - bearerAuth: []
+    responses:
+      '200':
+        description: Record a full refund already paid back manually (admin)
+      '403':
+        description: Administrator access required
+      '404':
+        description: Payment not found
+      '422':
+        description: Requires a collected offline payment
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer

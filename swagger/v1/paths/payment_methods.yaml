@@ -38,9 +38,9 @@ payment_methods:
                     payment_methods:
                       type: array
                       items:
-                        $ref: './components/schemas.yaml#/PaymentMethod'
+                        $ref: '../components/schemas.yaml#/PaymentMethod'
                     pagination:
-                      $ref: './components/schemas.yaml#/Pagination'
+                      $ref: '../components/schemas.yaml#/Pagination'
                 message:
                   type: string
                   example: "Payment methods retrieved successfully"
@@ -49,7 +49,7 @@ payment_methods:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   post:
     tags:
@@ -102,7 +102,7 @@ payment_methods:
                   type: object
                   properties:
                     payment_method:
-                      $ref: './components/schemas.yaml#/PaymentMethod'
+                      $ref: '../components/schemas.yaml#/PaymentMethod'
                 message:
                   type: string
                   example: "Payment method created successfully"
@@ -111,16 +111,16 @@ payment_methods:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Admin access required
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  payment_method_by_id:
-    get::
+payment_method_by_id:
+  get:
     tags:
       - Payment Methods
     summary: Get payment method by ID
@@ -150,7 +150,7 @@ payment_methods:
                   type: object
                   properties:
                     payment_method:
-                      $ref: './components/schemas.yaml#/PaymentMethod'
+                      $ref: '../components/schemas.yaml#/PaymentMethod'
                 message:
                   type: string
                   example: "Payment method retrieved successfully"
@@ -159,7 +159,7 @@ payment_methods:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   patch:
     tags:
@@ -210,7 +210,7 @@ payment_methods:
                   type: object
                   properties:
                     payment_method:
-                      $ref: './components/schemas.yaml#/PaymentMethod'
+                      $ref: '../components/schemas.yaml#/PaymentMethod'
                 message:
                   type: string
                   example: "Payment method updated successfully"
@@ -219,7 +219,7 @@ payment_methods:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   delete:
     tags:
@@ -255,10 +255,69 @@ payment_methods:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  payment_method_stats:
-    get::
+  put:
+    tags:
+    - Payment Methods
+    summary: Update payment method
+    description: Update payment method information (Admin only)
+    security:
+    - bearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Payment Method ID
+      schema:
+        type: integer
+        example: 1
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                example: Credit Card (Updated)
+              description:
+                type: string
+                example: Updated description
+              processing_fee_percentage:
+                type: number
+                example: 3.0
+              enabled:
+                type: boolean
+                example: false
+    responses:
+      '200':
+        description: Payment method updated successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  properties:
+                    payment_method:
+                      "$ref": "../components/schemas.yaml#/PaymentMethod"
+                message:
+                  type: string
+                  example: Payment method updated successfully
+      '404':
+        description: Payment method not found
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+payment_method_stats:
+  get:
     tags:
       - Payment Methods
     summary: Get payment method statistics
@@ -307,10 +366,10 @@ payment_methods:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  validate_config:
-    post::
+validate_config:
+  post:
     tags:
       - Payment Methods
     summary: Validate payment method configuration
@@ -363,10 +422,10 @@ payment_methods:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  calculate_fees:
-    post::
+calculate_fees:
+  post:
     tags:
       - Payment Methods
     summary: Calculate payment fees

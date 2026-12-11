@@ -50,9 +50,9 @@ product_reviews:
                     reviews:
                       type: array
                       items:
-                        $ref: './components/schemas.yaml#/ProductReview'
+                        $ref: '../components/schemas.yaml#/ProductReview'
                     pagination:
-                      $ref: './components/schemas.yaml#/Pagination'
+                      $ref: '../components/schemas.yaml#/Pagination'
                 message:
                   type: string
                   example: "Reviews retrieved successfully"
@@ -61,7 +61,7 @@ product_reviews:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 product_review_by_id:
   get:
@@ -93,7 +93,7 @@ product_review_by_id:
                   type: object
                   properties:
                     review:
-                      $ref: './components/schemas.yaml#/ProductReview'
+                      $ref: '../components/schemas.yaml#/ProductReview'
                 message:
                   type: string
                   example: "Review retrieved successfully"
@@ -102,13 +102,13 @@ product_review_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Review not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   patch:
     tags:
@@ -157,7 +157,7 @@ product_review_by_id:
                   type: object
                   properties:
                     review:
-                      $ref: './components/schemas.yaml#/ProductReview'
+                      $ref: '../components/schemas.yaml#/ProductReview'
                 message:
                   type: string
                   example: "Review updated successfully"
@@ -166,25 +166,25 @@ product_review_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (can only update own reviews)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Review not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   delete:
     tags:
@@ -222,20 +222,95 @@ product_review_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (can only delete own reviews)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Review not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
+  put:
+    tags:
+    - Product Reviews
+    summary: Update product review
+    description: Update a review (only own reviews)
+    security:
+    - bearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: Review ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              review:
+                type: object
+                properties:
+                  rating:
+                    type: integer
+                    minimum: 1
+                    maximum: 5
+                  title:
+                    type: string
+                  content:
+                    type: string
+    responses:
+      '200':
+        description: Review updated successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  properties:
+                    review:
+                      "$ref": "../components/schemas.yaml#/ProductReview"
+                message:
+                  type: string
+                  example: Review updated successfully
+      '400':
+        description: Bad request
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+      '401':
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+      '403':
+        description: Forbidden (can only update own reviews)
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+      '404':
+        description: Review not found
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
 product_review_helpful:
   post:
     tags:
@@ -266,7 +341,7 @@ product_review_helpful:
                   type: object
                   properties:
                     review:
-                      $ref: './components/schemas.yaml#/ProductReview'
+                      $ref: '../components/schemas.yaml#/ProductReview'
                 message:
                   type: string
                   example: "Review marked as helpful"
@@ -275,13 +350,13 @@ product_review_helpful:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Review not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   delete:
     tags:
@@ -312,7 +387,7 @@ product_review_helpful:
                   type: object
                   properties:
                     review:
-                      $ref: './components/schemas.yaml#/ProductReview'
+                      $ref: '../components/schemas.yaml#/ProductReview'
                 message:
                   type: string
                   example: "Review unmarked as helpful"
@@ -321,11 +396,108 @@ product_review_helpful:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Review not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
+
+reviews_index:
+  get:
+    tags:
+    - Product Reviews
+    summary: List all product reviews
+    description: Get all approved product reviews (standalone endpoint, not nested under
+      products)
+    security:
+    - bearerAuth: []
+    parameters:
+    - name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 1
+    - name: per_page
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 10
+    - name: rating
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 5
+      description: Filter by rating
+    - name: product_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    responses:
+      '200':
+        description: Reviews retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  properties:
+                    reviews:
+                      type: array
+                      items:
+                        "$ref": "../components/schemas.yaml#/ProductReview"
+                    pagination:
+                      "$ref": "../components/schemas.yaml#/Pagination"
+                message:
+                  type: string
+                  example: Reviews retrieved successfully
+      '401':
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+  post:
+    tags:
+    - Product Reviews
+    summary: Create review
+    security:
+    - bearerAuth: []
+    responses:
+      '201':
+        description: Create review
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              review:
+                type: object
+                properties:
+                  rating:
+                    type: integer
+                  title:
+                    type: string
+                  content:
+                    type: string
+            required:
+            - review
+    parameters:
+    - name: product_id
+      in: path
+      required: true
+      schema:
+        type: integer

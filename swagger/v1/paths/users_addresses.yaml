@@ -37,7 +37,7 @@ users_addresses:
                     addresses:
                       type: array
                       items:
-                        $ref: './components/schemas.yaml#/UserAddress'
+                        $ref: '../components/schemas.yaml#/UserAddress'
                     total_count:
                       type: integer
                       example: 3
@@ -49,7 +49,7 @@ users_addresses:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   post:
     tags:
@@ -114,7 +114,7 @@ users_addresses:
                   type: object
                   properties:
                     address:
-                      $ref: './components/schemas.yaml#/UserAddress'
+                      $ref: '../components/schemas.yaml#/UserAddress'
                 message:
                   type: string
                   example: "Address created successfully"
@@ -123,19 +123,19 @@ users_addresses:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '422':
         description: Unprocessable entity
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 users_address_by_id:
   get:
@@ -167,7 +167,7 @@ users_address_by_id:
                   type: object
                   properties:
                     address:
-                      $ref: './components/schemas.yaml#/UserAddress'
+                      $ref: '../components/schemas.yaml#/UserAddress'
                 message:
                   type: string
                   example: "Address retrieved successfully"
@@ -176,13 +176,13 @@ users_address_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Address not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   patch:
     tags:
@@ -238,7 +238,7 @@ users_address_by_id:
                   type: object
                   properties:
                     address:
-                      $ref: './components/schemas.yaml#/UserAddress'
+                      $ref: '../components/schemas.yaml#/UserAddress'
                 message:
                   type: string
                   example: "Address updated successfully"
@@ -247,31 +247,31 @@ users_address_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (can only update own addresses)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Address not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '422':
         description: Unprocessable entity
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   delete:
     tags:
@@ -309,20 +309,111 @@ users_address_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (can only delete own addresses)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Address not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
+  put:
+    tags:
+    - User Addresses
+    summary: Update user address
+    description: Update an address
+    security:
+    - bearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: Address ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              address:
+                type: object
+                properties:
+                  street:
+                    type: string
+                  city:
+                    type: string
+                  state:
+                    type: string
+                  postal_code:
+                    type: string
+                  country_code:
+                    type: string
+                  address_type:
+                    type: string
+                    enum:
+                    - billing
+                    - shipping
+                    - both
+                  is_default:
+                    type: boolean
+    responses:
+      '200':
+        description: Address updated successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  properties:
+                    address:
+                      "$ref": "../components/schemas.yaml#/UserAddress"
+                message:
+                  type: string
+                  example: Address updated successfully
+      '400':
+        description: Bad request
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+      '401':
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+      '403':
+        description: Forbidden (can only update own addresses)
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+      '404':
+        description: Address not found
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+      '422':
+        description: Unprocessable entity
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
 users_address_set_default:
   post:
     tags:
@@ -353,7 +444,7 @@ users_address_set_default:
                   type: object
                   properties:
                     address:
-                      $ref: './components/schemas.yaml#/UserAddress'
+                      $ref: '../components/schemas.yaml#/UserAddress'
                 message:
                   type: string
                   example: "Default address set successfully"
@@ -362,19 +453,19 @@ users_address_set_default:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Address not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 users_address_default:
   get:
@@ -399,7 +490,7 @@ users_address_default:
                   type: object
                   properties:
                     address:
-                      $ref: './components/schemas.yaml#/UserAddress'
+                      $ref: '../components/schemas.yaml#/UserAddress'
                       nullable: true
                 message:
                   type: string
@@ -409,11 +500,11 @@ users_address_default:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: No default address found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 

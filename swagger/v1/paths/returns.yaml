@@ -20,7 +20,7 @@ returns:
                 data:
                   type: array
                   items:
-                    $ref: './components/schemas.yaml#/ReturnRequest'
+                    $ref: '../components/schemas.yaml#/ReturnRequest'
                 message:
                   type: string
                   example: "Return requests retrieved successfully"
@@ -29,7 +29,7 @@ returns:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   post:
     tags:
@@ -97,7 +97,7 @@ returns:
                   type: boolean
                   example: true
                 data:
-                  $ref: './components/schemas.yaml#/ReturnRequest'
+                  $ref: '../components/schemas.yaml#/ReturnRequest'
                 message:
                   type: string
                   example: "Return request created successfully"
@@ -106,19 +106,19 @@ returns:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '422':
         description: Unprocessable entity
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 return_by_id:
   get:
@@ -147,7 +147,7 @@ return_by_id:
                   type: boolean
                   example: true
                 data:
-                  $ref: './components/schemas.yaml#/ReturnRequest'
+                  $ref: '../components/schemas.yaml#/ReturnRequest'
                 message:
                   type: string
                   example: "Return request retrieved successfully"
@@ -156,14 +156,15 @@ return_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Return request not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
+return_cancel:
   patch:
     tags:
       - Returns
@@ -190,7 +191,7 @@ return_by_id:
                   type: boolean
                   example: true
                 data:
-                  $ref: './components/schemas.yaml#/ReturnRequest'
+                  $ref: '../components/schemas.yaml#/ReturnRequest'
                 message:
                   type: string
                   example: "Return request cancelled successfully"
@@ -199,19 +200,19 @@ return_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Return request not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 return_approve:
   patch:
@@ -250,7 +251,7 @@ return_approve:
                   type: boolean
                   example: true
                 data:
-                  $ref: './components/schemas.yaml#/ReturnRequest'
+                  $ref: '../components/schemas.yaml#/ReturnRequest'
                 message:
                   type: string
                   example: "Return request approved successfully"
@@ -259,25 +260,25 @@ return_approve:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (Admin only)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Return request not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 return_reject:
   patch:
@@ -319,7 +320,7 @@ return_reject:
                   type: boolean
                   example: true
                 data:
-                  $ref: './components/schemas.yaml#/ReturnRequest'
+                  $ref: '../components/schemas.yaml#/ReturnRequest'
                 message:
                   type: string
                   example: "Return request rejected successfully"
@@ -328,27 +329,27 @@ return_reject:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (Admin only)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Return request not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-return_process:
+return_complete:
   patch:
     tags:
       - Returns
@@ -375,7 +376,7 @@ return_process:
                   type: boolean
                   example: true
                 data:
-                  $ref: './components/schemas.yaml#/ReturnRequest'
+                  $ref: '../components/schemas.yaml#/ReturnRequest'
                 message:
                   type: string
                   example: "Return processed successfully"
@@ -384,23 +385,23 @@ return_process:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (Admin only)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Return request not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
