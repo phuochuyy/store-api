@@ -178,7 +178,7 @@ users_address_by_id:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Address not found
+        description: Address not found, or another user's address
         content:
           application/json:
             schema:
@@ -254,14 +254,8 @@ users_address_by_id:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
-      '403':
-        description: Forbidden (can only update own addresses)
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Address not found
+        description: Address not found, or another user's address
         content:
           application/json:
             schema:
@@ -310,14 +304,8 @@ users_address_by_id:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
-      '403':
-        description: Forbidden (can only delete own addresses)
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Address not found
+        description: Address not found, or another user's address
         content:
           application/json:
             schema:
@@ -396,14 +384,8 @@ users_address_by_id:
           application/json:
             schema:
               "$ref": "../components/schemas.yaml#/ErrorResponse"
-      '403':
-        description: Forbidden (can only update own addresses)
-        content:
-          application/json:
-            schema:
-              "$ref": "../components/schemas.yaml#/ErrorResponse"
       '404':
-        description: Address not found
+        description: Address not found, or another user's address
         content:
           application/json:
             schema:
@@ -454,14 +436,8 @@ users_address_set_default:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
-      '403':
-        description: Forbidden
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Address not found
+        description: Address not found, or another user's address
         content:
           application/json:
             schema:
