@@ -1,3 +1,5 @@
+# Checks discount params before they reach the model. On update, pass the discount: the params
+# are checked merged over its current values, so a partial update only sends what changes.
 class DiscountValidator
   include ActiveModel::Model
   include ActiveModel::Attributes
@@ -14,13 +16,13 @@ class DiscountValidator
   attribute :end_date, :datetime
   attribute :is_active, :boolean
   attribute :code, :string
-  attribute :applies_to, :string
+  attribute :applies_to, :string, default: 'all'
   attribute :applies_to_ids, :string
   attribute :conditions, :string
 
   validates :name, presence: true, length: { maximum: 255 }
   validates :discount_type, presence: true, inclusion: { in: %w[percentage fixed_amount free_shipping] }
-  validates :value, presence: true, numericality: { greater_than: 0 }
+  validates :value, presence: true, numericality: { greater_than_or_equal_to: 0 }
   validates :minimum_amount, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :maximum_discount, numericality: { greater_than: 0 }, allow_nil: true
   validates :usage_limit, numericality: { greater_than: 0 }, allow_nil: true
@@ -34,16 +36,27 @@ class DiscountValidator
   validate :valid_conditions_json
   validate :valid_applies_to_ids
 
+  def self.for(discount, params)
+    current = discount ? discount.attributes.slice(*attribute_names) : {}
+    current['conditions'] = current['conditions'].to_json unless current['conditions'].nil?
+    new(current.merge(params.to_h.stringify_keys))
+  end
+
+  # The model stores codes in upper case, so a lower-case code is accepted too.
+  def code=(value)
+    super(value.is_a?(String) ? value.strip.upcase : value)
+  end
+
   private
 
   def valid_discount_value
+    return if value.nil?
+
     case discount_type
     when 'percentage'
-      errors.add(:value, 'must be between 0 and 100 for percentage discounts') if value > 100
+      errors.add(:value, 'must be between 0 and 100 for percentage discounts') unless value.positive? && value <= 100
     when 'fixed_amount'
       errors.add(:value, 'must be positive for fixed amount discounts') if value <= 0
-    when 'free_shipping'
-      # Free shipping doesn't need a value
     end
   end
 

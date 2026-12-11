@@ -24,7 +24,7 @@ RSpec.describe 'Policies' do
     ProductVariant => %i[create update destroy],
     Brand => %i[create update destroy],
     Category => %i[create update destroy],
-    Discount => %i[create update destroy stats generate_codes],
+    Discount => %i[index show create update destroy stats generate_codes],
     Promotion => %i[create update destroy stats],
     ReturnRequest => %i[update],
     User => %i[index create destroy revoke_all_tokens],
@@ -48,7 +48,7 @@ RSpec.describe 'Policies' do
   describe 'actions open to any signed-in user' do
     {
       Product => %i[index show], ProductVariant => %i[index show], Brand => %i[index show],
-      Category => %i[index show], Discount => %i[index show validate],
+      Category => %i[index show], Discount => %i[validate],
       Promotion => %i[index show apply applicable]
     }.each do |resource, actions|
       actions.each do |action|

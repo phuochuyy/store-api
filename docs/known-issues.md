@@ -17,7 +17,7 @@ Bugs and risks found while reading the code. **Each issue is described only here
 
 When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fixed** line to its details. Don't delete rows, so the history is kept.
 
-**Current status:** 38 issues recorded, 37 fixed, 1 no longer applies. No open issues.
+**Current status:** 40 issues recorded, 38 fixed, 1 no longer applies, 1 open ([KI-040](#ki-040)).
 
 ## Overview
 
@@ -61,6 +61,8 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 | [KI-036](#ki-036) | Low | `/health/all` always returns 500, because the Sidekiq check calls a method that doesn't exist | ✅ reproduced | fixed (#66) |
 | [KI-037](#ki-037) | High | The whole payment methods API returns 500 | ✅ reproduced | fixed |
 | [KI-038](#ki-038) | High | IDOR: anyone can read another user's addresses, wishlist items and comparisons | ✅ reproduced | fixed |
+| [KI-039](#ki-039) | High | Any customer can list every discount code; the admin discount API is mostly broken | ✅ reproduced | fixed |
+| [KI-040](#ki-040) | Medium | Generated coupon codes cannot be redeemed | ✅ reproduced | open |
 
 ---
 
@@ -500,3 +502,27 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
   - A comparison builds its items and writes the legacy column directly; replacing its products runs in a transaction. Products come back in comparison order.
   - An address update is partial: the model validates the result, and a missing `address_type` keeps the current one.
   - [owner_scoped_records_spec.rb](../spec/requests/api/v1/owner_scoped_records_spec.rb); on the old code the three IDOR examples fail.
+
+### KI-039
+**Any customer can list every discount code; the admin discount API is mostly broken** · High
+
+- **Where:** [discounts_controller.rb](../app/controllers/api/v1/discounts_controller.rb), [discount_policy.rb](../app/policies/discount_policy.rb), [discount_validator.rb](../app/validators/discount_validator.rb), [discount_service.rb](../app/services/discounts/discount_service.rb).
+- **Reproduce:**
+  - Any signed-in customer calls `GET /api/v1/discounts` and gets every code, including inactive codes and codes meant for one campaign. `GET /api/v1/discounts/:id` works the same way.
+  - `POST /api/v1/discounts` answered 422 ("Applies to is not included in the list") unless `applies_to` was sent, rejected a free-shipping discount with value 0, and answered 500 when `value` was missing.
+  - `PATCH /api/v1/discounts/:id` required every field: renaming a discount answered 422 with eight errors.
+  - `POST /api/v1/discounts/:id/generate_codes` always answered 422: the coupons were created without `discount_amount`.
+  - `POST /api/v1/discounts/validate` called a valid free-shipping code invalid ("No discount applicable").
+  - The Swagger docs described other field names (`discount_value`, `active`) and other parameters (`count`, `prefix`).
+- **Fixed:**
+  - Listing and reading discounts is admin only. Customers check a code they were given with `validate`.
+  - The validator defaults `applies_to` to `all`, accepts 0 for free shipping, accepts a lower-case code, and on update checks the params merged over the current values.
+  - `create`, `update` and `show` answer `{ discount: … }` through `DiscountSerializer`. `generate_codes` creates all codes or none and answers 201. Statistics answer `remaining_usage: null` instead of `"Unlimited"` when there is no limit.
+  - Swagger rewritten from the code; [discounts_spec.rb](../spec/requests/api/v1/discounts_spec.rb) covers every action.
+
+### KI-040
+**Generated coupon codes cannot be redeemed** · Medium
+
+- **Where:** `generate_codes` in [discounts_controller.rb](../app/controllers/api/v1/discounts_controller.rb) creates `Coupon` rows; nothing else reads them.
+- **Reproduce:** generate a code for a discount, then send it to `POST /api/v1/discounts/validate` or `POST /api/v1/orders/:id/apply_discount`: both answer "Invalid discount code", because they only look up `Discount.code`.
+- **Plan:** redeem single-use coupon codes in the checkout of phase E2 (look up `Coupon`, mark it used with the order), or remove coupons if no campaign needs them.
