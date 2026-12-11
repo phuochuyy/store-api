@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -229,30 +229,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_000000) do
     t.index ["token"], name: "index_password_reset_tokens_on_token", unique: true
     t.index ["user_id", "used"], name: "index_password_reset_tokens_on_user_id_and_used"
     t.index ["user_id"], name: "index_password_reset_tokens_on_user_id"
-  end
-
-  create_table "payment_histories", force: :cascade do |t|
-    t.bigint "payment_id", null: false
-    t.string "action", null: false
-    t.string "previous_status"
-    t.string "new_status"
-    t.decimal "amount", precision: 10, scale: 2
-    t.string "transaction_id"
-    t.text "gateway_response"
-    t.string "performed_by"
-    t.datetime "performed_at", null: false
-    t.text "notes"
-    t.json "metadata"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["action", "performed_at"], name: "index_payment_histories_on_action_and_performed_at"
-    t.index ["action"], name: "index_payment_histories_on_action"
-    t.index ["new_status"], name: "index_payment_histories_on_new_status"
-    t.index ["payment_id", "performed_at"], name: "index_payment_histories_on_payment_id_and_performed_at"
-    t.index ["payment_id"], name: "index_payment_histories_on_payment_id"
-    t.index ["performed_at"], name: "index_payment_histories_on_performed_at"
-    t.index ["performed_by"], name: "index_payment_histories_on_performed_by"
-    t.index ["previous_status"], name: "index_payment_histories_on_previous_status"
   end
 
   create_table "payment_methods", force: :cascade do |t|
@@ -624,7 +600,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_000000) do
   add_foreign_key "orders", "tax_rates"
   add_foreign_key "orders", "users"
   add_foreign_key "password_reset_tokens", "users"
-  add_foreign_key "payment_histories", "payments"
   add_foreign_key "payment_webhook_events", "payments", on_delete: :nullify
   add_foreign_key "payments", "orders"
   add_foreign_key "payments", "payment_methods"

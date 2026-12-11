@@ -5,9 +5,9 @@
 This document only summarizes and explains the reasons. For the exact columns, read `schema.rb`.
 
 ## Numbers
-- **36 tables**, 3 of them from Active Storage.
-- **45 foreign keys.** 2 use `on_delete: :cascade` (`product_comparison_items`), 2 use `:nullify` (`jwt_blacklist_tokens`, `payment_webhook_events`).
-- **144 indexes.**
+- **35 tables**, 3 of them from Active Storage.
+- **44 foreign keys.** 2 use `on_delete: :cascade` (`product_comparison_items`), 2 use `:nullify` (`jwt_blacklist_tokens`, `payment_webhook_events`).
+- **136 indexes.**
 
 ## Table groups
 
@@ -19,7 +19,7 @@ This document only summarizes and explains the reasons. For the exact columns, r
 | Inventory | `stock_movements`, `stock_alerts` |
 | Cart | `carts`, `cart_items` |
 | Order | `orders`, `order_items` |
-| Payment | `payments`, `payment_methods`, `payment_webhook_events`, `payment_histories` (a table with no model or code using it, [KI-017](../known-issues.md#ki-017)) |
+| Payment | `payments`, `payment_methods`, `payment_webhook_events` |
 | Pricing | `discounts`, `coupons`, `promotions` |
 | Fulfilment | `shipping_zones`, `shipping_methods`, `shipping_zone_methods`, `tax_rates` |
 | Returns | `return_requests`, `return_items` |
