@@ -2,37 +2,28 @@ users_addresses:
   get:
     tags:
       - User Addresses
-    summary: List user addresses
-    description: Get all addresses for the current user
+    summary: "List my addresses"
+    description: "Every address of the signed-in user."
     security:
       - bearerAuth: []
     parameters:
-      - name: address_type
-        in: query
-        required: false
-        schema:
-          type: string
-          enum: [billing, shipping, both]
-        description: Filter by address type
-      - name: is_default
-        in: query
-        required: false
-        schema:
-          type: boolean
-        description: Filter by default address
+      - {name: address_type, in: query, required: false, description: "shipping or billing", schema: {type: string}}
+      - {name: is_default, in: query, required: false, schema: {type: boolean}}
     responses:
       '200':
-        description: Addresses retrieved successfully
+        description: "Addresses retrieved"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [addresses, total_count]
                   properties:
                     addresses:
                       type: array
@@ -40,12 +31,11 @@ users_addresses:
                         $ref: '../components/schemas.yaml#/UserAddress'
                     total_count:
                       type: integer
-                      example: 3
                 message:
                   type: string
                   example: "Addresses retrieved successfully"
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
@@ -54,8 +44,8 @@ users_addresses:
   post:
     tags:
       - User Addresses
-    summary: Create user address
-    description: Create a new address for the current user
+    summary: "Add an address"
+    description: "A default address replaces the previous default of the same type."
     security:
       - bearerAuth: []
     requestBody:
@@ -63,75 +53,36 @@ users_addresses:
       content:
         application/json:
           schema:
-            type: object
-            required:
-              - address
-            properties:
-              address:
-                type: object
-                required:
-                  - street
-                  - city
-                  - country_code
-                properties:
-                  street:
-                    type: string
-                    example: "123 Main St"
-                  city:
-                    type: string
-                    example: "Los Angeles"
-                  state:
-                    type: string
-                    example: "CA"
-                  postal_code:
-                    type: string
-                    example: "90001"
-                  country_code:
-                    type: string
-                    pattern: '^[A-Z]{2}$'
-                    example: "US"
-                  address_type:
-                    type: string
-                    enum: [billing, shipping, both]
-                    default: both
-                    example: "both"
-                  is_default:
-                    type: boolean
-                    default: false
-                    example: true
+            $ref: '../components/schemas.yaml#/UserAddressRequest'
     responses:
       '201':
-        description: Address created successfully
+        description: "Address created"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [address]
                   properties:
                     address:
                       $ref: '../components/schemas.yaml#/UserAddress'
                 message:
                   type: string
                   example: "Address created successfully"
-      '400':
-        description: Bad request
+      '422':
+        description: "Missing or invalid fields"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
-        description: Unauthorized
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
-      '422':
-        description: Unprocessable entity
+        description: "Unauthorized"
         content:
           application/json:
             schema:
@@ -141,30 +92,32 @@ users_address_by_id:
   get:
     tags:
       - User Addresses
-    summary: Get user address
-    description: Get a specific address by ID
+    summary: "Get one of my addresses"
+    description: "An address of the signed-in user."
     security:
       - bearerAuth: []
     parameters:
       - name: id
         in: path
         required: true
+        description: Address ID
         schema:
           type: integer
-        description: Address ID
     responses:
       '200':
-        description: Address retrieved successfully
+        description: "Address retrieved"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [address]
                   properties:
                     address:
                       $ref: '../components/schemas.yaml#/UserAddress'
@@ -172,13 +125,13 @@ users_address_by_id:
                   type: string
                   example: "Address retrieved successfully"
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Address not found, or another user's address
+        description: "Not found, or another user's address"
         content:
           application/json:
             schema:
@@ -187,81 +140,118 @@ users_address_by_id:
   patch:
     tags:
       - User Addresses
-    summary: Update user address
-    description: Update an address
+    summary: "Update one of my addresses"
+    description: "Changes only the fields sent."
     security:
       - bearerAuth: []
     parameters:
       - name: id
         in: path
         required: true
+        description: Address ID
         schema:
           type: integer
-        description: Address ID
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              address:
-                type: object
-                properties:
-                  street:
-                    type: string
-                  city:
-                    type: string
-                  state:
-                    type: string
-                  postal_code:
-                    type: string
-                  country_code:
-                    type: string
-                  address_type:
-                    type: string
-                    enum: [billing, shipping, both]
-                  is_default:
-                    type: boolean
+            $ref: '../components/schemas.yaml#/UserAddressRequest'
     responses:
       '200':
-        description: Address updated successfully
+        description: "Address updated"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [address]
                   properties:
                     address:
                       $ref: '../components/schemas.yaml#/UserAddress'
                 message:
                   type: string
                   example: "Address updated successfully"
-      '400':
-        description: Bad request
+      '422':
+        description: "Invalid fields"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Address not found, or another user's address
+        description: "Not found, or another user's address"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
+
+  put:
+    tags:
+      - User Addresses
+    summary: "Update one of my addresses"
+    description: "Changes only the fields sent."
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Address ID
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas.yaml#/UserAddressRequest'
+    responses:
+      '200':
+        description: "Address updated"
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, data, message]
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  required: [address]
+                  properties:
+                    address:
+                      $ref: '../components/schemas.yaml#/UserAddress'
+                message:
+                  type: string
+                  example: "Address updated successfully"
       '422':
-        description: Unprocessable entity
+        description: "Invalid fields"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Unauthorized"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '404':
+        description: "Not found, or another user's address"
         content:
           application/json:
             schema:
@@ -270,174 +260,89 @@ users_address_by_id:
   delete:
     tags:
       - User Addresses
-    summary: Delete user address
-    description: Delete an address
+    summary: "Delete one of my addresses"
+    description: "An address of the signed-in user."
     security:
       - bearerAuth: []
     parameters:
       - name: id
         in: path
         required: true
+        description: Address ID
         schema:
           type: integer
-        description: Address ID
     responses:
       '200':
-        description: Address deleted successfully
+        description: "Address deleted"
         content:
           application/json:
             schema:
               type: object
+              required: [success, message]
               properties:
                 success:
                   type: boolean
                   example: true
-                data:
-                  type: object
-                  nullable: true
                 message:
                   type: string
                   example: "Address deleted successfully"
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Address not found, or another user's address
+        description: "Not found, or another user's address"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  put:
-    tags:
-    - User Addresses
-    summary: Update user address
-    description: Update an address
-    security:
-    - bearerAuth: []
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: integer
-      description: Address ID
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              address:
-                type: object
-                properties:
-                  street:
-                    type: string
-                  city:
-                    type: string
-                  state:
-                    type: string
-                  postal_code:
-                    type: string
-                  country_code:
-                    type: string
-                  address_type:
-                    type: string
-                    enum:
-                    - billing
-                    - shipping
-                    - both
-                  is_default:
-                    type: boolean
-    responses:
-      '200':
-        description: Address updated successfully
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                success:
-                  type: boolean
-                  example: true
-                data:
-                  type: object
-                  properties:
-                    address:
-                      "$ref": "../components/schemas.yaml#/UserAddress"
-                message:
-                  type: string
-                  example: Address updated successfully
-      '400':
-        description: Bad request
-        content:
-          application/json:
-            schema:
-              "$ref": "../components/schemas.yaml#/ErrorResponse"
-      '401':
-        description: Unauthorized
-        content:
-          application/json:
-            schema:
-              "$ref": "../components/schemas.yaml#/ErrorResponse"
-      '404':
-        description: Address not found, or another user's address
-        content:
-          application/json:
-            schema:
-              "$ref": "../components/schemas.yaml#/ErrorResponse"
-      '422':
-        description: Unprocessable entity
-        content:
-          application/json:
-            schema:
-              "$ref": "../components/schemas.yaml#/ErrorResponse"
 users_address_set_default:
   post:
     tags:
       - User Addresses
-    summary: Set default address
-    description: Set an address as the default address
+    summary: "Make an address my default"
+    description: "For its address type; the previous default of that type is cleared."
     security:
       - bearerAuth: []
     parameters:
       - name: id
         in: path
         required: true
+        description: Address ID
         schema:
           type: integer
-        description: Address ID
     responses:
       '200':
-        description: Default address set successfully
+        description: "Default updated"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [address]
                   properties:
                     address:
                       $ref: '../components/schemas.yaml#/UserAddress'
                 message:
                   type: string
-                  example: "Default address set successfully"
+                  example: "Default address updated successfully"
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Address not found, or another user's address
+        description: "Not found, or another user's address"
         content:
           application/json:
             schema:
@@ -447,40 +352,42 @@ users_address_default:
   get:
     tags:
       - User Addresses
-    summary: Get default address
-    description: Get the current user's default address
+    summary: "Get my default address"
+    description: "For one address type, shipping unless told otherwise."
     security:
       - bearerAuth: []
+    parameters:
+      - {name: address_type, in: query, required: false, description: "shipping (default) or billing", schema: {type: string}}
     responses:
       '200':
-        description: Default address retrieved successfully
+        description: "Default address retrieved"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [address]
                   properties:
                     address:
                       $ref: '../components/schemas.yaml#/UserAddress'
-                      nullable: true
                 message:
                   type: string
                   example: "Default address retrieved successfully"
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: No default address found
+        description: "No default address of that type"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
-

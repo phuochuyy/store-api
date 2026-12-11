@@ -68,45 +68,6 @@ module Users
         }
       end
 
-      # Bulk import addresses
-      # @param user [User] User to import addresses for
-      # @param addresses_data [Array<Hash>] Array of address data
-      # @return [Hash] Result with import summary
-      def bulk_import_addresses(user:, addresses_data:)
-        return { success: false, error: 'User not found' } unless user
-        return { success: false, error: 'Addresses data is required' } if addresses_data.blank?
-
-        import_results = {
-          total: addresses_data.size,
-          successful: 0,
-          failed: 0,
-          errors: []
-        }
-
-        addresses_data.each_with_index do |address_data, index|
-          result = create_single_address(user, address_data)
-          if result[:success]
-            import_results[:successful] += 1
-          else
-            import_results[:failed] += 1
-            import_results[:errors] << "Row #{index + 1}: #{result[:error]}"
-          end
-        end
-
-        {
-          success: import_results[:failed].zero?,
-          import_summary: import_results,
-          message: "Import completed: #{import_results[:successful]} successful, #{import_results[:failed]} failed"
-        }
-      rescue StandardError => e
-        Rails.logger.error "Bulk import addresses error: #{e.message}"
-        {
-          success: false,
-          error: 'Bulk import failed',
-          details: e.message
-        }
-      end
-
       # Serialize address data
       # @param address [UserAddress] Address to serialize
       # @return [Hash] Serialized address data
@@ -141,10 +102,6 @@ module Users
         addresses = addresses.where(country: filters[:country]) if filters[:country].present?
 
         addresses.order(:created_at)
-      end
-
-      def create_single_address(user, address_data)
-        AddressCreationService.create_address(user: user, **address_data)
       end
     end
   end

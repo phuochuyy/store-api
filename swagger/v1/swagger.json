@@ -12366,8 +12366,8 @@
         "tags": [
           "Wishlists"
         ],
-        "summary": "List wishlists",
-        "description": "Get all wishlist items for the current user",
+        "summary": "List my wishlist",
+        "description": "The signed-in user's wishlist items, paginated.",
         "security": [
           {
             "bearerAuth": []
@@ -12379,27 +12379,31 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "default": 1
+              "type": "integer"
             }
           },
           {
             "name": "per_page",
             "in": "query",
             "required": false,
+            "description": "Default 20",
             "schema": {
-              "type": "integer",
-              "default": 20
+              "type": "integer"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Wishlist retrieved successfully",
+            "description": "Wishlist retrieved",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -12407,6 +12411,10 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "wishlists",
+                        "pagination"
+                      ],
                       "properties": {
                         "wishlists": {
                           "type": "array",
@@ -12444,8 +12452,8 @@
         "tags": [
           "Wishlists"
         ],
-        "summary": "Add product to wishlist",
-        "description": "Add a product to the current user's wishlist",
+        "summary": "Add a product to my wishlist",
+        "description": "Same as POST /products/{id}/add_to_wishlist.",
         "security": [
           {
             "bearerAuth": []
@@ -12463,16 +12471,7 @@
                 "properties": {
                   "product_id": {
                     "type": "integer",
-                    "example": 1
-                  },
-                  "notes": {
-                    "type": "string",
-                    "example": "Want to buy this later"
-                  },
-                  "priority": {
-                    "type": "integer",
-                    "default": 0,
-                    "example": 1
+                    "example": 12
                   }
                 }
               }
@@ -12481,11 +12480,16 @@
         },
         "responses": {
           "201": {
-            "description": "Product added to wishlist successfully",
+            "description": "Added",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -12493,6 +12497,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "wishlist"
+                      ],
                       "properties": {
                         "wishlist": {
                           "$ref": "#/components/schemas/ProductWishlist"
@@ -12508,8 +12515,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad request",
+          "422": {
+            "description": "Already in the wishlist",
             "content": {
               "application/json": {
                 "schema": {
@@ -12528,8 +12535,8 @@
               }
             }
           },
-          "422": {
-            "description": "Unprocessable entity (e.g., product already in wishlist)",
+          "404": {
+            "description": "Product not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -12546,8 +12553,8 @@
         "tags": [
           "Wishlists"
         ],
-        "summary": "Get wishlist item",
-        "description": "Get a specific wishlist item by ID",
+        "summary": "Get one of my wishlist items",
+        "description": "An item of the signed-in user.",
         "security": [
           {
             "bearerAuth": []
@@ -12558,19 +12565,24 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Wishlist item ID",
             "schema": {
               "type": "integer"
-            },
-            "description": "Wishlist ID"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Wishlist item retrieved successfully",
+            "description": "Wishlist item retrieved",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -12578,6 +12590,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "wishlist"
+                      ],
                       "properties": {
                         "wishlist": {
                           "$ref": "#/components/schemas/ProductWishlist"
@@ -12604,7 +12619,7 @@
             }
           },
           "404": {
-            "description": "Wishlist item not found, or another user's wishlist item",
+            "description": "Not found, or another user's wishlist item",
             "content": {
               "application/json": {
                 "schema": {
@@ -12619,8 +12634,8 @@
         "tags": [
           "Wishlists"
         ],
-        "summary": "Remove product from wishlist",
-        "description": "Remove a product from the current user's wishlist",
+        "summary": "Remove one of my wishlist items",
+        "description": "An item of the signed-in user.",
         "security": [
           {
             "bearerAuth": []
@@ -12631,27 +12646,27 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Wishlist item ID",
             "schema": {
               "type": "integer"
-            },
-            "description": "Wishlist ID"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Product removed from wishlist successfully",
+            "description": "Removed",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
                       "example": true
-                    },
-                    "data": {
-                      "type": "object",
-                      "nullable": true
                     },
                     "message": {
                       "type": "string",
@@ -12673,7 +12688,7 @@
             }
           },
           "404": {
-            "description": "Wishlist item not found, or another user's wishlist item",
+            "description": "Not found, or another user's wishlist item",
             "content": {
               "application/json": {
                 "schema": {
@@ -12690,8 +12705,8 @@
         "tags": [
           "Wishlists"
         ],
-        "summary": "Get my wishlist",
-        "description": "Get the current user's wishlist (alias for GET /wishlists)",
+        "summary": "My wishlist with its total",
+        "description": "Like the list, with total_count instead of pagination.",
         "security": [
           {
             "bearerAuth": []
@@ -12703,27 +12718,31 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "default": 1
+              "type": "integer"
             }
           },
           {
             "name": "per_page",
             "in": "query",
             "required": false,
+            "description": "Default 20",
             "schema": {
-              "type": "integer",
-              "default": 20
+              "type": "integer"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Wishlist retrieved successfully",
+            "description": "Wishlist retrieved",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -12731,6 +12750,10 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "wishlists",
+                        "total_count"
+                      ],
                       "properties": {
                         "wishlists": {
                           "type": "array",
@@ -12738,14 +12761,14 @@
                             "$ref": "#/components/schemas/ProductWishlist"
                           }
                         },
-                        "pagination": {
-                          "$ref": "#/components/schemas/Pagination"
+                        "total_count": {
+                          "type": "integer"
                         }
                       }
                     },
                     "message": {
                       "type": "string",
-                      "example": "Wishlist retrieved successfully"
+                      "example": "My wishlist retrieved successfully"
                     }
                   }
                 }
@@ -12770,8 +12793,8 @@
         "tags": [
           "Product Comparisons"
         ],
-        "summary": "List product comparisons",
-        "description": "Get all product comparisons for the current user",
+        "summary": "List my comparisons",
+        "description": "The signed-in user's comparisons, paginated.",
         "security": [
           {
             "bearerAuth": []
@@ -12783,27 +12806,31 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "default": 1
+              "type": "integer"
             }
           },
           {
             "name": "per_page",
             "in": "query",
             "required": false,
+            "description": "Default 10",
             "schema": {
-              "type": "integer",
-              "default": 10
+              "type": "integer"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Product comparisons retrieved successfully",
+            "description": "Comparisons retrieved",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -12811,6 +12838,10 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "comparisons",
+                        "pagination"
+                      ],
                       "properties": {
                         "comparisons": {
                           "type": "array",
@@ -12848,8 +12879,8 @@
         "tags": [
           "Product Comparisons"
         ],
-        "summary": "Create product comparison",
-        "description": "Create a new product comparison (requires 2-5 products)",
+        "summary": "Compare products",
+        "description": "Saves a comparison of 2 to 5 products, in the order given.",
         "security": [
           {
             "bearerAuth": []
@@ -12877,15 +12908,6 @@
                       2,
                       3
                     ]
-                  },
-                  "name": {
-                    "type": "string",
-                    "example": "Smartphone Comparison"
-                  },
-                  "is_public": {
-                    "type": "boolean",
-                    "default": false,
-                    "example": false
                   }
                 }
               }
@@ -12894,11 +12916,16 @@
         },
         "responses": {
           "201": {
-            "description": "Product comparison created successfully",
+            "description": "Comparison created",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -12906,6 +12933,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "comparison"
+                      ],
                       "properties": {
                         "comparison": {
                           "$ref": "#/components/schemas/ProductComparison"
@@ -12922,7 +12952,17 @@
             }
           },
           "400": {
-            "description": "Bad request (e.g., invalid number of products)",
+            "description": "Fewer than 2 or more than 5 products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "One or more products not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -12940,16 +12980,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Unprocessable entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -12959,8 +12989,8 @@
         "tags": [
           "Product Comparisons"
         ],
-        "summary": "Get product comparison",
-        "description": "Get a specific product comparison by ID",
+        "summary": "Get one of my comparisons",
+        "description": "A comparison of the signed-in user.",
         "security": [
           {
             "bearerAuth": []
@@ -12971,19 +13001,24 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Comparison ID",
             "schema": {
               "type": "integer"
-            },
-            "description": "Comparison ID"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Product comparison retrieved successfully",
+            "description": "Comparison retrieved",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -12991,6 +13026,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "comparison"
+                      ],
                       "properties": {
                         "comparison": {
                           "$ref": "#/components/schemas/ProductComparison"
@@ -13017,7 +13055,7 @@
             }
           },
           "404": {
-            "description": "Comparison not found, or another user's comparison",
+            "description": "Not found, or another user's comparison",
             "content": {
               "application/json": {
                 "schema": {
@@ -13032,8 +13070,8 @@
         "tags": [
           "Product Comparisons"
         ],
-        "summary": "Update product comparison",
-        "description": "Update a product comparison",
+        "summary": "Replace the compared products",
+        "description": "Products still compared keep their place.",
         "security": [
           {
             "bearerAuth": []
@@ -13044,10 +13082,10 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Comparison ID",
             "schema": {
               "type": "integer"
-            },
-            "description": "Comparison ID"
+            }
           }
         ],
         "requestBody": {
@@ -13056,6 +13094,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "product_ids"
+                ],
                 "properties": {
                   "product_ids": {
                     "type": "array",
@@ -13063,13 +13104,12 @@
                     "maxItems": 5,
                     "items": {
                       "type": "integer"
-                    }
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "is_public": {
-                    "type": "boolean"
+                    },
+                    "example": [
+                      1,
+                      2,
+                      3
+                    ]
                   }
                 }
               }
@@ -13078,11 +13118,16 @@
         },
         "responses": {
           "200": {
-            "description": "Product comparison updated successfully",
+            "description": "Comparison updated",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -13090,6 +13135,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "comparison"
+                      ],
                       "properties": {
                         "comparison": {
                           "$ref": "#/components/schemas/ProductComparison"
@@ -13106,7 +13154,7 @@
             }
           },
           "400": {
-            "description": "Bad request",
+            "description": "Fewer than 2 or more than 5 products",
             "content": {
               "application/json": {
                 "schema": {
@@ -13126,7 +13174,126 @@
             }
           },
           "404": {
-            "description": "Comparison not found, or another user's comparison",
+            "description": "Not found, another user's comparison, or an unknown product",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Product Comparisons"
+        ],
+        "summary": "Replace the compared products",
+        "description": "Products still compared keep their place.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Comparison ID",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "product_ids"
+                ],
+                "properties": {
+                  "product_ids": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 5,
+                    "items": {
+                      "type": "integer"
+                    },
+                    "example": [
+                      1,
+                      2,
+                      3
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Comparison updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "comparison"
+                      ],
+                      "properties": {
+                        "comparison": {
+                          "$ref": "#/components/schemas/ProductComparison"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Product comparison updated successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fewer than 2 or more than 5 products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, another user's comparison, or an unknown product",
             "content": {
               "application/json": {
                 "schema": {
@@ -13141,8 +13308,8 @@
         "tags": [
           "Product Comparisons"
         ],
-        "summary": "Delete product comparison",
-        "description": "Delete a product comparison",
+        "summary": "Delete one of my comparisons",
+        "description": "A comparison of the signed-in user.",
         "security": [
           {
             "bearerAuth": []
@@ -13153,27 +13320,27 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Comparison ID",
             "schema": {
               "type": "integer"
-            },
-            "description": "Comparison ID"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Product comparison deleted successfully",
+            "description": "Deleted",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
                       "example": true
-                    },
-                    "data": {
-                      "type": "object",
-                      "nullable": true
                     },
                     "message": {
                       "type": "string",
@@ -13195,116 +13362,7 @@
             }
           },
           "404": {
-            "description": "Comparison not found, or another user's comparison",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Product Comparisons"
-        ],
-        "summary": "Update product comparison",
-        "description": "Update a product comparison",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Comparison ID"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "product_ids": {
-                    "type": "array",
-                    "minItems": 2,
-                    "maxItems": 5,
-                    "items": {
-                      "type": "integer"
-                    }
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "is_public": {
-                    "type": "boolean"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Product comparison updated successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "comparison": {
-                          "$ref": "#/components/schemas/ProductComparison"
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "Product comparison updated successfully"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Comparison not found, or another user's comparison",
+            "description": "Not found, or another user's comparison",
             "content": {
               "application/json": {
                 "schema": {
@@ -13321,40 +13379,25 @@
         "tags": [
           "Product Comparisons"
         ],
-        "summary": "Get my comparisons",
-        "description": "Get the current user's product comparisons (alias for GET /product_comparisons)",
+        "summary": "All my comparisons with their total",
+        "description": "Every comparison of the signed-in user, not paginated.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "default": 1
-            }
-          },
-          {
-            "name": "per_page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "default": 10
-            }
-          }
-        ],
         "responses": {
           "200": {
-            "description": "Product comparisons retrieved successfully",
+            "description": "Comparisons retrieved",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -13362,6 +13405,10 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "comparisons",
+                        "total_count"
+                      ],
                       "properties": {
                         "comparisons": {
                           "type": "array",
@@ -13369,14 +13416,14 @@
                             "$ref": "#/components/schemas/ProductComparison"
                           }
                         },
-                        "pagination": {
-                          "$ref": "#/components/schemas/Pagination"
+                        "total_count": {
+                          "type": "integer"
                         }
                       }
                     },
                     "message": {
                       "type": "string",
-                      "example": "Product comparisons retrieved successfully"
+                      "example": "My product comparisons retrieved successfully"
                     }
                   }
                 }
@@ -13870,8 +13917,8 @@
         "tags": [
           "User Addresses"
         ],
-        "summary": "List user addresses",
-        "description": "Get all addresses for the current user",
+        "summary": "List my addresses",
+        "description": "Every address of the signed-in user.",
         "security": [
           {
             "bearerAuth": []
@@ -13882,15 +13929,10 @@
             "name": "address_type",
             "in": "query",
             "required": false,
+            "description": "shipping or billing",
             "schema": {
-              "type": "string",
-              "enum": [
-                "billing",
-                "shipping",
-                "both"
-              ]
-            },
-            "description": "Filter by address type"
+              "type": "string"
+            }
           },
           {
             "name": "is_default",
@@ -13898,17 +13940,21 @@
             "required": false,
             "schema": {
               "type": "boolean"
-            },
-            "description": "Filter by default address"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Addresses retrieved successfully",
+            "description": "Addresses retrieved",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -13916,6 +13962,10 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "addresses",
+                        "total_count"
+                      ],
                       "properties": {
                         "addresses": {
                           "type": "array",
@@ -13924,8 +13974,7 @@
                           }
                         },
                         "total_count": {
-                          "type": "integer",
-                          "example": 3
+                          "type": "integer"
                         }
                       }
                     },
@@ -13954,8 +14003,8 @@
         "tags": [
           "User Addresses"
         ],
-        "summary": "Create user address",
-        "description": "Create a new address for the current user",
+        "summary": "Add an address",
+        "description": "A default address replaces the previous default of the same type.",
         "security": [
           {
             "bearerAuth": []
@@ -13966,69 +14015,23 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "address"
-                ],
-                "properties": {
-                  "address": {
-                    "type": "object",
-                    "required": [
-                      "street",
-                      "city",
-                      "country_code"
-                    ],
-                    "properties": {
-                      "street": {
-                        "type": "string",
-                        "example": "123 Main St"
-                      },
-                      "city": {
-                        "type": "string",
-                        "example": "Los Angeles"
-                      },
-                      "state": {
-                        "type": "string",
-                        "example": "CA"
-                      },
-                      "postal_code": {
-                        "type": "string",
-                        "example": "90001"
-                      },
-                      "country_code": {
-                        "type": "string",
-                        "pattern": "^[A-Z]{2}$",
-                        "example": "US"
-                      },
-                      "address_type": {
-                        "type": "string",
-                        "enum": [
-                          "billing",
-                          "shipping",
-                          "both"
-                        ],
-                        "default": "both",
-                        "example": "both"
-                      },
-                      "is_default": {
-                        "type": "boolean",
-                        "default": false,
-                        "example": true
-                      }
-                    }
-                  }
-                }
+                "$ref": "#/components/schemas/UserAddressRequest"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Address created successfully",
+            "description": "Address created",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -14036,6 +14039,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "address"
+                      ],
                       "properties": {
                         "address": {
                           "$ref": "#/components/schemas/UserAddress"
@@ -14051,8 +14057,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad request",
+          "422": {
+            "description": "Missing or invalid fields",
             "content": {
               "application/json": {
                 "schema": {
@@ -14070,16 +14076,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Unprocessable entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -14089,8 +14085,8 @@
         "tags": [
           "User Addresses"
         ],
-        "summary": "Get user address",
-        "description": "Get a specific address by ID",
+        "summary": "Get one of my addresses",
+        "description": "An address of the signed-in user.",
         "security": [
           {
             "bearerAuth": []
@@ -14101,19 +14097,24 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Address ID",
             "schema": {
               "type": "integer"
-            },
-            "description": "Address ID"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Address retrieved successfully",
+            "description": "Address retrieved",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -14121,6 +14122,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "address"
+                      ],
                       "properties": {
                         "address": {
                           "$ref": "#/components/schemas/UserAddress"
@@ -14147,7 +14151,7 @@
             }
           },
           "404": {
-            "description": "Address not found, or another user's address",
+            "description": "Not found, or another user's address",
             "content": {
               "application/json": {
                 "schema": {
@@ -14162,8 +14166,8 @@
         "tags": [
           "User Addresses"
         ],
-        "summary": "Update user address",
-        "description": "Update an address",
+        "summary": "Update one of my addresses",
+        "description": "Changes only the fields sent.",
         "security": [
           {
             "bearerAuth": []
@@ -14174,10 +14178,10 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Address ID",
             "schema": {
               "type": "integer"
-            },
-            "description": "Address ID"
+            }
           }
         ],
         "requestBody": {
@@ -14185,51 +14189,23 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "address": {
-                    "type": "object",
-                    "properties": {
-                      "street": {
-                        "type": "string"
-                      },
-                      "city": {
-                        "type": "string"
-                      },
-                      "state": {
-                        "type": "string"
-                      },
-                      "postal_code": {
-                        "type": "string"
-                      },
-                      "country_code": {
-                        "type": "string"
-                      },
-                      "address_type": {
-                        "type": "string",
-                        "enum": [
-                          "billing",
-                          "shipping",
-                          "both"
-                        ]
-                      },
-                      "is_default": {
-                        "type": "boolean"
-                      }
-                    }
-                  }
-                }
+                "$ref": "#/components/schemas/UserAddressRequest"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Address updated successfully",
+            "description": "Address updated",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -14237,6 +14213,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "address"
+                      ],
                       "properties": {
                         "address": {
                           "$ref": "#/components/schemas/UserAddress"
@@ -14252,8 +14231,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad request",
+          "422": {
+            "description": "Invalid fields",
             "content": {
               "application/json": {
                 "schema": {
@@ -14273,7 +14252,88 @@
             }
           },
           "404": {
-            "description": "Address not found, or another user's address",
+            "description": "Not found, or another user's address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "User Addresses"
+        ],
+        "summary": "Update one of my addresses",
+        "description": "Changes only the fields sent.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Address ID",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserAddressRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Address updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "address"
+                      ],
+                      "properties": {
+                        "address": {
+                          "$ref": "#/components/schemas/UserAddress"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Address updated successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
             "content": {
               "application/json": {
                 "schema": {
@@ -14282,8 +14342,18 @@
               }
             }
           },
-          "422": {
-            "description": "Unprocessable entity",
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or another user's address",
             "content": {
               "application/json": {
                 "schema": {
@@ -14298,8 +14368,8 @@
         "tags": [
           "User Addresses"
         ],
-        "summary": "Delete user address",
-        "description": "Delete an address",
+        "summary": "Delete one of my addresses",
+        "description": "An address of the signed-in user.",
         "security": [
           {
             "bearerAuth": []
@@ -14310,27 +14380,27 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Address ID",
             "schema": {
               "type": "integer"
-            },
-            "description": "Address ID"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Address deleted successfully",
+            "description": "Address deleted",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
                       "example": true
-                    },
-                    "data": {
-                      "type": "object",
-                      "nullable": true
                     },
                     "message": {
                       "type": "string",
@@ -14352,143 +14422,7 @@
             }
           },
           "404": {
-            "description": "Address not found, or another user's address",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "User Addresses"
-        ],
-        "summary": "Update user address",
-        "description": "Update an address",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Address ID"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "address": {
-                    "type": "object",
-                    "properties": {
-                      "street": {
-                        "type": "string"
-                      },
-                      "city": {
-                        "type": "string"
-                      },
-                      "state": {
-                        "type": "string"
-                      },
-                      "postal_code": {
-                        "type": "string"
-                      },
-                      "country_code": {
-                        "type": "string"
-                      },
-                      "address_type": {
-                        "type": "string",
-                        "enum": [
-                          "billing",
-                          "shipping",
-                          "both"
-                        ]
-                      },
-                      "is_default": {
-                        "type": "boolean"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Address updated successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "address": {
-                          "$ref": "#/components/schemas/UserAddress"
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "Address updated successfully"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Address not found, or another user's address",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable entity",
+            "description": "Not found, or another user's address",
             "content": {
               "application/json": {
                 "schema": {
@@ -14505,8 +14439,8 @@
         "tags": [
           "User Addresses"
         ],
-        "summary": "Set default address",
-        "description": "Set an address as the default address",
+        "summary": "Make an address my default",
+        "description": "For its address type; the previous default of that type is cleared.",
         "security": [
           {
             "bearerAuth": []
@@ -14517,19 +14451,24 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Address ID",
             "schema": {
               "type": "integer"
-            },
-            "description": "Address ID"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Default address set successfully",
+            "description": "Default updated",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -14537,6 +14476,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "address"
+                      ],
                       "properties": {
                         "address": {
                           "$ref": "#/components/schemas/UserAddress"
@@ -14545,7 +14487,7 @@
                     },
                     "message": {
                       "type": "string",
-                      "example": "Default address set successfully"
+                      "example": "Default address updated successfully"
                     }
                   }
                 }
@@ -14563,7 +14505,7 @@
             }
           },
           "404": {
-            "description": "Address not found, or another user's address",
+            "description": "Not found, or another user's address",
             "content": {
               "application/json": {
                 "schema": {
@@ -14580,20 +14522,36 @@
         "tags": [
           "User Addresses"
         ],
-        "summary": "Get default address",
-        "description": "Get the current user's default address",
+        "summary": "Get my default address",
+        "description": "For one address type, shipping unless told otherwise.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "name": "address_type",
+            "in": "query",
+            "required": false,
+            "description": "shipping (default) or billing",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Default address retrieved successfully",
+            "description": "Default address retrieved",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -14601,10 +14559,12 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "address"
+                      ],
                       "properties": {
                         "address": {
-                          "$ref": "#/components/schemas/UserAddress",
-                          "nullable": true
+                          "$ref": "#/components/schemas/UserAddress"
                         }
                       }
                     },
@@ -14628,7 +14588,7 @@
             }
           },
           "404": {
-            "description": "No default address found",
+            "description": "No default address of that type",
             "content": {
               "application/json": {
                 "schema": {
@@ -17646,18 +17606,38 @@
       },
       "UserAddress": {
         "type": "object",
+        "required": [
+          "id",
+          "full_name",
+          "address_line1",
+          "address_line2",
+          "city",
+          "state",
+          "postal_code",
+          "country",
+          "phone",
+          "address_type",
+          "is_default",
+          "created_at",
+          "updated_at"
+        ],
         "properties": {
           "id": {
             "type": "integer",
             "example": 1
           },
-          "user_id": {
-            "type": "integer",
-            "example": 1
+          "full_name": {
+            "type": "string",
+            "example": "Ann Lee"
           },
-          "street": {
+          "address_line1": {
             "type": "string",
             "example": "123 Main St"
+          },
+          "address_line2": {
+            "type": "string",
+            "nullable": true,
+            "example": "Apt 4"
           },
           "city": {
             "type": "string",
@@ -17670,24 +17650,28 @@
           },
           "postal_code": {
             "type": "string",
-            "nullable": true,
             "example": "90001"
           },
-          "country_code": {
+          "country": {
             "type": "string",
             "example": "US"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+1 555 0100"
           },
           "address_type": {
             "type": "string",
             "enum": [
-              "billing",
               "shipping",
-              "both"
+              "billing"
             ],
-            "example": "both"
+            "example": "shipping"
           },
           "is_default": {
             "type": "boolean",
+            "description": "One default per address type",
             "example": true
           },
           "created_at": {
@@ -17697,6 +17681,54 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "UserAddressRequest": {
+        "type": "object",
+        "required": [
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "type": "object",
+            "description": "On create, full_name, address_line1, city, postal_code and country are required and address_type defaults to shipping. On update, send only what changes.",
+            "properties": {
+              "full_name": {
+                "type": "string"
+              },
+              "address_line1": {
+                "type": "string"
+              },
+              "address_line2": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "postal_code": {
+                "type": "string"
+              },
+              "country": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "address_type": {
+                "type": "string",
+                "enum": [
+                  "shipping",
+                  "billing"
+                ]
+              },
+              "is_default": {
+                "type": "boolean"
+              }
+            }
           }
         }
       },
@@ -17766,31 +17798,46 @@
       },
       "ProductWishlist": {
         "type": "object",
+        "required": [
+          "id",
+          "product",
+          "created_at",
+          "updated_at"
+        ],
         "properties": {
           "id": {
             "type": "integer",
             "example": 1
           },
-          "user_id": {
-            "type": "integer",
-            "example": 1
-          },
-          "product_id": {
-            "type": "integer",
-            "example": 1
-          },
-          "notes": {
-            "type": "string",
-            "nullable": true,
-            "example": "Want to buy this later"
-          },
-          "priority": {
-            "type": "integer",
-            "default": 0,
-            "example": 1
-          },
           "product": {
-            "$ref": "#/components/schemas/Product"
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "price",
+              "stock_quantity",
+              "image_url"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "price": {
+                "type": "string",
+                "format": "decimal",
+                "example": "999.99"
+              },
+              "stock_quantity": {
+                "type": "integer"
+              },
+              "image_url": {
+                "type": "string",
+                "nullable": true
+              }
+            }
           },
           "created_at": {
             "type": "string",
@@ -17804,40 +17851,70 @@
       },
       "ProductComparison": {
         "type": "object",
+        "required": [
+          "id",
+          "products",
+          "created_at",
+          "updated_at"
+        ],
         "properties": {
           "id": {
             "type": "integer",
             "example": 1
           },
-          "user_id": {
-            "type": "integer",
-            "example": 1
-          },
-          "name": {
-            "type": "string",
-            "nullable": true,
-            "example": "Smartphone Comparison"
-          },
-          "product_ids": {
-            "type": "array",
-            "items": {
-              "type": "integer"
-            },
-            "example": [
-              1,
-              2,
-              3
-            ]
-          },
-          "is_public": {
-            "type": "boolean",
-            "default": false,
-            "example": false
-          },
           "products": {
             "type": "array",
+            "description": "In the order they were chosen",
             "items": {
-              "$ref": "#/components/schemas/Product"
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "description",
+                "price",
+                "stock_quantity",
+                "brand",
+                "category",
+                "image_url"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "string",
+                  "format": "decimal"
+                },
+                "stock_quantity": {
+                  "type": "integer"
+                },
+                "brand": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/NamedRef"
+                    }
+                  ],
+                  "nullable": true
+                },
+                "category": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/NamedRef"
+                    }
+                  ],
+                  "nullable": true
+                },
+                "image_url": {
+                  "type": "string",
+                  "nullable": true
+                }
+              }
             }
           },
           "created_at": {

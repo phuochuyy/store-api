@@ -1178,16 +1178,22 @@ UserProfile:
 
 UserAddress:
   type: object
+  required: [id, full_name, address_line1, address_line2, city, state, postal_code, country, phone, address_type,
+             is_default, created_at, updated_at]
   properties:
     id:
       type: integer
       example: 1
-    user_id:
-      type: integer
-      example: 1
-    street:
+    full_name:
+      type: string
+      example: "Ann Lee"
+    address_line1:
       type: string
       example: "123 Main St"
+    address_line2:
+      type: string
+      nullable: true
+      example: "Apt 4"
     city:
       type: string
       example: "Los Angeles"
@@ -1197,17 +1203,21 @@ UserAddress:
       example: "CA"
     postal_code:
       type: string
-      nullable: true
       example: "90001"
-    country_code:
+    country:
       type: string
       example: "US"
+    phone:
+      type: string
+      nullable: true
+      example: "+1 555 0100"
     address_type:
       type: string
-      enum: [billing, shipping, both]
-      example: "both"
+      enum: [shipping, billing]
+      example: "shipping"
     is_default:
       type: boolean
+      description: One default per address type
       example: true
     created_at:
       type: string
@@ -1215,6 +1225,38 @@ UserAddress:
     updated_at:
       type: string
       format: date-time
+
+UserAddressRequest:
+  type: object
+  required: [address]
+  properties:
+    address:
+      type: object
+      description: >-
+        On create, full_name, address_line1, city, postal_code and country are required and address_type defaults
+        to shipping. On update, send only what changes.
+      properties:
+        full_name:
+          type: string
+        address_line1:
+          type: string
+        address_line2:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        postal_code:
+          type: string
+        country:
+          type: string
+        phone:
+          type: string
+        address_type:
+          type: string
+          enum: [shipping, billing]
+        is_default:
+          type: boolean
 
 # Product Reviews
 ProductReview:
@@ -1266,26 +1308,28 @@ ProductReview:
 # Product Wishlists
 ProductWishlist:
   type: object
+  required: [id, product, created_at, updated_at]
   properties:
     id:
       type: integer
       example: 1
-    user_id:
-      type: integer
-      example: 1
-    product_id:
-      type: integer
-      example: 1
-    notes:
-      type: string
-      nullable: true
-      example: "Want to buy this later"
-    priority:
-      type: integer
-      default: 0
-      example: 1
     product:
-      $ref: '#/components/schemas/Product'
+      type: object
+      required: [id, name, price, stock_quantity, image_url]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        price:
+          type: string
+          format: decimal
+          example: "999.99"
+        stock_quantity:
+          type: integer
+        image_url:
+          type: string
+          nullable: true
     created_at:
       type: string
       format: date-time
@@ -1296,30 +1340,40 @@ ProductWishlist:
 # Product Comparisons
 ProductComparison:
   type: object
+  required: [id, products, created_at, updated_at]
   properties:
     id:
       type: integer
       example: 1
-    user_id:
-      type: integer
-      example: 1
-    name:
-      type: string
-      nullable: true
-      example: "Smartphone Comparison"
-    product_ids:
-      type: array
-      items:
-        type: integer
-      example: [1, 2, 3]
-    is_public:
-      type: boolean
-      default: false
-      example: false
     products:
       type: array
+      description: In the order they were chosen
       items:
-        $ref: '#/components/schemas/Product'
+        type: object
+        required: [id, name, description, price, stock_quantity, brand, category, image_url]
+        properties:
+          id:
+            type: integer
+          name:
+            type: string
+          description:
+            type: string
+          price:
+            type: string
+            format: decimal
+          stock_quantity:
+            type: integer
+          brand:
+            allOf:
+              - $ref: '#/components/schemas/NamedRef'
+            nullable: true
+          category:
+            allOf:
+              - $ref: '#/components/schemas/NamedRef'
+            nullable: true
+          image_url:
+            type: string
+            nullable: true
     created_at:
       type: string
       format: date-time
