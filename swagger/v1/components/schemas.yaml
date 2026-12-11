@@ -1086,27 +1086,35 @@ ReturnRequest:
 # User Profile & Addresses
 UserProfile:
   type: object
+  required: [id, email, first_name, last_name, display_name, phone, date_of_birth, gender, bio, avatar_url,
+             preferences, addresses, created_at, updated_at]
   properties:
     id:
       type: integer
       example: 1
-    name:
-      type: string
-      example: "John Doe"
     email:
       type: string
       format: email
       example: "user@example.com"
     first_name:
       type: string
+      nullable: true
       example: "John"
     last_name:
       type: string
+      nullable: true
       example: "Doe"
+    display_name:
+      type: string
+      example: "John Doe"
     phone:
       type: string
       nullable: true
-      example: "+1234567890"
+      example: "+1 555 0100"
+    date_of_birth:
+      type: string
+      format: date
+      nullable: true
     gender:
       type: string
       enum: [male, female, other]
@@ -1117,10 +1125,50 @@ UserProfile:
     avatar_url:
       type: string
       nullable: true
-    role:
-      type: string
-      enum: [customer, admin]
-      example: "customer"
+    preferences:
+      type: object
+      required: [email_notifications_enabled, sms_notifications_enabled, push_notifications_enabled, preferences]
+      properties:
+        email_notifications_enabled:
+          type: boolean
+        sms_notifications_enabled:
+          type: boolean
+        push_notifications_enabled:
+          type: boolean
+        preferences:
+          type: object
+          additionalProperties: true
+    addresses:
+      type: array
+      items:
+        type: object
+        required: [id, address_type, full_name, address_line1, city, postal_code, country, is_default]
+        properties:
+          id:
+            type: integer
+          address_type:
+            type: string
+          full_name:
+            type: string
+          address_line1:
+            type: string
+          address_line2:
+            type: string
+            nullable: true
+          city:
+            type: string
+          state:
+            type: string
+            nullable: true
+          postal_code:
+            type: string
+          country:
+            type: string
+          phone:
+            type: string
+            nullable: true
+          is_default:
+            type: boolean
     created_at:
       type: string
       format: date-time

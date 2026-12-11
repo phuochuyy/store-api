@@ -1,14 +1,10 @@
 # frozen_string_literal: true
 
 module Users
-  # Reads user profile data: profile_data (full), public_profile_data, user_statistics, extract preferences/addresses.
+  # The signed-in user's profile, as the profile endpoints answer it.
   class ProfileDataService
     class << self
-      # @param user [User] User to get profile for
-      # @return [Hash] Profile data
       def profile_data(user)
-        return {} unless user
-
         {
           id: user.id,
           email: user.email,
@@ -19,49 +15,14 @@ module Users
           date_of_birth: user.date_of_birth,
           gender: user.gender,
           bio: user.bio,
-          avatar_url: if user.avatar.present?
-                        user.avatar.attached? ? Rails.application.routes.url_helpers.url_for(user.avatar) : nil
-                      end,
+          avatar_url: (if user.avatar.attached?
+                         Rails.application.routes.url_helpers.rails_blob_url(user.avatar,
+                                                                             only_path: true)
+                       end),
           preferences: extract_preferences(user),
           addresses: extract_addresses(user),
           created_at: user.created_at,
           updated_at: user.updated_at
-        }
-      end
-
-      # @param user [User] User to get profile for
-      # @return [Hash] Public profile data
-      def public_profile_data(user)
-        return {} unless user
-
-        base_data = {
-          id: user.id,
-          display_name: user.display_name,
-          bio: user.bio,
-          avatar_url: if user.avatar.present?
-                        user.avatar.attached? ? Rails.application.routes.url_helpers.url_for(user.avatar) : nil
-                      end
-        }
-
-        # Add additional data (simplified - no privacy level in current schema)
-        base_data.merge(
-          first_name: user.first_name,
-          last_name: user.last_name,
-          created_at: user.created_at
-        )
-      end
-
-      # @param user [User] User to get statistics for
-      # @return [Hash] User statistics
-      def user_statistics(user)
-        return {} unless user
-
-        {
-          total_orders: user.orders.count,
-          total_spent: user.orders.sum(:total_amount),
-          favorite_categories: favorite_categories(user),
-          recent_activity: recent_activity(user),
-          account_age: account_age(user)
         }
       end
 
@@ -92,32 +53,6 @@ module Users
             is_default: address.is_default
           }
         end
-      end
-
-      def favorite_categories(user)
-        user.orders.joins(order_items: { product: :category })
-            .group('categories.name')
-            .count
-            .sort_by { |_, count| -count }
-            .first(5)
-            .to_h
-      end
-
-      def recent_activity(user)
-        {
-          last_order: user.orders.order(created_at: :desc).first&.created_at,
-          last_login: user.last_sign_in_at,
-          orders_this_month: user.orders.where(created_at: 1.month.ago..).count
-        }
-      end
-
-      def account_age(user)
-        days = (Time.current - user.created_at) / 1.day
-        {
-          days: days.to_i,
-          years: (days / 365).to_i,
-          months: (days / 30).to_i
-        }
       end
     end
   end
