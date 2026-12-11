@@ -3,7 +3,7 @@ source 'https://rubygems.org'
 # Core Rails
 gem 'bootsnap', require: false
 gem 'ostruct'
-gem 'pg', '~> 1.1'
+gem 'pg', '~> 1.7'
 gem 'puma', '>= 5.0'
 gem 'rails', '~> 8.1.4'
 gem 'tzinfo-data', platforms: %i[windows jruby]
