@@ -21,7 +21,7 @@ users_profile:
                   type: object
                   properties:
                     profile:
-                      $ref: './components/schemas.yaml#/UserProfile'
+                      $ref: '../components/schemas.yaml#/UserProfile'
                 message:
                   type: string
                   example: "Profile retrieved successfully"
@@ -30,7 +30,7 @@ users_profile:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   put:
     tags:
@@ -84,7 +84,7 @@ users_profile:
                   type: object
                   properties:
                     profile:
-                      $ref: './components/schemas.yaml#/UserProfile'
+                      $ref: '../components/schemas.yaml#/UserProfile'
                 message:
                   type: string
                   example: "Profile updated successfully"
@@ -93,19 +93,19 @@ users_profile:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '422':
         description: Unprocessable entity
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   patch:
     tags:
@@ -152,7 +152,7 @@ users_profile:
                   type: object
                   properties:
                     profile:
-                      $ref: './components/schemas.yaml#/UserProfile'
+                      $ref: '../components/schemas.yaml#/UserProfile'
                 message:
                   type: string
                   example: "Profile updated successfully"
@@ -161,19 +161,19 @@ users_profile:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '422':
         description: Unprocessable entity
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 users_profile_avatar:
   post:
@@ -211,7 +211,7 @@ users_profile_avatar:
                   type: object
                   properties:
                     profile:
-                      $ref: './components/schemas.yaml#/UserProfile'
+                      $ref: '../components/schemas.yaml#/UserProfile'
                 message:
                   type: string
                   example: "Avatar uploaded successfully"
@@ -220,19 +220,19 @@ users_profile_avatar:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '422':
         description: Unprocessable entity
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   delete:
     tags:
@@ -256,7 +256,7 @@ users_profile_avatar:
                   type: object
                   properties:
                     profile:
-                      $ref: './components/schemas.yaml#/UserProfile'
+                      $ref: '../components/schemas.yaml#/UserProfile'
                 message:
                   type: string
                   example: "Avatar removed successfully"
@@ -265,5 +265,5 @@ users_profile_avatar:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 

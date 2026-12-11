@@ -10,7 +10,8 @@
 |---|---|---|
 | 1 | [onboarding/01-architecture.md](onboarding/01-architecture.md) | Ngày đầu: các tầng, vòng đời request, quy ước code, checklist thêm tính năng |
 | 2 | [onboarding/02-domain-map.md](onboarding/02-domain-map.md) | Trước khi sửa nghiệp vụ: domain, state machine, coupling |
-| 3 | [onboarding/03-data-model.md](onboarding/03-data-model.md) | Trước khi viết migration: ER, ràng buộc, tương thích MySQL |
+| 2b | [onboarding/06-ecommerce-domain-tree.md](onboarding/06-ecommerce-domain-tree.md) | To see what the project has, and lacks, compared with a standard ecommerce shop |
+| 3 | [onboarding/03-data-model.md](onboarding/03-data-model.md) | Trước khi viết migration: ER, ràng buộc, PostgreSQL |
 | 4 | [onboarding/04-infra-and-ops.md](onboarding/04-infra-and-ops.md) | Khi chạy service, CI, log, search, Swagger |
 | 5 | [onboarding/05-testing.md](onboarding/05-testing.md) | Trước khi viết test: mẫu contract spec, vùng chưa có test |
 | 6 | [known-issues.md](known-issues.md) | Trước khi nhận việc: các lỗi đã xác minh, mã `KI-xxx` |

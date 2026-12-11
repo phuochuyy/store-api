@@ -36,9 +36,9 @@ product_comparisons:
                     comparisons:
                       type: array
                       items:
-                        $ref: './components/schemas.yaml#/ProductComparison'
+                        $ref: '../components/schemas.yaml#/ProductComparison'
                     pagination:
-                      $ref: './components/schemas.yaml#/Pagination'
+                      $ref: '../components/schemas.yaml#/Pagination'
                 message:
                   type: string
                   example: "Product comparisons retrieved successfully"
@@ -47,7 +47,7 @@ product_comparisons:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   post:
     tags:
@@ -94,7 +94,7 @@ product_comparisons:
                   type: object
                   properties:
                     comparison:
-                      $ref: './components/schemas.yaml#/ProductComparison'
+                      $ref: '../components/schemas.yaml#/ProductComparison'
                 message:
                   type: string
                   example: "Product comparison created successfully"
@@ -103,19 +103,19 @@ product_comparisons:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '422':
         description: Unprocessable entity
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 product_comparison_by_id:
   get:
@@ -147,7 +147,7 @@ product_comparison_by_id:
                   type: object
                   properties:
                     comparison:
-                      $ref: './components/schemas.yaml#/ProductComparison'
+                      $ref: '../components/schemas.yaml#/ProductComparison'
                 message:
                   type: string
                   example: "Product comparison retrieved successfully"
@@ -156,13 +156,13 @@ product_comparison_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Comparison not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   patch:
     tags:
@@ -210,7 +210,7 @@ product_comparison_by_id:
                   type: object
                   properties:
                     comparison:
-                      $ref: './components/schemas.yaml#/ProductComparison'
+                      $ref: '../components/schemas.yaml#/ProductComparison'
                 message:
                   type: string
                   example: "Product comparison updated successfully"
@@ -219,25 +219,25 @@ product_comparison_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (can only update own comparisons)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Comparison not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   delete:
     tags:
@@ -275,20 +275,94 @@ product_comparison_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (can only delete own comparisons)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Comparison not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
+  put:
+    tags:
+    - Product Comparisons
+    summary: Update product comparison
+    description: Update a product comparison (only own comparisons)
+    security:
+    - bearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: Comparison ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              product_ids:
+                type: array
+                minItems: 2
+                maxItems: 5
+                items:
+                  type: integer
+              name:
+                type: string
+              is_public:
+                type: boolean
+    responses:
+      '200':
+        description: Product comparison updated successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  properties:
+                    comparison:
+                      "$ref": "../components/schemas.yaml#/ProductComparison"
+                message:
+                  type: string
+                  example: Product comparison updated successfully
+      '400':
+        description: Bad request
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+      '401':
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+      '403':
+        description: Forbidden (can only update own comparisons)
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+      '404':
+        description: Comparison not found
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
 product_comparisons_my_comparisons:
   get:
     tags:
@@ -327,9 +401,9 @@ product_comparisons_my_comparisons:
                     comparisons:
                       type: array
                       items:
-                        $ref: './components/schemas.yaml#/ProductComparison'
+                        $ref: '../components/schemas.yaml#/ProductComparison'
                     pagination:
-                      $ref: './components/schemas.yaml#/Pagination'
+                      $ref: '../components/schemas.yaml#/Pagination'
                 message:
                   type: string
                   example: "Product comparisons retrieved successfully"
@@ -338,5 +412,5 @@ product_comparisons_my_comparisons:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
