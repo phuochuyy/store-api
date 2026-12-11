@@ -8,13 +8,25 @@ class ProductComparison < ApplicationRecord
 
   validate :products_chosen
 
+  # Preloads what ordered_products and the comparison serializer read.
+  scope :with_products, -> { includes(product_comparison_items: { product: Product::LISTING_INCLUDES }) }
+
   # Product ids in comparison order. Comparisons saved before the items existed fall back to the
   # JSON column.
   def product_ids_array
-    items = product_comparison_items.sort_by { |item| [item.position, item.created_at || Time.current] }
+    items = ordered_items
     return items.map(&:product_id) if items.any?
 
     legacy_product_ids
+  end
+
+  # The compared products, in order.
+  def ordered_products
+    items = ordered_items
+    return items.map(&:product) if items.any?
+
+    ids = legacy_product_ids
+    Product.with_listing_associations.where(id: ids).index_by(&:id).values_at(*ids).compact
   end
 
   # Replaces the compared products. On a saved comparison the old items are deleted at once, so
@@ -29,6 +41,10 @@ class ProductComparison < ApplicationRecord
   end
 
   private
+
+  def ordered_items
+    product_comparison_items.sort_by { |item| [item.position, item.created_at || Time.current] }
+  end
 
   def legacy_product_ids
     raw = self[:product_ids]

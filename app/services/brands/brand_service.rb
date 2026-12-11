@@ -4,7 +4,7 @@ module Brands
 
     class << self
       def list_brands(pagination: {})
-        brands = Brand.includes(:products)
+        brands = Brand.with_products_count.order(:name)
         brands = paginate(brands, **pagination)
 
         {
@@ -14,10 +14,10 @@ module Brands
       end
 
       def find_brand(id)
-        brand = Brand.includes(:products).find(id)
+        brand = Brand.with_products_count.find(id)
         {
           brand: BrandSerializer.new(brand).as_json,
-          products_count: brand.products.count
+          products_count: brand.products_count
         }
       end
 

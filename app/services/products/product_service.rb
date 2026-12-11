@@ -9,7 +9,7 @@ module Products
 
     class << self
       def list_products(filters: {}, pagination: {})
-        products = Product.includes(:brand, :category)
+        products = Product.with_listing_associations
         products = apply_filters(products, filters)
         products = paginate(products, **pagination)
 
@@ -20,7 +20,7 @@ module Products
       end
 
       def find_product(id)
-        product = Product.includes(:brand, :category).find(id)
+        product = Product.with_listing_associations.find(id)
         {
           product: ProductSerializer.new(product).as_json,
           related_products: get_related_products(product)
@@ -29,7 +29,7 @@ module Products
 
       def search_products(filters: {}, pagination: {})
         products = search_with_elasticsearch(filters, pagination) if Search::Backend.elasticsearch?
-        products ||= paginate(apply_search_filters(Product.includes(:brand, :category), filters), **pagination)
+        products ||= paginate(apply_search_filters(Product.with_listing_associations, filters), **pagination)
 
         {
           products: products.map { |product| ProductSerializer.new(product).as_json },
@@ -138,7 +138,7 @@ module Products
           filters[:search].presence || '*',
           fields: ELASTICSEARCH_FIELDS,
           where: elasticsearch_where(filters),
-          includes: %i[brand category],
+          includes: Product::LISTING_INCLUDES,
           **pagination_options(**pagination)
         )
         results.to_a # run the query here so connection errors are rescued below
@@ -162,7 +162,7 @@ module Products
       end
 
       def get_related_products(product)
-        Product.where(category: product.category)
+        Product.with_listing_associations.where(category: product.category)
                .where.not(id: product.id)
                .limit(4)
                .map { |p| ProductSerializer.new(p).as_json }

@@ -9,7 +9,7 @@ module Api
 
       # GET /api/v1/returns
       def index
-        return_requests = current_user.return_requests.includes(:order, :return_items).order(created_at: :desc)
+        return_requests = current_user.return_requests.includes(:return_items).order(created_at: :desc)
         render_success(return_requests.map do |r|
           return_request_serializer(r)
         end, 'Return requests retrieved successfully')

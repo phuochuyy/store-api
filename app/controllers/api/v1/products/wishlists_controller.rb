@@ -9,7 +9,7 @@ module Api
         before_action :set_product, only: %i[create]
 
         def index
-          @wishlists = current_user.product_wishlists.includes(:product)
+          @wishlists = current_user.product_wishlists.includes(product: { image_attachment: :blob })
           @wishlists = paginate(@wishlists, page: params[:page], per_page: params[:per_page] || 20)
 
           data = {
@@ -47,7 +47,7 @@ module Api
         end
 
         def my_wishlist
-          @wishlists = current_user.product_wishlists.includes(:product)
+          @wishlists = current_user.product_wishlists.includes(product: { image_attachment: :blob })
           @wishlists = paginate(@wishlists, page: params[:page], per_page: params[:per_page] || 20)
 
           data = {

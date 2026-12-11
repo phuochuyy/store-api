@@ -8,7 +8,7 @@ module Api
         before_action :set_comparison, only: %i[show update destroy]
 
         def index
-          @comparisons = current_user.product_comparisons
+          @comparisons = current_user.product_comparisons.with_products
           @comparisons = paginate(@comparisons, page: params[:page], per_page: params[:per_page] || 10)
 
           data = {
@@ -52,7 +52,7 @@ module Api
         end
 
         def my_comparisons
-          @comparisons = current_user.product_comparisons
+          @comparisons = current_user.product_comparisons.with_products
 
           data = {
             comparisons: @comparisons.map { |comparison| comparison_serializer(comparison) },
@@ -83,7 +83,7 @@ module Api
           @comparison.product_ids_array = product_ids
 
           if @comparison.save
-            render_success({ comparison: comparison_serializer(@comparison) },
+            render_success({ comparison: comparison_serializer(reloaded_comparison) },
                            'Product comparison created successfully', :created)
           else
             render_error('Failed to create product comparison', :unprocessable_content,
@@ -97,7 +97,7 @@ module Api
             @comparison.save || raise(ActiveRecord::Rollback)
           end
           if saved
-            render_success({ comparison: comparison_serializer(@comparison) },
+            render_success({ comparison: comparison_serializer(reloaded_comparison) },
                            'Product comparison updated successfully')
           else
             render_error('Failed to update product comparison', :unprocessable_content,
@@ -107,13 +107,19 @@ module Api
 
         # Another user's comparison answers 404, so its existence is not confirmed.
         def set_comparison
-          @comparison = current_user.product_comparisons.find_by(id: params[:id])
+          comparisons = current_user.product_comparisons
+          comparisons = comparisons.with_products if action_name == 'show'
+          @comparison = comparisons.find_by(id: params[:id])
           render_error('Product comparison not found', :not_found) unless @comparison
         end
 
+        # The saved comparison with its products preloaded: the items just built hold product ids only.
+        def reloaded_comparison
+          current_user.product_comparisons.with_products.find(@comparison.id)
+        end
+
         def comparison_serializer(comparison)
-          product_ids = comparison.product_ids_array
-          products = Product.where(id: product_ids).index_by(&:id).values_at(*product_ids).compact
+          products = comparison.ordered_products
 
           {
             id: comparison.id,

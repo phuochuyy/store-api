@@ -31,7 +31,7 @@ flowchart LR
 | **Validator** ([app/validators/](../../app/validators/)) | Checks input before it reaches a service | Return `valid?` and `errors` | Write to the database |
 | **Policy** ([app/policies/](../../app/policies/)) | Who may do what, based on `BasePolicy` (`admin?`, `authenticated?`) | Check ownership too | — |
 | **Service** ([app/services/](../../app/services/)) | Business logic, transactions, coordinating several models | Return a Hash `{ success:, ... }` or `{ success: false, errors: [...] }` | Render responses |
-| **Serializer** ([app/serializers/](../../app/serializers/)) | Turns a model into a JSON Hash (plain Ruby, `as_json`) | — | Heavy queries (watch for N+1: `BrandSerializer` calls `products.count`) |
+| **Serializer** ([app/serializers/](../../app/serializers/)) | Turns a model into a JSON Hash (plain Ruby, `as_json`) | — | N+1 queries: preload what the serializer reads (`Product.with_listing_associations`, `Brand.with_products_count`); Bullet fails the spec otherwise |
 | **Model** | Associations, validations, scopes, small callbacks | — | Call into other domains through callbacks (this happens today; see coupling in [02](02-domain-map.md)) |
 
 Read the Brand flow first, as it is the simplest:

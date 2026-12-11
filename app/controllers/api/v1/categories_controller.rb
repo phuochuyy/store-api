@@ -6,7 +6,7 @@ module Api
       before_action -> { authorize!(action_name, @category || Category) }, only: %i[create update destroy]
 
       def index
-        @categories = Category.includes(:products)
+        @categories = Category.with_products_count.order(:name)
         @categories = paginate(@categories, page: params[:page], per_page: params[:per_page] || 10)
 
         data = {
@@ -77,7 +77,7 @@ module Api
           id: category.id,
           name: category.name,
           description: category.description,
-          products_count: category.products.count,
+          products_count: category.products_count,
           created_at: category.created_at,
           updated_at: category.updated_at
         }

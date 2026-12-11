@@ -11,7 +11,7 @@ module Api
 
         # GET /api/v1/products/:product_id/variants
         def index
-          variants = @product.product_variants.active.ordered
+          variants = @product.product_variants.active.ordered.includes(:variant_options)
           render_success(variants.map { |v| variant_serializer(v) }, 'Variants retrieved successfully')
         end
 
