@@ -1,39 +1,17 @@
+# frozen_string_literal: true
+
 class DiscountPolicy < BasePolicy
+  admin_actions :create, :update, :destroy, :stats, :generate_codes
+
   def index?
-    user.present?
+    authenticated?
   end
 
   def show?
-    user.present?
-  end
-
-  def create?
-    admin?
-  end
-
-  def update?
-    admin?
-  end
-
-  def destroy?
-    admin?
-  end
-
-  def stats?
-    admin?
-  end
-
-  def generate_codes?
-    admin?
+    authenticated?
   end
 
   def validate?
-    user.present?
-  end
-
-  private
-
-  def admin?
-    user&.admin?
+    authenticated?
   end
 end

@@ -3,7 +3,7 @@
 module Api
   module V1
     class ShippingController < Api::V1::BaseController
-      before_action :admin_only!, only: %i[zones]
+      before_action -> { authorize!(action_name, :shipping) }, only: %i[zones]
 
       # GET /api/v1/shipping/calculate
       # Calculate shipping cost for cart items

@@ -6,6 +6,7 @@ module Api
       skip_before_action :authenticate_user!,
                          only: %i[login register password_reset password_reset_confirm verify_email resend_verification
                                   refresh_token]
+      before_action -> { authorize!(action_name, User) }, only: %i[revoke_all_tokens]
 
       # POST /api/v1/auth/login — Login with email/password; returns token, refresh_token and user.
       def login
@@ -179,8 +180,6 @@ module Api
 
       # POST /api/v1/auth/revoke_all_tokens — Revoke all tokens for a user (admin only, params: user_id).
       def revoke_all_tokens
-        return render_error('Admin access required', :forbidden) unless current_user&.admin?
-
         user_id = params[:user_id]
         return render_error('User ID is required', :bad_request) if user_id.blank?
 

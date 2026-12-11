@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe Api::Authorization, type: :controller do
-  # The actions deliberately do NOT check `performed?` after authorize!/admin_only!:
+  # The actions deliberately do NOT check `performed?` after authorize!:
   # a denial must stop the action by itself. `after_authorization` stands in for the
   # action's real work (saving a record, changing a status...) and must never run on a 403.
   controller(ApplicationController) do
@@ -27,10 +27,14 @@ RSpec.describe Api::Authorization, type: :controller do
       render json: { success: true }
     end
 
-    def test_admin_only_action
-      admin_only!
+    def test_policy_without_model_action
+      authorize!(:dashboard, :statistics)
       after_authorization
       render json: { success: true }
+    end
+
+    def test_policy_scope_action
+      render json: { success: true, ids: policy_scope(Order).reorder(:id).pluck(:id) }
     end
 
     private
@@ -54,7 +58,8 @@ RSpec.describe Api::Authorization, type: :controller do
       get 'test_authorize_action' => 'anonymous#test_authorize_action'
       get 'test_authorize_class_action' => 'anonymous#test_authorize_class_action'
       get 'test_before_action_authorize' => 'anonymous#test_before_action_authorize'
-      get 'test_admin_only_action' => 'anonymous#test_admin_only_action'
+      get 'test_policy_without_model_action' => 'anonymous#test_policy_without_model_action'
+      get 'test_policy_scope_action' => 'anonymous#test_policy_scope_action'
     end
     allow(controller).to receive(:after_authorization)
   end
@@ -144,7 +149,8 @@ RSpec.describe Api::Authorization, type: :controller do
           get :test_authorize_class_action
         end
 
-        it_behaves_like 'a forbidden request', 'Access denied'
+        # Creating a variant is one of ProductVariantPolicy's admin_actions.
+        it_behaves_like 'a forbidden request', 'Admin access required'
       end
     end
 
@@ -168,11 +174,11 @@ RSpec.describe Api::Authorization, type: :controller do
     end
   end
 
-  describe '#admin_only!' do
+  describe '#authorize! with a policy without a model' do
     context 'with an admin' do
       before do
         sign_in_as(admin_user)
-        get :test_admin_only_action
+        get :test_policy_without_model_action
       end
 
       it_behaves_like 'an allowed request'
@@ -181,19 +187,38 @@ RSpec.describe Api::Authorization, type: :controller do
     context 'with a customer' do
       before do
         sign_in_as(user)
-        get :test_admin_only_action
+        get :test_policy_without_model_action
       end
 
       it_behaves_like 'a forbidden request', 'Admin access required'
     end
 
     context 'when the user is not authenticated' do
-      before { get :test_admin_only_action }
+      before { get :test_policy_without_model_action }
 
       it 'responds 401 and stops the action' do
         expect(response).to have_http_status(:unauthorized)
         expect(controller).not_to have_received(:after_authorization)
       end
+    end
+  end
+
+  describe '#policy_scope' do
+    let!(:own_order) { create(:order, user: user) }
+    let!(:other_order) { create(:order) }
+
+    it 'gives a customer only their own records' do
+      sign_in_as(user)
+      get :test_policy_scope_action
+
+      expect(response.parsed_body['ids']).to eq([own_order.id])
+    end
+
+    it 'gives an admin every record' do
+      sign_in_as(admin_user)
+      get :test_policy_scope_action
+
+      expect(response.parsed_body['ids']).to eq([own_order.id, other_order.id])
     end
   end
 end

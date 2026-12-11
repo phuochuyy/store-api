@@ -3,8 +3,8 @@
 module Api
   module V1
     class StockAlertsController < Api::V1::BaseController
+      before_action -> { authorize!(action_name, StockAlert) }, only: %i[index show update destroy]
       before_action :set_stock_alert, only: %i[show update destroy]
-      before_action :admin_only!, only: %i[index show update destroy]
 
       def index
         filters = build_stock_alert_filters

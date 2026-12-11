@@ -7,8 +7,8 @@ module Api
       # updating or cancelling the order itself: customers shape an order through their cart
       # before checkout, not afterwards.
       class ItemsController < Api::V1::BaseController
-        # admin_only! first, so a customer gets 403 on writes without the order being looked up.
-        before_action :admin_only!, only: %i[create update destroy]
+        # Authorized before the lookup, so a customer gets 403 on writes without the order being looked up.
+        before_action -> { authorize!(action_name, OrderItem) }, only: %i[create update destroy]
         before_action :set_order, only: %i[index create]
         before_action :set_order_item, only: %i[show update destroy]
 
@@ -50,20 +50,18 @@ module Api
         private
 
         # Another user's order or item answers 404, not 403, so its existence is not confirmed.
+        # Another customer's order answers 404, not 403, so its existence is not confirmed.
         def set_order
-          @order = Order.find_by(id: params[:order_id])
-          render_error('Order not found', :not_found) unless @order && visible?(@order)
+          @order = policy_scope(Order).find_by(id: params[:order_id])
+          render_error('Order not found', :not_found) unless @order
         end
 
         # Through the nested route the item must belong to the order it names.
         def set_order_item
-          scope = params[:order_id] ? OrderItem.where(order_id: params[:order_id]) : OrderItem
+          scope = policy_scope(OrderItem)
+          scope = scope.where(order_id: params[:order_id]) if params[:order_id]
           @order_item = scope.find_by(id: params[:id])
-          render_error('Order item not found', :not_found) unless @order_item && visible?(@order_item.order)
-        end
-
-        def visible?(order)
-          current_user.admin? || order.user_id == current_user.id
+          render_error('Order item not found', :not_found) unless @order_item
         end
 
         def order_item_create_params

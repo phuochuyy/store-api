@@ -89,7 +89,7 @@ RSpec.describe 'Product variants API', type: :request do
       response '403', 'customers cannot create variants' do
         schema ref('ErrorResponse')
         run_test! do |response|
-          expect(response.parsed_body['message']).to eq('Access denied')
+          expect(response.parsed_body['message']).to eq('Admin access required')
           expect(ProductVariant.count).to eq(0)
         end
       end

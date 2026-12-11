@@ -83,14 +83,10 @@ module Api
 
       private
 
+      # Another customer's return request answers 404, not 403, so its existence is not confirmed.
       def set_return_request
-        @return_request = ReturnRequest.find(params[:id])
-        # Users can only access their own return requests unless admin
-        unless current_user.admin? || @return_request.user_id == current_user.id
-          render_error('Return request not found', :not_found)
-        end
-      rescue ActiveRecord::RecordNotFound
-        render_error('Return request not found', :not_found)
+        @return_request = policy_scope(ReturnRequest).find_by(id: params[:id])
+        render_error('Return request not found', :not_found) unless @return_request
       end
 
       def return_request_serializer(return_request)
