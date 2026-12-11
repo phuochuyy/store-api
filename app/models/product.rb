@@ -42,6 +42,10 @@ class Product < ApplicationRecord
   # never waits on Elasticsearch; with the default SQL search backend no callbacks run.
   searchkick callbacks: (Search::Backend.elasticsearch? ? :async : false)
 
+  # What ProductSerializer and the product listings read: preload it for any list of products.
+  LISTING_INCLUDES = [:brand, :category, { image_attachment: :blob }].freeze
+  scope :with_listing_associations, -> { includes(*LISTING_INCLUDES) }
+
   scope :search_import, -> { includes(:brand, :category) }
 
   def search_data

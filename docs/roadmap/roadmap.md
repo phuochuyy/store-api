@@ -64,7 +64,7 @@ flowchart LR
 - **Pagination:** only `Common::Pagination`, capped at 100 records per page, the same meta shape on every list endpoint. *Done.*
 - **Dead code:** remove what [KI-017](../known-issues.md#ki-017) lists, fix `make docs` ([KI-019](../known-issues.md#ki-019)). *Done: `Payments::PaymentProcessorService` and the `payment_histories` table are gone. `make docs` works.*
 - **Contract tests:** rswag for every endpoint. A CI check comparing routes with Swagger paths and YAML with JSON ([KI-015](../known-issues.md#ki-015)). *The route check exists (`api_documentation_spec.rb`); response-schema specs for every endpoint remain.*
-- **Remove N+1 queries** in serializers (for example `products.count` in Brand). Use the `bullet` gem in tests.
+- **Remove N+1 queries** in serializers (for example `products.count` in Brand). Use the `bullet` gem in tests. *Done: Bullet fails any spec that triggers an N+1 query or an unused eager load, and [list_queries_spec.rb](../../spec/requests/list_queries_spec.rb) calls every list endpoint with several related records.*
 - **Done when:**
   - Line coverage ≥ 70%, measured as CI does. The old target was 60%, set while local runs measured without eager loading (49% at the time).
   - No controller lacks request specs.
