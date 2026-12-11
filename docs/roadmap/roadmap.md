@@ -1,17 +1,17 @@
-# Roadmap (chạy hoàn toàn ở local)
+# Roadmap (run entirely on a local machine)
 
-> Cập nhật theo commit: `2ba3302` · Khoảng trống được phân tích ở [target-stack-gap.md](target-stack-gap.md) · Danh sách lỗi ở [known-issues.md](../known-issues.md)
+> Updated as of commit: `2ba3302` · Gaps analysed in [target-stack-gap.md](target-stack-gap.md) · Bug list in [known-issues.md](../known-issues.md)
 
-**Nguyên tắc**
-- Làm theo thứ tự giai đoạn. Mỗi giai đoạn gồm nhiều PR nhỏ trên nhánh riêng, PR nào cũng phải pass `bin/ci`.
-- Sửa lỗi xong thì cập nhật trạng thái `KI-xxx`, và chỉ nâng ngưỡng coverage, không hạ.
-- Giai đoạn 0 và 1 là nền móng. Không nên làm microservice hay K8s khi monolith còn lỗi phân quyền.
+**Principles**
+- Work through the phases in order. Each phase is many small PRs on their own branches, and every PR must pass `bin/ci`.
+- After fixing a bug, update its `KI-xxx` status, and only ever raise the coverage threshold, never lower it.
+- Phases 0 and 1 are the foundation. Don't build microservices or K8s while the monolith still has authorization bugs.
 
-**Chi phí cloud của mọi giai đoạn: 0đ.**
+**Cloud cost of every phase: zero.**
 
 ```mermaid
 flowchart LR
-  P0[0 · Sửa lỗi] --> P1[1 · Đồng nhất]
+  P0[0 · Bug fixes] --> P1[1 · Unification]
   P1 --> PE[E · Ecommerce features]
   PE --> P2[2 · PostgreSQL]
   P1 --> P3[3 · Observability]
@@ -19,58 +19,58 @@ flowchart LR
   P3 --> P4
   P4 --> P5[5 · DynamoDB]
   P1 --> P6[6 · Container & IaC]
-  P6 --> P7[7 · Viết bài]
+  P6 --> P7[7 · Writing]
   P4 --> P7
 ```
 
 ---
 
-## Giai đoạn 0 · Sửa lỗi nghiêm trọng
-**Mục tiêu:** không còn lỗ hổng phân quyền nào, luồng đặt hàng đến giao hàng chạy được đầu cuối.
+## Phase 0 · Critical bug fixes
+**Goal:** no authorization holes left, and the flow from ordering to delivery works end to end.
 
-| # | Việc | KI | Tiêu chí xong | Trạng thái |
+| # | Work | KI | Done when | Status |
 |---|---|---|---|---|
-| 0.1 | Bỏ whitelist spec trong `.gitignore` | [KI-020](../known-issues.md#ki-020) | `git check-ignore spec/models/x_spec.rb` không còn kết quả | ✅ #47 |
-| 0.2 | Sửa `authorize!`: dừng action, hỗ trợ truyền class | [KI-003](../known-issues.md#ki-003) | Spec ở concern: action không chạy khi bị 403 | ✅ #48 |
-| 0.3 | Variants và addresses kế thừa đúng base controller | [KI-002](../known-issues.md#ki-002) | Request spec 200/401/403. Spec kiểm tra mọi controller v1 kế thừa `Api::V1::BaseController` | ✅ #49 |
-| 0.4 | Returns: chỉ admin được approve/reject/complete | [KI-001](../known-issues.md#ki-001) | Request spec: customer nhận 403 và DB không đổi | ✅ #50 |
-| 0.x | (phát sinh) Ruby 3.4.5 → 3.4.13 và Brakeman 8.1.1, để job `security` xanh lại | [KI-021](../known-issues.md#ki-021) | Brakeman 0 cảnh báo, image Docker build được | ✅ #46 |
-| 0.5 | Kiểm tra chủ sở hữu ở payments#show và order items | [KI-004](../known-issues.md#ki-004), [KI-005](../known-issues.md#ki-005) | Truy cập tài nguyên của người khác trả 404 | ✅ #52 |
-| 0.6 | Tách `payment_status` khỏi `fulfillment_status` hoặc cho phép `paid → confirmed`; bỏ `status` khỏi params của admin, thay bằng action riêng | [KI-007](../known-issues.md#ki-007), [KI-008](../known-issues.md#ki-008) | Spec luồng pending → paid → confirmed → shipped → delivered | ✅ #53 |
-| 0.7 | Blacklist lưu `token_digest` hoặc `jti` | [KI-006](../known-issues.md#ki-006) | Spec logout pass trên **MySQL** với token thật | ✅ #55 |
-| 0.8 | Sửa `before_send` của Sentry | [KI-009](../known-issues.md#ki-009) | Unit test lambda lọc `password` và `token` | ✅ #56 |
-| 0.9 | Đếm lượt dùng discount một cách atomic, chặn khi vượt giới hạn | [KI-010](../known-issues.md#ki-010) | Spec đồng thời: N thread chạy song song, `used_count` ≤ giới hạn | ✅ #58 |
-| 0.10 | Thanh toán `cash_on_delivery` / `bank_transfer`: tạo payment `pending`, admin xác nhận đã nhận tiền; bỏ `wallet` và nhánh `square`, hoặc làm cho đủ | [KI-025](../known-issues.md#ki-025) | Spec luồng COD: đặt hàng → giao → admin xác nhận → `paid`. Mọi `gateway_type` trong enum đều có spec thanh toán | ✅ #60 |
-| 0.11 | Promotions: sửa `apply` (thiếu `set_promotion`), kiểm tra chủ đơn ở `apply` và `applicable`; chỉ cho áp mã giảm giá khi đơn còn `pending` và chưa trả tiền | [KI-030](../known-issues.md#ki-030), [KI-032](../known-issues.md#ki-032) | Request spec: chủ đơn 200, người lạ 404, đơn đã giao 422 | ✅ #62 |
+| 0.1 | Remove the spec whitelist from `.gitignore` | [KI-020](../known-issues.md#ki-020) | `git check-ignore spec/models/x_spec.rb` prints nothing | ✅ #47 |
+| 0.2 | Fix `authorize!`: stop the action, accept a class | [KI-003](../known-issues.md#ki-003) | Concern spec: the action doesn't run on a 403 | ✅ #48 |
+| 0.3 | Variants and addresses inherit the right base controller | [KI-002](../known-issues.md#ki-002) | Request specs for 200/401/403. A spec checks every v1 controller inherits `Api::V1::BaseController` | ✅ #49 |
+| 0.4 | Returns: only admins may approve/reject/complete | [KI-001](../known-issues.md#ki-001) | Request spec: a customer gets 403 and the database is unchanged | ✅ #50 |
+| 0.x | (unplanned) Ruby 3.4.5 → 3.4.13 and Brakeman 8.1.1, to turn the `security` job green again | [KI-021](../known-issues.md#ki-021) | Brakeman reports 0 warnings, the Docker image builds | ✅ #46 |
+| 0.5 | Ownership checks on payments#show and order items | [KI-004](../known-issues.md#ki-004), [KI-005](../known-issues.md#ki-005) | Accessing someone else's resource returns 404 | ✅ #52 |
+| 0.6 | Split `payment_status` from the fulfilment status, or allow `paid → confirmed`; remove `status` from admin params in favour of dedicated actions | [KI-007](../known-issues.md#ki-007), [KI-008](../known-issues.md#ki-008) | Flow spec pending → paid → confirmed → shipped → delivered | ✅ #53 |
+| 0.7 | The blacklist stores `token_digest` or `jti` | [KI-006](../known-issues.md#ki-006) | The logout spec passes on **MySQL** with real tokens | ✅ #55 |
+| 0.8 | Fix Sentry's `before_send` | [KI-009](../known-issues.md#ki-009) | Unit test: the lambda filters `password` and `token` | ✅ #56 |
+| 0.9 | Count discount uses atomically and stop at the limit | [KI-010](../known-issues.md#ki-010) | Concurrency spec: N threads in parallel, `used_count` ≤ the limit | ✅ #58 |
+| 0.10 | `cash_on_delivery` / `bank_transfer` payments: create a `pending` payment and let an admin confirm the money arrived; drop `wallet` and the `square` branch, or finish them | [KI-025](../known-issues.md#ki-025) | COD flow spec: order → deliver → admin confirms → `paid`. Every `gateway_type` in the enum has a payment spec | ✅ #60 |
+| 0.11 | Promotions: fix `apply` (missing `set_promotion`), check the order owner in `apply` and `applicable`; allow discount codes only while the order is `pending` and unpaid | [KI-030](../known-issues.md#ki-030), [KI-032](../known-issues.md#ki-032) | Request spec: owner 200, stranger 404, delivered order 422 | ✅ #62 |
 
-**Kỹ năng thể hiện:** phát hiện và sửa lỗi bảo mật, viết test cho tình huống đồng thời, thiết kế state machine.
+**Skills shown:** finding and fixing security bugs, testing concurrency, designing state machines.
 
-**Đã làm được (giai đoạn 0 xong ngày 26/11/2026):**
-- **Không còn lỗi Critical hay High nào đang mở.** Đã sửa 17 lỗi, qua 12 PR sửa code (#46–#62).
-- **Luồng mua hàng chạy được đầu cuối qua API:** đặt hàng → thanh toán → giao hàng, cả trả trước lẫn trả sau, với mọi phương thức thanh toán.
-- **Trên MySQL:** logout và xoay vòng refresh token đã hoạt động.
-- **Bộ đếm lượt dùng** của mã giảm giá và promotion nguyên tử, có spec chạy đồng thời.
-- **Mỗi bản sửa** đều đi kèm spec fail trên code cũ.
-- **Coverage dòng** tăng từ 37% lên 49% (cùng một cách đo). Khi đo giống CI, tức có eager load, con số là 59,5%.
+**Achieved (phase 0 finished on 2026-11-26):**
+- **No Critical or High issue is open.** 17 issues fixed through 12 code PRs (#46–#62).
+- **The purchase flow works end to end through the API:** order → payment → delivery, paid before or after delivery, with every payment method.
+- **On MySQL:** logout and refresh-token rotation worked (the project has since moved to PostgreSQL only).
+- **The usage counters** for discount codes and promotions are atomic, with concurrency specs.
+- **Every fix** comes with a spec that fails on the old code.
+- **Line coverage** rose from 37% to 49% (same measurement). Measured as CI does, with eager loading, it is 59.5%.
 
-**Còn lại trước giai đoạn 1:**
-- ~~Nâng ngưỡng coverage~~: đã nâng lên 58% số dòng và 32% số nhánh ở #64, khi local bắt đầu đo giống CI. Sau đợt sửa lỗi Medium, ngưỡng được nâng tiếp lên 60% và 34%.
-- ~~Sửa các lỗi Medium còn mở~~: KI-011, KI-012, KI-013, KI-024 và KI-031 đã sửa ở #66–#70. Giờ không còn lỗi Medium nào đang mở.
+**Left before phase 1:**
+- ~~Raise the coverage threshold~~: raised to 58% of lines and 32% of branches in #64, when local runs started measuring like CI. After the Medium fixes it went up again to 60% and 34%.
+- ~~Fix the open Medium issues~~: KI-011, KI-012, KI-013, KI-024 and KI-031 were fixed in #66–#70. No Medium issue is open.
 
-## Giai đoạn 1 · Đồng nhất và làm sạch
-**Mục tiêu:** chỉ còn một cách làm cho mỗi việc, và Swagger là nguồn sự thật được CI kiểm tra.
+## Phase 1 · Unification and clean-up
+**Goal:** one way to do each thing, and Swagger as a source of truth checked by CI.
 
-- **Phân quyền:** chỉ dùng Policy qua `before_action`. Bỏ `ensure_admin!` và các lần gọi `admin_only!` rải rác. Dùng tới `DiscountPolicy`, `PromotionPolicy` và `CategoryPolicy` đang bị bỏ không ([KI-018](../known-issues.md#ki-018)).
-- **Pagination:** chỉ dùng `Common::Pagination`, giới hạn 100 bản ghi mỗi trang, mọi endpoint list trả cùng một dạng meta.
-- **Code chết:** xóa theo danh sách ở [KI-017](../known-issues.md#ki-017), sửa `make docs` ([KI-019](../known-issues.md#ki-019)).
-- **Contract test:** viết rswag cho mọi endpoint. Thêm job CI so sánh route với path trong Swagger và so sánh YAML với JSON ([KI-015](../known-issues.md#ki-015)).
-- **Bỏ N+1** trong serializer (ví dụ `products.count` ở Brand). Dùng gem `bullet` khi chạy test.
-- **Tiêu chí xong:**
-  - Coverage dòng ≥ 70%, đo giống CI. Mục tiêu cũ là 60%, đặt khi local còn đo mà không eager load (lúc đó là 49%).
-  - Không còn controller nào thiếu request spec.
-  - CI fail khi Swagger lệch với route.
+- **Authorization:** only policies through `before_action`. Remove `ensure_admin!` and the scattered `admin_only!` calls. Use the idle `DiscountPolicy`, `PromotionPolicy` and `CategoryPolicy` ([KI-018](../known-issues.md#ki-018)). *Partly done: categories, discounts, promotions, variants and returns use their policies; `ensure_admin!` is gone; orders, order items, payments, payment methods, stock alerts, shipping, tax and statistics still call `admin_only!`.*
+- **Pagination:** only `Common::Pagination`, capped at 100 records per page, the same meta shape on every list endpoint. *Done.*
+- **Dead code:** remove what [KI-017](../known-issues.md#ki-017) lists, fix `make docs` ([KI-019](../known-issues.md#ki-019)). *Mostly done; `Payments::PaymentProcessorService` and the `payment_histories` table remain. `make docs` works.*
+- **Contract tests:** rswag for every endpoint. A CI check comparing routes with Swagger paths and YAML with JSON ([KI-015](../known-issues.md#ki-015)). *The route check exists (`api_documentation_spec.rb`); response-schema specs for every endpoint remain.*
+- **Remove N+1 queries** in serializers (for example `products.count` in Brand). Use the `bullet` gem in tests.
+- **Done when:**
+  - Line coverage ≥ 70%, measured as CI does. The old target was 60%, set while local runs measured without eager loading (49% at the time).
+  - No controller lacks request specs.
+  - CI fails when Swagger drifts from the routes.
 
-**Kỹ năng thể hiện:** thiết kế API nhất quán, tài liệu hóa API, refactor an toàn có test bảo vệ.
+**Skills shown:** consistent API design, API documentation, safe refactoring under test.
 
 ## Phase E · Ecommerce features (minimal real shop)
 **Goal:** a customer can pick a variant, check out from the cart, pay for real through Stripe or PayPal sandboxes, receive emails, get the goods, download an invoice, and return items for a refund. Admins see each order's full history. The gaps come from the [ecommerce domain tree](../onboarding/06-ecommerce-domain-tree.md).
@@ -90,63 +90,63 @@ flowchart LR
 
 **Out of scope:** OAuth/2FA, loyalty and gift cards, several warehouses, CMS, staff roles, CSV export, carrier integration, split shipments, back-in-stock notifications, search facets (already in phase 2).
 
-## Giai đoạn 2 · Dữ liệu PostgreSQL
-- **Rà toàn bộ cột `string`** chứa token, URL và mã code. Chuẩn hóa collation cho các cột `code` ([03-data-model](../onboarding/03-data-model.md#quy-ước-khi-viết-migration)).
-- **Idempotency key cho `POST /payments` và tạo đơn:** moved to phase E (E2).
-- **Read replica giả lập:** Rails multiple databases (`reading`/`writing`) chạy trên một PostgreSQL primary và một replica trong compose.
-- **Elasticsearch:** thêm facet (brand, category, khoảng giá), autocomplete, và dashboard so sánh độ trễ giữa ES và SQL.
-- **Tiêu chí xong:** CI xanh trên PostgreSQL. Có tài liệu "chạy với replica".
+## Phase 2 · PostgreSQL data
+- **Review every `string` column** holding tokens, URLs and codes. Normalize the collation of the `code` columns ([03-data-model](../onboarding/03-data-model.md#conventions-for-writing-migrations)).
+- **Idempotency keys for `POST /payments` and order creation:** moved to phase E (E2).
+- **Simulated read replica:** Rails multiple databases (`reading`/`writing`) on a PostgreSQL primary and a replica in Compose.
+- **Elasticsearch:** facets (brand, category, price range), autocomplete, and a dashboard comparing ES and SQL latency.
+- **Done when:** CI is green on PostgreSQL, and a "running with a replica" document exists.
 
-## Giai đoạn 3 · Observability (tương đương Datadog/Bugsnag)
-- **Log:** giữ lograge, thêm `trace_id`, đẩy về Loki.
-- **Metrics:** `yabeda-rails`, `yabeda-sidekiq`, `yabeda-puma` → Prometheus → Grafana. Đo latency theo route, độ dài hàng đợi, tỉ lệ lỗi.
-- **Tracing:** `opentelemetry-instrumentation-all` → Jaeger hoặc Tempo.
-- **Error tracking:** GlitchTip tự host. Không cần đổi code vì tương thích Sentry SDK.
-- **Load test:** k6 cho tìm kiếm sản phẩm và tạo đơn. Đặt SLO, ví dụ p95 < 300 ms.
-- Tất cả nằm trong `docker-compose.observability.yml` riêng.
-- **Tiêu chí xong:** từ một request lỗi tìm được log, trace và error tương ứng chỉ qua `request_id`. Có bài viết "từ log đến nguyên nhân".
+## Phase 3 · Observability (the Datadog/Bugsnag equivalent)
+- **Logs:** keep lograge, add `trace_id`, ship to Loki.
+- **Metrics:** `yabeda-rails`, `yabeda-sidekiq`, `yabeda-puma` → Prometheus → Grafana. Measure latency per route, queue length, error rate.
+- **Tracing:** `opentelemetry-instrumentation-all` → Jaeger or Tempo.
+- **Error tracking:** self-hosted GlitchTip. No code change needed, since it is compatible with the Sentry SDK.
+- **Load tests:** k6 for product search and order creation. Set SLOs, for example p95 < 300 ms.
+- Everything lives in a separate `docker-compose.observability.yml`.
+- **Done when:** from one failed request, its logs, trace and error can be found through `request_id` alone, and a "from logs to root cause" post is written.
 
-## Giai đoạn 4 · Hướng microservices
-**Phải theo đúng thứ tự:** tách module trong monolith trước, sau đó mới tách thành service.
+## Phase 4 · Towards microservices
+**Order matters:** split modules inside the monolith first, then split out services.
 
-1. **Modular monolith:** dùng `packwerk` để chia package theo domain trong [02-domain-map](../onboarding/02-domain-map.md). Bật kiểm tra dependency trong CI.
-2. **Domain event:**
-   - Thay callback `Payment → Order` và các lệnh `Notification.create!` gọi trực tiếp bằng event, ví dụ `OrderConfirmed`, `PaymentCompleted`.
-   - Ghi event vào bảng `outbox_events` **trong cùng transaction** với dữ liệu nghiệp vụ, rồi dùng relay job để publish.
-3. **Tách Notification service** làm service đầu tiên, vì đây là phần ít coupling nhất:
-   - Viết bằng Rails API nhỏ, hoặc bằng một ngôn ngữ khác như Go hay Node để thể hiện khả năng làm việc đa ngôn ngữ.
-   - Service có DB riêng và nhận event qua RabbitMQ.
-4. **Search service:** chỉ đọc, đồng bộ dữ liệu từ event `ProductChanged`.
-5. **Order và Inventory:** chỉ viết ADR cho phương án saga hoặc giữ hàng (reservation), chưa triển khai.
-- **Tiêu chí xong:**
-  - Tắt Notification service thì việc đặt hàng vẫn thành công.
-  - Bật lại thì các event còn tồn được xử lý tiếp.
+1. **Modular monolith:** use `packwerk` to split packages along the domains in [02-domain-map](../onboarding/02-domain-map.md). Enable dependency checks in CI.
+2. **Domain events:**
+   - Replace the `Payment → Order` callback and the direct `Notification.create!` calls with events, for example `OrderConfirmed`, `PaymentCompleted`.
+   - Write events to an `outbox_events` table **in the same transaction** as the business data, then publish them with a relay job.
+3. **Split out the Notification service** first, since it has the least coupling:
+   - Write it as a small Rails API, or in another language such as Go or Node to show polyglot work.
+   - The service has its own database and receives events through RabbitMQ.
+4. **Search service:** read-only, synced from `ProductChanged` events.
+5. **Order and Inventory:** only an ADR for a saga or a stock reservation approach, no implementation yet.
+- **Done when:**
+  - Ordering still succeeds with the Notification service turned off.
+  - Turned back on, it processes the queued events.
 
-**Kỹ năng thể hiện:** refactor sang microservices, thiết kế kiến trúc, lựa chọn middleware có lập luận ([target-stack-gap](target-stack-gap.md#gợi-ý-chọn-middleware-để-lập-luận-khi-phỏng-vấn)).
+**Skills shown:** refactoring towards microservices, architecture design, reasoned middleware choices ([target-stack-gap](target-stack-gap.md#middleware-choices-to-argue-for-in-an-interview)).
 
-## Giai đoạn 5 · DynamoDB
-- **Chuyển JWT blacklist sang DynamoDB Local**, dùng `aws-sdk-dynamodb` và trỏ endpoint về local.
-  - Partition key là `jti`, dùng TTL attribute để tự xóa bản ghi hết hạn.
-  - Bỏ được `JwtCleanupJob`.
-- Viết adapter theo interface, để chuyển qua lại giữa backend Redis/DB và DynamoDB bằng biến môi trường.
-- **Tiêu chí xong:** chạy được cả hai backend, có benchmark so sánh, CI chạy DynamoDB Local như một service container.
+## Phase 5 · DynamoDB
+- **Move the JWT blacklist to DynamoDB Local**, with `aws-sdk-dynamodb` pointed at a local endpoint.
+  - The partition key is `jti`; a TTL attribute removes expired items.
+  - `JwtCleanupJob` can go.
+- Write an adapter behind an interface, to switch between the Redis/database backend and DynamoDB with an environment variable.
+- **Done when:** both backends work, a benchmark compares them, and CI runs DynamoDB Local as a service container.
 
-## Giai đoạn 6 · Container và IaC
-| Việc | Công cụ | Tiêu chí xong |
+## Phase 6 · Containers and IaC
+| Work | Tool | Done when |
 |---|---|---|
-| Dockerfile production: multi-stage, non-root, có jemalloc, bootsnap precompile | Docker | Image < 300 MB, chạy với `RAILS_ENV=production` |
-| Thêm worker Sidekiq vào prod compose. Phần kết nối DB đã sửa ở #66 ([KI-013](../known-issues.md#ki-013)) | Compose | `docker compose -f docker-compose.prod.yml up` thì cả `web` lẫn `worker` đều healthy |
-| CD: push image lên GHCR khi merge vào main | GitHub Actions | Image được gắn tag theo SHA |
-| Helm chart gồm web, worker, migration Job, HPA | kind + Helm | `helm install` trên kind, chạy được rolling update |
-| Terraform tạo S3 (Active Storage), DynamoDB, SQS trên LocalStack | Terraform + LocalStack | `terraform apply` idempotent, có module tách riêng |
-| Packer build image từ cùng các bước với Dockerfile | Packer (builder docker) | Image chạy giống bản build bằng Docker |
-| Ansible provision VM (Docker, user, firewall) và deploy compose | Ansible + Multipass | Chạy playbook lần thứ hai không còn thay đổi nào |
+| Production Dockerfile: multi-stage, non-root, jemalloc, bootsnap precompile | Docker | Image < 300 MB, runs with `RAILS_ENV=production` |
+| Add a Sidekiq worker to the production Compose. The database connection was fixed in #66 ([KI-013](../known-issues.md#ki-013)) | Compose | `docker compose -f docker-compose.prod.yml up` brings both `web` and `worker` up healthy |
+| CD: push the image to GHCR on merge to main | GitHub Actions | Images are tagged with the SHA |
+| Helm chart with web, worker, a migration Job, HPA | kind + Helm | `helm install` on kind, rolling updates work |
+| Terraform creating S3 (Active Storage), DynamoDB, SQS on LocalStack | Terraform + LocalStack | `terraform apply` is idempotent, with separate modules |
+| Packer building the image from the same steps as the Dockerfile | Packer (docker builder) | The image behaves like the Docker build |
+| Ansible provisioning a VM (Docker, users, firewall) and deploying Compose | Ansible + Multipass | A second playbook run changes nothing |
 
-**Ghi chú:** khi đã có cloud, chỉ cần đổi provider và endpoint của Terraform. Code và chart giữ nguyên.
+**Note:** once there is a cloud, only Terraform's provider and endpoints change. The code and charts stay the same.
 
-## Giai đoạn 7 · Chia sẻ ra bên ngoài
-Mỗi giai đoạn nên kết thúc bằng một bài viết ngắn:
-- Giai đoạn 0: *"5 lỗi phân quyền tôi tìm thấy khi đọc một Rails API"*
-- Giai đoạn 4: *"Transactional outbox trong Rails, không cần Kafka"*
+## Phase 7 · Sharing outside
+Each phase should end with a short post:
+- Phase 0: *"5 authorization bugs I found reading a Rails API"*
+- Phase 4: *"A transactional outbox in Rails, without Kafka"*
 
-Có thể tách các phần dùng lại được thành gem OSS nhỏ, ví dụ outbox relay hoặc bộ kiểm tra Swagger lệch với route.
+Reusable parts can become small OSS gems, for example the outbox relay or the Swagger-versus-routes drift check.
