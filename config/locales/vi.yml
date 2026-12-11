@@ -1,5 +1,8 @@
 vi:
   mailers:
+    password_reset:
+      subject: "Đặt lại mật khẩu Store API"
+      body: "Mã đặt lại mật khẩu của bạn là %{token}. Mã hết hạn sau một giờ."
     email_verification:
       subject: "Xác thực email của bạn - Store API"
       resend_subject: "Gửi lại email xác thực - Store API"

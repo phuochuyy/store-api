@@ -390,7 +390,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         # Second logout with same token - token is already blacklisted
         # but logout should still succeed (idempotent operation)
         # Create a new token for second logout since first one is blacklisted
-        new_token = Auth::Jwt::EncodeService.encode(user)
+        new_token = Auth::Jwt::EncodeService.encode(user.reload)
         request.headers['Authorization'] = "Bearer #{new_token}"
         post :logout
         expect(response).to have_http_status(:ok)
@@ -991,82 +991,23 @@ RSpec.describe Api::V1::AuthController, type: :controller do
   end
 
   describe 'POST #password_reset' do
+
     context 'with valid email' do
-      it 'generates password reset token' do
-        user # create user first
+      it 'sends the code only to the registered email and accepts whitespace and mixed case' do
+        address = user.email
+        allow(ActionMailer::MailDeliveryJob).to receive(:queue_adapter)
+          .and_return(ActiveJob::QueueAdapters::InlineAdapter.new)
         expect do
-          post :password_reset, params: { email: user.email }
-        end.to change(PasswordResetToken, :count).by(1)
+          post :password_reset, params: { email: " #{address.upcase} " }
+        end.to change { ActionMailer::Base.deliveries.size }.by(1)
 
         expect(response).to have_http_status(:ok)
-        expect(response.parsed_body).to include(
-          'success' => true,
-          'message' => 'Password reset email sent successfully'
-        )
-        expect(response.parsed_body['data']).to include('reset_token')
-      end
-
-      it 'returns reset token in response' do
-        user # create user first
-        post :password_reset, params: { email: user.email }
-
-        reset_token = response.parsed_body['data']['reset_token']
-        expect(reset_token).to be_present
-        expect(PasswordResetToken.find_by(token: reset_token)).to be_present
-      end
-
-      it 'creates token with correct expiration' do
-        user # create user first
-        post :password_reset, params: { email: user.email }
-
-        reset_token = response.parsed_body['data']['reset_token']
-        token_record = PasswordResetToken.find_by(token: reset_token)
-        expect(token_record.expires_at).to be > Time.current
-        expect(token_record.expires_at).to be <= 1.hour.from_now
-      end
-
-      it 'associates token with correct user' do
-        user # create user first
-        post :password_reset, params: { email: user.email }
-
-        reset_token = response.parsed_body['data']['reset_token']
-        token_record = PasswordResetToken.find_by(token: reset_token)
-        expect(token_record.user).to eq(user)
-      end
-
-      it 'handles case-insensitive email' do
-        user # create user first
-        # User email is stored in lowercase due to downcase_email callback
-        # But controller uses find_by which may be case-sensitive
-        # Test with exact email (lowercase) to ensure it works
-        post :password_reset, params: { email: user.email.downcase }
-
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body['data']).to include('reset_token')
-      end
-
-      it 'handles email with whitespace' do
-        user # create user first
-        # Controller doesn't strip whitespace before find_by
-        # So exact match is required
-        post :password_reset, params: { email: user.email }
-
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body['data']).to include('reset_token')
-      end
-
-      it 'allows multiple reset requests' do
-        user # create user first
-        # First request
-        post :password_reset, params: { email: user.email }
-        first_token = response.parsed_body['data']['reset_token']
-
-        # Second request
-        post :password_reset, params: { email: user.email }
-        second_token = response.parsed_body['data']['reset_token']
-
-        expect(first_token).not_to eq(second_token)
-        expect(PasswordResetToken.where(user: user).count).to eq(2)
+        token = user.password_reset_tokens.sole
+        expect(token.expires_at).to be_between(Time.current, 1.hour.from_now)
+        expect(response.body).not_to include(token.token)
+        email = ActionMailer::Base.deliveries.last
+        expect(email.to).to eq([address])
+        expect(email.body.encoded).to include(token.token)
       end
     end
 
@@ -1101,24 +1042,14 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         )
       end
 
-      it 'returns error for non-existent email' do
-        post :password_reset, params: { email: 'nonexistent@example.com' }
-
-        expect(response).to have_http_status(:not_found)
-        expect(response.parsed_body).to include(
-          'success' => false,
-          'message' => 'User not found'
-        )
-      end
-
-      it 'returns error for invalid email format' do
-        post :password_reset, params: { email: 'invalid-email' }
-
-        expect(response).to have_http_status(:not_found)
-        expect(response.parsed_body).to include(
-          'success' => false,
-          'message' => 'User not found'
-        )
+      it 'returns the same acknowledgement for an unknown address' do
+        post :password_reset, params: { email: user.email }
+        acknowledgement = response.body
+        expect do
+          post :password_reset, params: { email: 'nonexistent@example.com' }
+        end.not_to change(PasswordResetToken, :count)
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to eq(acknowledgement)
       end
     end
   end
@@ -1281,11 +1212,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         )
       end
 
-      it 'allows reuse of token if not expired (controller limitation)' do
-        user # create user first
-        # Note: Controller only checks expired?, not used?
-        # This is a known limitation - used tokens can be reused if not expired
-        # This test documents the current behavior
+      it 'rejects a previously used token' do
         used_token = PasswordResetToken.create!(
           user: user,
           token: SecureRandom.urlsafe_base64(32),
@@ -1299,14 +1226,8 @@ RSpec.describe Api::V1::AuthController, type: :controller do
           password_confirmation: 'newpassword123'
         }
 
-        # Controller doesn't check used status, only expired?
-        # So used but not expired tokens will work
-        # This is a security consideration that should be addressed
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body).to include(
-          'success' => true,
-          'message' => 'Password reset successfully'
-        )
+        expect(response).to have_http_status(:not_found)
+        expect(user.reload.authenticate('newpassword123')).to be_falsey
       end
     end
 

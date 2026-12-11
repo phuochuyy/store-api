@@ -120,6 +120,8 @@ module Api
         token = extract_token
         user_id = current_user&.id
         result = Auth::AuthService.logout(token, user_id: user_id)
+        return render_error(result[:error], :service_unavailable) unless result[:success]
+
         render_success(nil, result[:message])
       end
 
@@ -185,30 +187,25 @@ module Api
         user = User.find_by(id: user_id)
         return render_error('User not found', :not_found) unless user
 
-        # Invalidate all tokens for user in cache
-        Auth::Jwt::CacheService.invalidate_user_tokens(user.id)
-        # Also blacklist all tokens in database
-        Auth::Jwt::BlacklistService.blacklist_user_tokens(user.id, reason: 'Admin revoked all tokens')
+        unless Auth::Jwt::BlacklistService.blacklist_user_tokens(user.id, reason: 'Admin revoked all tokens')
+          return render_error('Could not revoke sessions', :service_unavailable)
+        end
 
         render_success(nil, 'All tokens for user have been revoked')
       end
 
-      # POST /api/v1/auth/password/reset — Request password reset (params: email); returns reset_token.
+      # POST /api/v1/auth/password/reset
       def password_reset
-        email = params[:email]
+        email = params[:email].to_s.strip.downcase
         return render_error('Email is required', :bad_request) if email.blank?
 
         user = User.find_by(email: email)
-        return render_error('User not found', :not_found) unless user
+        if user
+          token = user.generate_password_reset_token(ip_address: request.remote_ip, user_agent: request.user_agent)
+          PasswordResetMailer.reset_email(token).deliver_later
+        end
 
-        # Generate password reset token
-        token = PasswordResetToken.generate_for_user(user, ip_address: request.remote_ip,
-                                                           user_agent: request.user_agent)
-
-        # Send password reset email (implement email service)
-        # PasswordResetMailer.send_reset_email(user, token).deliver_now
-
-        render_success({ reset_token: token.token }, 'Password reset email sent successfully')
+        render_success(nil, 'If the account exists, password reset instructions will be emailed.')
       end
 
       # POST /api/v1/auth/password/reset/confirm — Confirm password reset (token, new_password, password_confirmation).
@@ -222,19 +219,20 @@ module Api
         return render_error('Password confirmation is required', :bad_request) if password_confirmation.blank?
         return render_error('Passwords do not match', :bad_request) if new_password != password_confirmation
 
-        reset_token = PasswordResetToken.find_by(token: token)
-        return render_error('Invalid or expired reset token', :not_found) unless reset_token
-        return render_error('Reset token has expired', :unprocessable_content) if reset_token.expired?
+        user = PasswordResetToken.find_by(token: token)&.user
+        return render_error('Invalid or expired reset token', :not_found) unless user
 
-        user = reset_token.user
-        user.password = new_password
+        user.with_lock do
+          reset_token = user.password_reset_tokens.find_by(token: token, used: false)
+          return render_error('Invalid or expired reset token', :not_found) unless reset_token
+          return render_error('Reset token has expired', :unprocessable_content) if reset_token.expired?
 
-        if user.save
-          reset_token.destroy
-          render_success(nil, 'Password reset successfully')
-        else
-          render_error('Failed to reset password', :unprocessable_content, user.errors.full_messages)
+          user.update!(password: new_password, token_version: user.token_version + 1)
+          user.password_reset_tokens.destroy_all
         end
+        render_success(nil, 'Password reset successfully')
+      rescue ActiveRecord::RecordInvalid => e
+        render_error('Failed to reset password', :unprocessable_content, e.record.errors.full_messages)
       end
 
       # POST /api/v1/auth/password/change — Change password when logged in (current_password, new_password, password_confirmation).

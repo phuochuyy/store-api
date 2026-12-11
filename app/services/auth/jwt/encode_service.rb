@@ -9,6 +9,8 @@ module Auth
         def encode(user, expiry: Config::ACCESS_TOKEN_EXPIRY, device_id: nil, ip_address: nil)
           payload = {
             user_id: user.id,
+            token_version: user.token_version,
+            jti: SecureRandom.uuid,
             email: user.email,
             iat: Time.current.to_i,
             exp: (Time.current + expiry).to_i
@@ -24,6 +26,8 @@ module Auth
         def encode_refresh_token(user, expiry: Config::REFRESH_TOKEN_EXPIRY, device_id: nil, ip_address: nil)
           payload = {
             user_id: user.id,
+            token_version: user.token_version,
+            jti: SecureRandom.uuid,
             type: 'refresh',
             iat: Time.current.to_i,
             exp: (Time.current + expiry).to_i
@@ -39,6 +43,8 @@ module Auth
         def encode_password_reset_token(user, expiry: 1.hour)
           payload = {
             user_id: user.id,
+            token_version: user.token_version,
+            jti: SecureRandom.uuid,
             type: 'password_reset',
             iat: Time.current.to_i,
             exp: (Time.current + expiry).to_i
@@ -50,6 +56,8 @@ module Auth
         def encode_email_verification_token(user, expiry: 24.hours)
           payload = {
             user_id: user.id,
+            token_version: user.token_version,
+            jti: SecureRandom.uuid,
             email: user.email,
             type: 'email_verification',
             iat: Time.current.to_i,
