@@ -27,7 +27,7 @@ product_variants:
                 data:
                   type: array
                   items:
-                    $ref: './components/schemas.yaml#/ProductVariant'
+                    $ref: '../components/schemas.yaml#/ProductVariant'
                 message:
                   type: string
                   example: "Variants retrieved successfully"
@@ -36,13 +36,13 @@ product_variants:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Product not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   post:
     tags:
@@ -118,7 +118,7 @@ product_variants:
                   type: boolean
                   example: true
                 data:
-                  $ref: './components/schemas.yaml#/ProductVariant'
+                  $ref: '../components/schemas.yaml#/ProductVariant'
                 message:
                   type: string
                   example: "Variant created successfully"
@@ -127,19 +127,19 @@ product_variants:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (Admin only)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 product_variant_by_id:
   get:
@@ -174,7 +174,7 @@ product_variant_by_id:
                   type: boolean
                   example: true
                 data:
-                  $ref: './components/schemas.yaml#/ProductVariant'
+                  $ref: '../components/schemas.yaml#/ProductVariant'
                 message:
                   type: string
                   example: "Variant retrieved successfully"
@@ -183,13 +183,13 @@ product_variant_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Variant not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   patch:
     tags:
@@ -259,7 +259,7 @@ product_variant_by_id:
                   type: boolean
                   example: true
                 data:
-                  $ref: './components/schemas.yaml#/ProductVariant'
+                  $ref: '../components/schemas.yaml#/ProductVariant'
                 message:
                   type: string
                   example: "Variant updated successfully"
@@ -268,25 +268,25 @@ product_variant_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (Admin only)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Variant not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   delete:
     tags:
@@ -330,17 +330,113 @@ product_variant_by_id:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Forbidden (Admin only)
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Variant not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
+  put:
+    tags:
+    - Products
+    summary: Update product variant
+    description: Update a variant (Admin only)
+    security:
+    - bearerAuth: []
+    parameters:
+    - name: product_id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: Product ID
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: Variant ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              variant:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  sku:
+                    type: string
+                  price:
+                    type: number
+                    format: decimal
+                  stock_quantity:
+                    type: integer
+                  is_active:
+                    type: boolean
+                  position:
+                    type: integer
+                  variant_options_attributes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        option_type:
+                          type: string
+                        option_value:
+                          type: string
+                        _destroy:
+                          type: boolean
+    responses:
+      '200':
+        description: Variant updated successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  "$ref": "../components/schemas.yaml#/ProductVariant"
+                message:
+                  type: string
+                  example: Variant updated successfully
+      '400':
+        description: Bad request
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+      '401':
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+      '403':
+        description: Forbidden (Admin only)
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+      '404':
+        description: Variant not found
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"

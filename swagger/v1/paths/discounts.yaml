@@ -38,9 +38,9 @@ discounts:
                     discounts:
                       type: array
                       items:
-                        $ref: './components/schemas.yaml#/Discount'
+                        $ref: '../components/schemas.yaml#/Discount'
                     pagination:
-                      $ref: './components/schemas.yaml#/Pagination'
+                      $ref: '../components/schemas.yaml#/Pagination'
                 message:
                   type: string
                   example: "Discounts retrieved successfully"
@@ -49,7 +49,7 @@ discounts:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   post:
     tags:
@@ -109,7 +109,7 @@ discounts:
                   type: object
                   properties:
                     discount:
-                      $ref: './components/schemas.yaml#/Discount'
+                      $ref: '../components/schemas.yaml#/Discount'
                 message:
                   type: string
                   example: "Discount created successfully"
@@ -118,16 +118,16 @@ discounts:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Admin access required
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  discount_by_id:
-    get::
+discount_by_id:
+  get:
     tags:
       - Discounts
     summary: Get discount by ID
@@ -157,7 +157,7 @@ discounts:
                   type: object
                   properties:
                     discount:
-                      $ref: './components/schemas.yaml#/Discount'
+                      $ref: '../components/schemas.yaml#/Discount'
                 message:
                   type: string
                   example: "Discount retrieved successfully"
@@ -166,7 +166,7 @@ discounts:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   patch:
     tags:
@@ -217,7 +217,7 @@ discounts:
                   type: object
                   properties:
                     discount:
-                      $ref: './components/schemas.yaml#/Discount'
+                      $ref: '../components/schemas.yaml#/Discount'
                 message:
                   type: string
                   example: "Discount updated successfully"
@@ -226,7 +226,7 @@ discounts:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   delete:
     tags:
@@ -262,10 +262,69 @@ discounts:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  stats:
-    get::
+  put:
+    tags:
+    - Discounts
+    summary: Update discount
+    description: Update discount information (Admin only)
+    security:
+    - bearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Discount ID
+      schema:
+        type: integer
+        example: 1
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                example: Updated Summer Sale
+              description:
+                type: string
+                example: Updated description
+              discount_value:
+                type: number
+                example: 25.0
+              active:
+                type: boolean
+                example: true
+    responses:
+      '200':
+        description: Discount updated successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  properties:
+                    discount:
+                      "$ref": "../components/schemas.yaml#/Discount"
+                message:
+                  type: string
+                  example: Discount updated successfully
+      '404':
+        description: Discount not found
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+stats:
+  get:
     tags:
       - Discounts
     summary: Get discount statistics
@@ -317,10 +376,10 @@ discounts:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  generate_codes:
-    post::
+generate_codes:
+  post:
     tags:
       - Discounts
     summary: Generate discount codes
@@ -382,16 +441,16 @@ discounts:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Discount not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  validate:
-    post::
+validate:
+  post:
     tags:
       - Discounts
     summary: Validate discount code
@@ -441,7 +500,7 @@ discounts:
                       type: number
                       example: 120.00
                     discount:
-                      $ref: './components/schemas.yaml#/Discount'
+                      $ref: '../components/schemas.yaml#/Discount'
                 message:
                   type: string
                   example: "Discount code is valid"

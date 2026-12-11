@@ -38,9 +38,9 @@ promotions:
                     promotions:
                       type: array
                       items:
-                        $ref: './components/schemas.yaml#/Promotion'
+                        $ref: '../components/schemas.yaml#/Promotion'
                     pagination:
-                      $ref: './components/schemas.yaml#/Pagination'
+                      $ref: '../components/schemas.yaml#/Pagination'
                 message:
                   type: string
                   example: "Promotions retrieved successfully"
@@ -49,7 +49,7 @@ promotions:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   post:
     tags:
@@ -106,7 +106,7 @@ promotions:
                   type: object
                   properties:
                     promotion:
-                      $ref: './components/schemas.yaml#/Promotion'
+                      $ref: '../components/schemas.yaml#/Promotion'
                 message:
                   type: string
                   example: "Promotion created successfully"
@@ -115,16 +115,16 @@ promotions:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
         description: Admin access required
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  promotion_by_id:
-    get::
+promotion_by_id:
+  get:
     tags:
       - Promotions
     summary: Get promotion by ID
@@ -154,7 +154,7 @@ promotions:
                   type: object
                   properties:
                     promotion:
-                      $ref: './components/schemas.yaml#/Promotion'
+                      $ref: '../components/schemas.yaml#/Promotion'
                 message:
                   type: string
                   example: "Promotion retrieved successfully"
@@ -163,7 +163,7 @@ promotions:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   patch:
     tags:
@@ -214,7 +214,7 @@ promotions:
                   type: object
                   properties:
                     promotion:
-                      $ref: './components/schemas.yaml#/Promotion'
+                      $ref: '../components/schemas.yaml#/Promotion'
                 message:
                   type: string
                   example: "Promotion updated successfully"
@@ -223,7 +223,7 @@ promotions:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   delete:
     tags:
@@ -259,10 +259,69 @@ promotions:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  stats:
-    get::
+  put:
+    tags:
+    - Promotions
+    summary: Update promotion
+    description: Update promotion information (Admin only)
+    security:
+    - bearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Promotion ID
+      schema:
+        type: integer
+        example: 1
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                example: Updated Buy 2 Get 1 Free
+              description:
+                type: string
+                example: Updated description
+              promotion_value:
+                type: number
+                example: 2.0
+              active:
+                type: boolean
+                example: true
+    responses:
+      '200':
+        description: Promotion updated successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  properties:
+                    promotion:
+                      "$ref": "../components/schemas.yaml#/Promotion"
+                message:
+                  type: string
+                  example: Promotion updated successfully
+      '404':
+        description: Promotion not found
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/schemas.yaml#/ErrorResponse"
+stats:
+  get:
     tags:
       - Promotions
     summary: Get promotion statistics
@@ -314,10 +373,10 @@ promotions:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  apply:
-    post::
+apply:
+  post:
     tags:
       - Promotions
     summary: Apply promotion
@@ -364,7 +423,7 @@ promotions:
                   type: object
                   properties:
                     promotion:
-                      $ref: './components/schemas.yaml#/Promotion'
+                      $ref: '../components/schemas.yaml#/Promotion'
                     discount_amount:
                       type: number
                       example: 25.00
@@ -379,16 +438,16 @@ promotions:
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Promotion not found
         content:
           application/json:
             schema:
-              $ref: './components/schemas.yaml#/ErrorResponse'
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  applicable:
-    get::
+applicable:
+  get:
     tags:
       - Promotions
     summary: Get applicable promotions
@@ -434,7 +493,7 @@ promotions:
                     promotions:
                       type: array
                       items:
-                        $ref: './components/schemas.yaml#/Promotion'
+                        $ref: '../components/schemas.yaml#/Promotion'
                     total_count:
                       type: integer
                       example: 3

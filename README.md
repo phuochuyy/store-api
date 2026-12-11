@@ -12,7 +12,7 @@ Development environment runs Rails server locally with Docker containers for DB 
    ```bash
    docker compose up -d
    # or use Makefile
-   make docker-dev-up
+   make -f Makefile.docker docker-dev-up
    ```
 
 2. **Install dependencies**
@@ -71,7 +71,7 @@ For production deployment with full Docker stack:
    ```bash
    docker compose -f docker-compose.prod.yml up -d
    # or use Makefile
-   make docker-prod-up
+   make -f Makefile.docker docker-prod-up
    ```
 
 3. **Setup production database**
@@ -82,11 +82,11 @@ For production deployment with full Docker stack:
 ### Docker Commands
 
 See `Makefile.docker` for convenient commands:
-- `make docker-dev-up` - Start development containers
-- `make docker-dev-down` - Stop development containers
-- `make docker-dev-logs` - View container logs
-- `make docker-dev-shell-db` - Open PostgreSQL shell
-- `make docker-dev-shell-redis` - Open Redis shell
+- `make -f Makefile.docker docker-dev-up` - Start development containers
+- `make -f Makefile.docker docker-dev-down` - Stop development containers
+- `make -f Makefile.docker docker-dev-logs` - View container logs
+- `make -f Makefile.docker docker-dev-shell-db` - Open PostgreSQL shell
+- `make -f Makefile.docker docker-dev-shell-redis` - Open Redis shell
 
 ## Authentication
 
@@ -141,17 +141,17 @@ bundle exec rubocop
 bundle exec rails console
 
 # Access database shell
-make docker-dev-shell-db
+make -f Makefile.docker docker-dev-shell-db
 # or
 docker compose exec db psql -U store_api -d store_api_development
 
 # Access Redis shell
-make docker-dev-shell-redis
+make -f Makefile.docker docker-dev-shell-redis
 # or
 docker compose exec redis redis-cli
 
 # View container logs
-make docker-dev-logs
+make -f Makefile.docker docker-dev-logs
 # or
 docker compose logs -f
 ```
