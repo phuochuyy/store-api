@@ -4,7 +4,7 @@ module Api
   module V1
     class NotificationsController < Api::V1::BaseController
       before_action :authenticate_user!
-      before_action :set_notification, only: %i[show update destroy mark_read mark_unread]
+      before_action :set_notification, only: %i[show update destroy mark_read]
 
       def index
         filters = {
@@ -35,17 +35,11 @@ module Api
         # Pagination
         page = params[:page] || 1
         per_page = params[:per_page] || 20
-        total_count = notifications.count
-        notifications = notifications.page(page).per(per_page)
+        notifications = paginate(notifications, page: page, per_page: per_page)
 
         data = {
           notifications: notifications.map { |notification| notification_serializer(notification) },
-          pagination: {
-            current_page: notifications.current_page,
-            total_pages: notifications.total_pages,
-            total_count: total_count,
-            per_page: per_page
-          },
+          pagination: pagination_meta(notifications),
           unread_count: current_user.notifications.unread.count
         }
 
@@ -82,80 +76,9 @@ module Api
         render_success(data, 'Notification marked as read')
       end
 
-      def mark_unread
-        @notification.mark_as_unread!
-        data = { notification: notification_serializer(@notification) }
-        render_success(data, 'Notification marked as unread')
-      end
-
       def mark_all_read
         count = Notification.mark_all_as_read_for_user(current_user)
         render_success({ count: count }, "#{count} notifications marked as read")
-      end
-
-      def unread_count
-        count = Notification.get_unread_count_for_user(current_user)
-        render_success({ unread_count: count }, 'Unread count retrieved successfully')
-      end
-
-      def recent
-        limit = params[:limit] || 10
-        notifications = Notification.get_recent_notifications_for_user(current_user, limit)
-        data = {
-          notifications: notifications.map { |notification| notification_serializer(notification) },
-          count: notifications.count
-        }
-        render_success(data, 'Recent notifications retrieved successfully')
-      end
-
-      def statistics
-        period = params[:period] || 'week'
-        result = ::StockAlerts::StockNotificationService.get_notification_statistics(period)
-
-        if result[:success]
-          render_success(result, 'Notification statistics retrieved successfully')
-        else
-          render_error(result[:error], :unprocessable_content, result[:details])
-        end
-      end
-
-      # Admin-only endpoints
-      before_action :admin_only!, only: %i[send_stock_alerts send_daily_summary send_pending]
-
-      def send_stock_alerts
-        alert_ids = params[:alert_ids]
-        return render_error('Alert IDs are required', :bad_request) if alert_ids.blank?
-
-        stock_alerts = StockAlert.where(id: alert_ids)
-        return render_error('No valid stock alerts found', :not_found) if stock_alerts.empty?
-
-        result = ::StockAlerts::StockNotificationService.send_bulk_stock_alert_notifications(stock_alerts)
-
-        if result[:success]
-          render_success(result, result[:message])
-        else
-          render_error(result[:error], :unprocessable_content, result[:details])
-        end
-      end
-
-      def send_daily_summary
-        result = ::StockAlerts::StockNotificationService.send_daily_stock_alert_summary
-
-        if result[:success]
-          render_success(result, result[:message])
-        else
-          render_error(result[:error], :unprocessable_content, result[:details])
-        end
-      end
-
-      def send_pending
-        result = ::StockAlerts::StockNotificationService.send_pending_notifications
-
-        if result[:success]
-          render_success(result, result[:message])
-        else
-          render_error(result[:error], :unprocessable_content, result[:details])
-        end
       end
 
       private

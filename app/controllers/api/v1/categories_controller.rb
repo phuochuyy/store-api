@@ -3,18 +3,15 @@ module Api
     class CategoriesController < Api::V1::BaseController
       before_action :set_category, only: %i[show update destroy]
 
+      before_action -> { authorize!(action_name, @category || Category) }, only: %i[create update destroy]
+
       def index
         @categories = Category.includes(:products)
-        @categories = @categories.page(params[:page]).per(params[:per_page] || 10)
+        @categories = paginate(@categories, page: params[:page], per_page: params[:per_page] || 10)
 
         data = {
           categories: @categories.map { |category| category_serializer(category) },
-          pagination: {
-            current_page: @categories.current_page,
-            total_pages: @categories.total_pages,
-            total_count: @categories.total_count,
-            per_page: @categories.limit_value
-          }
+          pagination: pagination_meta(@categories)
         }
 
         render_success(data, 'Categories retrieved successfully')
@@ -30,8 +27,6 @@ module Api
       end
 
       def create
-        return unless ensure_admin!
-
         validator = CategoryValidator.new(category_params)
         unless validator.valid?
           return render_error('Validation failed', :unprocessable_content, validator.errors.full_messages)
@@ -48,8 +43,6 @@ module Api
       end
 
       def update
-        return unless ensure_admin!
-
         validator = CategoryValidator.new(category_params)
         unless validator.valid?
           return render_error('Validation failed', :unprocessable_content, validator.errors.full_messages)
@@ -64,20 +57,11 @@ module Api
       end
 
       def destroy
-        return unless ensure_admin!
-
         @category.destroy
         render_success(nil, 'Category deleted successfully')
       end
 
       private
-
-      def ensure_admin!
-        return true if current_user&.admin?
-
-        render_error('Admin access required', :forbidden) && return
-        false
-      end
 
       def set_category
         @category = Category.find_by(id: params[:id])

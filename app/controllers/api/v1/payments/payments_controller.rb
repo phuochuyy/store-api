@@ -36,42 +36,6 @@ module Api
           process_payment_creation(payment_method)
         end
 
-        def validate_payment_creation
-          return render_error('Order not found', :not_found) unless @order
-          return render_error('Order cannot be paid', :unprocessable_content) unless @order.can_be_paid?
-
-          nil
-        end
-
-        def find_payment_method
-          payment_method = PaymentMethod.find_by(id: payment_params[:payment_method_id])
-          return render_error('Payment method not found', :not_found) unless payment_method
-
-          payment_method
-        end
-
-        def process_payment_creation(payment_method)
-          result = ::Payments::PaymentProcessorService.process_payment(
-            order: @order,
-            payment_method: payment_method,
-            payment_data: payment_params[:payment_data] || {}
-          )
-
-          if result[:success]
-            data = build_payment_creation_data(result[:payment])
-            render_success(data, result[:message] || 'Payment processed successfully', :created)
-          else
-            render_error(result[:error], :unprocessable_content, result[:details])
-          end
-        end
-
-        def build_payment_creation_data(payment)
-          {
-            payment: payment_serializer(payment),
-            order: order_serializer(@order)
-          }
-        end
-
         def update
           if @payment.update(payment_update_params)
             data = { payment: payment_serializer(@payment) }
@@ -132,13 +96,49 @@ module Api
 
         private
 
+        def validate_payment_creation
+          return render_error('Order not found', :not_found) unless @order
+          return render_error('Order cannot be paid', :unprocessable_content) unless @order.can_be_paid?
+
+          nil
+        end
+
+        def find_payment_method
+          payment_method = PaymentMethod.find_by(id: payment_params[:payment_method_id])
+          return render_error('Payment method not found', :not_found) unless payment_method
+
+          payment_method
+        end
+
+        def process_payment_creation(payment_method)
+          result = ::Payments::PaymentProcessorService.process_payment(
+            order: @order,
+            payment_method: payment_method,
+            payment_data: payment_params[:payment_data] || {}
+          )
+
+          if result[:success]
+            data = build_payment_creation_data(result[:payment])
+            render_success(data, result[:message] || 'Payment processed successfully', :created)
+          else
+            render_error(result[:error], :unprocessable_content, result[:details])
+          end
+        end
+
+        def build_payment_creation_data(payment)
+          {
+            payment: payment_serializer(payment),
+            order: order_serializer(@order)
+          }
+        end
+
         def build_payments_query
           payments = Payment.includes(:order, :payment_method)
                             .recent
                             .page(params[:page])
                             .per(params[:per_page] || 20)
 
-          apply_payment_filters(payments)
+          paginate(apply_payment_filters(payments), page: params[:page], per_page: params[:per_page] || 20)
         end
 
         def apply_payment_filters(payments)
@@ -170,12 +170,7 @@ module Api
         def build_payments_response
           {
             payments: @payments.map { |payment| payment_serializer(payment) },
-            pagination: {
-              current_page: @payments.current_page,
-              total_pages: @payments.total_pages,
-              total_count: @payments.total_count,
-              per_page: @payments.limit_value
-            }
+            pagination: pagination_meta(@payments)
           }
         end
 

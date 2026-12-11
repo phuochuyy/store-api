@@ -73,12 +73,6 @@ module Api
         params.expect(brand: %i[name description])
       end
 
-      def extract_pagination
-        {
-          page: params[:page],
-          per_page: params[:per_page]
-        }.compact
-      end
     end
   end
 end

@@ -169,29 +169,6 @@ module Carts
           message: 'Carts merged successfully'
         }
       end
-
-      def validate_cart_for_checkout(cart)
-        errors = []
-
-        if cart.empty?
-          errors << 'Cart is empty'
-          return { success: false, errors: errors }
-        end
-
-        cart.cart_items.each do |item|
-          errors << "#{item.product.name} is out of stock" unless item.product.in_stock?
-
-          if item.quantity > item.product.stock_quantity
-            errors << "Only #{item.product.stock_quantity} #{item.product.name} available in stock"
-          end
-        end
-
-        if errors.any?
-          { success: false, errors: errors }
-        else
-          { success: true }
-        end
-      end
     end
   end
 end

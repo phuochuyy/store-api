@@ -32,25 +32,6 @@ class Coupon < ApplicationRecord
     status == 'expired' || discount.expired?
   end
 
-  def use!(order, user = nil)
-    return { success: false, error: 'Coupon not available' } unless available?
-
-    ActiveRecord::Base.transaction do
-      self.order = order
-      self.user = user if user.present?
-      self.status = 'used'
-      self.used_at = Time.current
-      self.discount_amount = discount.calculate_discount(order.total_amount)
-      save!
-
-      raise 'Discount usage limit reached' unless discount.claim_usage!
-    end
-
-    { success: true, discount_amount: discount_amount }
-  rescue StandardError => e
-    { success: false, error: e.message }
-  end
-
   def cancel!
     return { success: false, error: 'Cannot cancel used coupon' } if used?
 
