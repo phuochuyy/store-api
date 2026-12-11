@@ -2,7 +2,7 @@ module Api
   module V1
     class BrandsController < Api::V1::BaseController
       before_action :set_brand, only: %i[show update destroy]
-      before_action :authorize_brand, only: %i[create update destroy]
+      before_action -> { authorize!(action_name, @brand || Brand) }, only: %i[create update destroy]
 
       def index
         pagination = extract_pagination
@@ -17,7 +17,7 @@ module Api
       end
 
       def create
-        validator = BrandValidator.new(brand_params)
+        validator = BrandValidator.for(nil, brand_params)
 
         unless validator.valid?
           return render_error('Validation failed', :unprocessable_content, validator.errors.full_messages)
@@ -33,7 +33,7 @@ module Api
       end
 
       def update
-        validator = BrandValidator.new(brand_params)
+        validator = BrandValidator.for(@brand, brand_params)
 
         unless validator.valid?
           return render_error('Validation failed', :unprocessable_content, validator.errors.full_messages)
@@ -60,19 +60,9 @@ module Api
         render_error('Brand not found', :not_found) unless @brand
       end
 
-      def authorize_brand
-        action = action_name.to_sym
-        result = Auth::TokenValidationService.authorize(current_user, @brand || Brand.new, action)
-
-        return if result[:success]
-
-        render_error(result[:error], :forbidden)
-      end
-
       def brand_params
         params.expect(brand: %i[name description])
       end
-
     end
   end
 end

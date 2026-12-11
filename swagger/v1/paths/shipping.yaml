@@ -2,17 +2,18 @@ shipping_methods:
   get:
     tags:
       - Shipping
-    summary: Get shipping methods
-    description: Get all active shipping methods
+    summary: "List active shipping methods"
+    description: "Methods a customer can choose, by name."
     security:
       - bearerAuth: []
     responses:
       '200':
-        description: Shipping methods retrieved successfully
+        description: "Shipping methods retrieved"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
@@ -25,7 +26,7 @@ shipping_methods:
                   type: string
                   example: "Shipping methods retrieved successfully"
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
@@ -35,96 +36,70 @@ shipping_calculate:
   get:
     tags:
       - Shipping
-    summary: Calculate shipping cost
-    description: Calculate shipping cost for cart items based on destination
+    summary: "Shipping cost of my cart"
+    description: "Prices the signed-in user's active cart for a shipping method and destination."
     security:
       - bearerAuth: []
     parameters:
-      - name: shipping_method_id
-        in: query
-        required: true
-        schema:
-          type: integer
-        description: Shipping method ID
-      - name: country_code
-        in: query
-        required: true
-        schema:
-          type: string
-          pattern: '^[A-Z]{2}$'
-        description: Country code (ISO 3166-1 alpha-2)
-        example: "US"
-      - name: region
-        in: query
-        required: false
-        schema:
-          type: string
-        description: Region/State code
-        example: "CA"
-      - name: address
-        in: query
-        required: false
-        schema:
-          type: object
-        description: Full address object (alternative to separate params)
+      - {name: shipping_method_id, in: query, required: false, description: "Required", schema: {type: integer}}
+      - {name: country_code, in: query, required: false, description: "Required, e.g. US", schema: {type: string}}
+      - {name: region, in: query, required: false, description: "State or province", schema: {type: string}}
     responses:
       '200':
-        description: Shipping cost calculated successfully
+        description: "Shipping cost calculated"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [shipping_cost, base_cost, free_shipping, shipping_method, weight]
                   properties:
                     shipping_cost:
-                      type: number
+                      type: string
                       format: decimal
-                      example: 10.50
                     base_cost:
-                      type: number
+                      type: string
                       format: decimal
-                      example: 5.00
                     free_shipping:
                       type: boolean
-                      example: false
                     shipping_method:
                       type: object
+                      required: [id, name, estimated_days]
                       properties:
                         id:
                           type: integer
-                          example: 1
                         name:
                           type: string
-                          example: "Standard Shipping"
                         estimated_days:
                           type: integer
-                          example: 3
+                          nullable: true
                     weight:
-                      type: number
+                      type: string
                       format: decimal
-                      example: 2.5
+                      description: Kilograms
                 message:
                   type: string
                   example: "Shipping cost calculated successfully"
       '400':
-        description: Bad request
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
-      '401':
-        description: Unauthorized
+        description: "The cart is empty, or shipping_method_id or country_code is missing"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '422':
-        description: Unprocessable entity
+        description: "No shipping zone covers the destination"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Unauthorized"
         content:
           application/json:
             schema:
@@ -134,17 +109,18 @@ shipping_zones:
   get:
     tags:
       - Shipping
-    summary: Get shipping zones
-    description: Get all shipping zones (Admin only)
+    summary: "List shipping zones (admin)"
+    description: "Zones by country and region."
     security:
       - bearerAuth: []
     responses:
       '200':
-        description: Shipping zones retrieved successfully
+        description: "Shipping zones retrieved"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
@@ -157,15 +133,14 @@ shipping_zones:
                   type: string
                   example: "Shipping zones retrieved successfully"
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
-        description: Forbidden (Admin only)
+        description: "Admin access required"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
-

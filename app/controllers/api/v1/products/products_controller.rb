@@ -9,7 +9,8 @@ module Api
                       only: %i[create update destroy upload_image remove_image add_to_wishlist remove_from_wishlist]
         before_action :set_product,
                       only: %i[show update destroy upload_image remove_image add_to_wishlist remove_from_wishlist]
-        before_action :authorize_product, only: %i[create update destroy upload_image remove_image]
+        before_action -> { authorize!(action_name, @product || Product) },
+                      only: %i[create update destroy upload_image remove_image]
 
         def index
           filters = extract_filters
@@ -35,7 +36,7 @@ module Api
         end
 
         def create
-          validator = ProductValidator.new(product_params)
+          validator = ProductValidator.for(nil, product_params)
 
           unless validator.valid?
             return render_error('Validation failed', :unprocessable_content, validator.errors.full_messages)
@@ -44,14 +45,14 @@ module Api
           result = ::Products::ProductService.create_product(product_params)
 
           if result[:success]
-            render_success(result, 'Product created successfully', :created)
+            render_success(result.except(:success), 'Product created successfully', :created)
           else
             render_error(result[:error], :unprocessable_content)
           end
         end
 
         def update
-          validator = ProductValidator.new(product_params)
+          validator = ProductValidator.for(@product, product_params)
 
           unless validator.valid?
             return render_error('Validation failed', :unprocessable_content, validator.errors.full_messages)
@@ -60,7 +61,7 @@ module Api
           result = ::Products::ProductService.update_product(@product.id, product_params)
 
           if result[:success]
-            render_success(result, 'Product updated successfully')
+            render_success(result.except(:success), 'Product updated successfully')
           else
             render_error(result[:error], :unprocessable_content)
           end
@@ -77,11 +78,16 @@ module Api
         end
 
         def upload_image
+          image = params[:image]
+          unless image.respond_to?(:content_type) && image.content_type.to_s.start_with?('image/')
+            return render_error('An image file is required', :unprocessable_content)
+          end
+
           if @product.image.attached?
             return render_error('Product already has an image. Remove existing image first.', :unprocessable_content)
           end
 
-          @product.image.attach(params[:image])
+          @product.image.attach(image)
           render_success({}, 'Image uploaded successfully')
         end
 
@@ -121,17 +127,6 @@ module Api
           render_error('Product not found', :not_found) unless @product
         end
 
-        def authorize_product
-          resource = @product || Product.new
-          action = case action_name
-                   when 'create' then :create
-                   when 'update', 'upload_image', 'remove_image' then :update
-                   when 'destroy' then :destroy
-                   else :show
-                   end
-          authorize! action, resource
-        end
-
         def product_params
           params.expect(product: %i[name description price stock_quantity brand_id category_id
                                     specifications])
@@ -146,29 +141,6 @@ module Api
             max_price: params[:max_price],
             in_stock: params[:in_stock]
           }.compact
-        end
-
-        def stock_movements
-          filters = {
-            movement_type: params[:movement_type],
-            user_id: params[:user_id],
-            start_date: params[:start_date],
-            end_date: params[:end_date]
-          }
-
-          result = StockTracking::StockTrackingService.get_stock_history(
-            @product,
-            filters.merge(
-              page: params[:page] || 1,
-              per_page: params[:per_page] || 20
-            )
-          )
-
-          if result[:success]
-            render_success(result, 'Product stock movements retrieved successfully')
-          else
-            render_error(result[:error], :unprocessable_content, result[:details])
-          end
         end
       end
     end
