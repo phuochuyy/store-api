@@ -33,13 +33,12 @@ module Users
       def update_address(address:, **address_params)
         return { success: false, error: 'Address not found' } unless address
 
-        validation_result = validate_address_params(address_params)
-        return validation_result unless validation_result[:success]
-
-        processed_params = process_address_params(address_params)
-        handle_default_address_update(address, processed_params)
-
-        update_result = address.update(processed_params)
+        # A partial update: the model checks the required fields of the result, and a missing
+        # address_type keeps the current one.
+        update_result = UserAddress.transaction do
+          handle_default_address_update(address, address_params)
+          address.update(address_params) || raise(ActiveRecord::Rollback)
+        end
         build_update_response(address, update_result)
       rescue StandardError => e
         Rails.logger.error "Address update error: #{e.message}"
@@ -110,7 +109,7 @@ module Users
         return unless address_params[:is_default] == true
 
         address.user.user_addresses
-               .where(address_type: address.address_type)
+               .where(address_type: address_params[:address_type] || address.address_type)
                .where.not(id: address.id)
                .find_each do |addr|
           addr.update!(is_default: false)
