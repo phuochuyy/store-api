@@ -3,8 +3,8 @@
 module Api
   module V1
     class StockAlertsController < Api::V1::BaseController
-      before_action :set_stock_alert, only: %i[show update destroy resolve dismiss]
-      before_action :admin_only!, only: %i[index show update destroy resolve dismiss bulk_operation statistics]
+      before_action :set_stock_alert, only: %i[show update destroy]
+      before_action :admin_only!, only: %i[index show update destroy]
 
       def index
         filters = build_stock_alert_filters
@@ -15,26 +15,6 @@ module Api
         else
           render_error(result[:error], :unprocessable_content, result[:details])
         end
-      end
-
-      def build_stock_alert_filters
-        {
-          status: params[:status],
-          alert_type: params[:alert_type],
-          product_id: params[:product_id],
-          notification_sent: params[:notification_sent],
-          start_date: params[:start_date],
-          end_date: params[:end_date],
-          severity: params[:severity]
-        }
-      end
-
-      def fetch_stock_alerts(filters)
-        ::StockAlerts::StockAlertService.get_alerts(
-          filters: filters,
-          page: params[:page] || 1,
-          per_page: params[:per_page] || 20
-        )
       end
 
       def show
@@ -67,109 +47,27 @@ module Api
         end
       end
 
-      def resolve
-        result = ::StockAlerts::StockAlertService.resolve_alert(
-          @stock_alert,
-          resolved_by: current_user&.name || 'System',
-          resolution_notes: params[:resolution_notes]
-        )
-
-        if result[:success]
-          data = { alert: alert_serializer(result[:alert]) }
-          render_success(data, result[:message])
-        else
-          render_error(result[:error], :unprocessable_content, result[:details])
-        end
-      end
-
-      def dismiss
-        result = ::StockAlerts::StockAlertService.dismiss_alert(
-          @stock_alert,
-          dismissed_by: current_user&.name || 'System',
-          dismissal_reason: params[:dismissal_reason]
-        )
-
-        if result[:success]
-          data = { alert: alert_serializer(result[:alert]) }
-          render_success(data, result[:message])
-        else
-          render_error(result[:error], :unprocessable_content, result[:details])
-        end
-      end
-
-      def bulk_operation
-        alert_ids = params[:alert_ids]
-        action = params[:action]
-        operation_params = params[:operation_params] || {}
-
-        result = ::StockAlerts::StockAlertService.bulk_operation(alert_ids, action, operation_params)
-
-        if result[:success]
-          render_success({ count: result[:count] }, result[:message])
-        else
-          render_error(result[:error], :unprocessable_content, result[:details])
-        end
-      end
-
-      def statistics
-        period = params[:period] || 'month'
-        result = ::StockAlerts::StockAlertService.get_alert_statistics(period)
-
-        if result[:success]
-          render_success(result, 'Stock alert statistics retrieved successfully')
-        else
-          render_error(result[:error], :unprocessable_content, result[:details])
-        end
-      end
-
-      def critical
-        alerts = ::StockAlerts::StockMonitoringService.get_critical_alerts
-        data = {
-          alerts: alerts.map { |alert| alert_serializer(alert) },
-          count: alerts.count
-        }
-
-        render_success(data, 'Critical stock alerts retrieved successfully')
-      end
-
-      def low_stock
-        alerts = ::StockAlerts::StockMonitoringService.get_low_stock_alerts
-        data = {
-          alerts: alerts.map { |alert| alert_serializer(alert) },
-          count: alerts.count
-        }
-
-        render_success(data, 'Low stock alerts retrieved successfully')
-      end
-
-      def pending_notifications
-        alerts = ::StockAlerts::StockMonitoringService.get_alerts_pending_notification
-        data = {
-          alerts: alerts.map { |alert| alert_serializer(alert) },
-          count: alerts.count
-        }
-
-        render_success(data, 'Alerts pending notification retrieved successfully')
-      end
-
-      def mark_notifications_sent
-        alert_ids = params[:alert_ids]
-        return render_error('Alert IDs are required', :bad_request) if alert_ids.blank?
-
-        updated_count = ::StockAlerts::StockMonitoringService.mark_notifications_sent(alert_ids)
-
-        render_success(
-          { count: updated_count },
-          "#{updated_count} alerts marked as notification sent"
-        )
-      end
-
-      def summary
-        summary_data = ::StockAlerts::StockMonitoringService.get_alert_summary
-        render_success(summary_data, 'Stock alert summary retrieved successfully')
-      end
-
       private
+
+      def build_stock_alert_filters
+        {
+          status: params[:status],
+          alert_type: params[:alert_type],
+          product_id: params[:product_id],
+          notification_sent: params[:notification_sent],
+          start_date: params[:start_date],
+          end_date: params[:end_date],
+          severity: params[:severity]
+        }
+      end
+
+      def fetch_stock_alerts(filters)
+        ::StockAlerts::StockAlertService.get_alerts(
+          filters: filters,
+          page: params[:page] || 1,
+          per_page: params[:per_page] || 20
+        )
+      end
 
       def set_stock_alert
         @stock_alert = StockAlert.find_by(id: params[:id])

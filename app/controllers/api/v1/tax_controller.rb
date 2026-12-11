@@ -43,7 +43,7 @@ module Api
                            tax_breakdown: result[:tax_breakdown]
                          }, 'Tax calculated successfully')
         else
-          render_error(result[:error], :unprocessable_entity, result[:details])
+          render_error(result[:error], :unprocessable_content, result[:details])
         end
       end
 

@@ -15,34 +15,6 @@ module Api
           render_success(data, 'Reviews retrieved successfully')
         end
 
-        def build_reviews_query
-          if @product
-            @product.product_reviews.includes(:user).approved.recent
-          else
-            ProductReview.includes(:user, :product).approved.recent
-          end
-        end
-
-        def paginate_reviews(reviews)
-          reviews.page(params[:page]).per(params[:per_page] || 10)
-        end
-
-        def build_reviews_response
-          {
-            reviews: @reviews.map { |review| review_serializer(review) },
-            pagination: build_reviews_pagination
-          }
-        end
-
-        def build_reviews_pagination
-          {
-            current_page: @reviews.current_page,
-            total_pages: @reviews.total_pages,
-            total_count: @reviews.total_count,
-            per_page: @reviews.limit_value
-          }
-        end
-
         def show
           render_success({ review: review_serializer(@review) }, 'Review retrieved successfully')
         end
@@ -102,8 +74,30 @@ module Api
 
         private
 
+        def build_reviews_query
+          if @product
+            @product.product_reviews.includes(:user).approved.recent
+          else
+            ProductReview.includes(:user, :product).approved.recent
+          end
+        end
+
+        def paginate_reviews(reviews)
+          paginate(reviews, page: params[:page], per_page: params[:per_page] || 10)
+        end
+
+        def build_reviews_response
+          {
+            reviews: @reviews.map { |review| review_serializer(review) },
+            pagination: pagination_meta(@reviews)
+          }
+        end
+
         def set_product
-          @product = Product.find_by(id: params[:product_id]) if params[:product_id].present?
+          return if params[:product_id].blank?
+
+          @product = Product.find_by(id: params[:product_id])
+          render_error('Product not found', :not_found) unless @product
         end
 
         def set_review

@@ -1,5 +1,7 @@
 module Discounts
   class PromotionService
+    extend Common::Pagination
+
     class << self
       def create_promotion(params)
         promotion = Promotion.new(params)
@@ -28,7 +30,7 @@ module Discounts
       def list_promotions(filters: {}, pagination: {})
         promotions = Promotion.all
         promotions = apply_filters(promotions, filters)
-        promotions = paginate(promotions, pagination)
+        promotions = paginate(promotions, **pagination)
 
         {
           promotions: promotions.map { |promotion| PromotionSerializer.new(promotion).as_json },
@@ -122,22 +124,6 @@ module Discounts
         promotions = promotions.where(created_at: ..(filters[:date_to])) if filters[:date_to].present?
 
         promotions
-      end
-
-      def paginate(promotions, pagination)
-        page = pagination[:page] || 1
-        per_page = pagination[:per_page] || 10
-
-        promotions.page(page).per(per_page)
-      end
-
-      def pagination_meta(promotions)
-        {
-          current_page: promotions.current_page,
-          total_pages: promotions.total_pages,
-          total_count: promotions.total_count,
-          per_page: promotions.limit_value
-        }
       end
 
       # Takes a use before applying the benefit, atomically (see UsageLimited), and gives it back

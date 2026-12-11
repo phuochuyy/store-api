@@ -9,16 +9,11 @@ module Api
 
         def index
           @comparisons = current_user.product_comparisons
-          @comparisons = @comparisons.page(params[:page]).per(params[:per_page] || 10)
+          @comparisons = paginate(@comparisons, page: params[:page], per_page: params[:per_page] || 10)
 
           data = {
             comparisons: @comparisons.map { |comparison| comparison_serializer(comparison) },
-            pagination: {
-              current_page: @comparisons.current_page,
-              total_pages: @comparisons.total_pages,
-              total_count: @comparisons.total_count,
-              per_page: @comparisons.limit_value
-            }
+            pagination: pagination_meta(@comparisons)
           }
 
           render_success(data, 'Product comparisons retrieved successfully')
@@ -39,6 +34,43 @@ module Api
 
           build_and_save_comparison(product_ids)
         end
+
+        def update
+          authorization_result = authorize_comparison_update
+          return authorization_result if authorization_result
+
+          product_ids = params[:product_ids] || []
+          validation_result = validate_product_ids_for_comparison(product_ids)
+          return validation_result if validation_result
+
+          products = find_products_for_comparison(product_ids)
+          return products unless products.is_a?(ActiveRecord::Relation)
+
+          update_comparison_products(product_ids)
+        end
+
+        def destroy
+          unless @comparison.user == current_user
+            return render_error('You can only delete your own comparisons',
+                                :forbidden)
+          end
+
+          @comparison.destroy
+          render_success(nil, 'Product comparison deleted successfully')
+        end
+
+        def my_comparisons
+          @comparisons = current_user.product_comparisons
+
+          data = {
+            comparisons: @comparisons.map { |comparison| comparison_serializer(comparison) },
+            total_count: @comparisons.count
+          }
+
+          render_success(data, 'My product comparisons retrieved successfully')
+        end
+
+        private
 
         def validate_product_ids_for_comparison(product_ids)
           return render_error('At least 2 products are required for comparison', :bad_request) if product_ids.length < 2
@@ -67,20 +99,6 @@ module Api
           end
         end
 
-        def update
-          authorization_result = authorize_comparison_update
-          return authorization_result if authorization_result
-
-          product_ids = params[:product_ids] || []
-          validation_result = validate_product_ids_for_comparison(product_ids)
-          return validation_result if validation_result
-
-          products = find_products_for_comparison(product_ids)
-          return products unless products.is_a?(ActiveRecord::Relation)
-
-          update_comparison_products(product_ids)
-        end
-
         def authorize_comparison_update
           return nil if @comparison.user == current_user
 
@@ -97,29 +115,6 @@ module Api
                          @comparison.errors.full_messages)
           end
         end
-
-        def destroy
-          unless @comparison.user == current_user
-            return render_error('You can only delete your own comparisons',
-                                :forbidden)
-          end
-
-          @comparison.destroy
-          render_success(nil, 'Product comparison deleted successfully')
-        end
-
-        def my_comparisons
-          @comparisons = current_user.product_comparisons
-
-          data = {
-            comparisons: @comparisons.map { |comparison| comparison_serializer(comparison) },
-            total_count: @comparisons.count
-          }
-
-          render_success(data, 'My product comparisons retrieved successfully')
-        end
-
-        private
 
         def set_comparison
           @comparison = ProductComparison.find_by(id: params[:id])

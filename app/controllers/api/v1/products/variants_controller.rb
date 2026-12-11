@@ -7,6 +7,8 @@ module Api
         before_action :set_product
         before_action :set_variant, only: %i[show update destroy]
 
+        before_action -> { authorize!(action_name, @variant || ProductVariant) }, only: %i[create update destroy]
+
         # GET /api/v1/products/:product_id/variants
         def index
           variants = @product.product_variants.active.ordered
@@ -20,35 +22,29 @@ module Api
 
         # POST /api/v1/products/:product_id/variants
         def create
-          authorize! :create, ProductVariant
-
           variant = @product.product_variants.build(variant_params)
           if variant.save
             render_success(variant_serializer(variant), 'Variant created successfully', :created)
           else
-            render_error('Failed to create variant', :unprocessable_entity, variant.errors.full_messages)
+            render_error('Failed to create variant', :unprocessable_content, variant.errors.full_messages)
           end
         end
 
         # PATCH /api/v1/products/:product_id/variants/:id
         def update
-          authorize! :update, @variant
-
           if @variant.update(variant_params)
             render_success(variant_serializer(@variant), 'Variant updated successfully')
           else
-            render_error('Failed to update variant', :unprocessable_entity, @variant.errors.full_messages)
+            render_error('Failed to update variant', :unprocessable_content, @variant.errors.full_messages)
           end
         end
 
         # DELETE /api/v1/products/:product_id/variants/:id
         def destroy
-          authorize! :destroy, @variant
-
           if @variant.destroy
             render_success(nil, 'Variant deleted successfully')
           else
-            render_error('Failed to delete variant', :unprocessable_entity)
+            render_error('Failed to delete variant', :unprocessable_content)
           end
         end
 

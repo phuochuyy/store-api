@@ -2,7 +2,9 @@ module Api
   module V1
     class DiscountsController < Api::V1::BaseController
       before_action :set_discount, only: %i[show update destroy stats generate_codes]
-      before_action :admin_only!, only: %i[create update destroy stats generate_codes]
+      before_action lambda {
+        authorize!(action_name, @discount || Discount)
+      }, only: %i[create update destroy stats generate_codes]
 
       def index
         filters = extract_filters
