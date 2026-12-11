@@ -9,7 +9,6 @@
 | Ruby | 3.4.13 ([.ruby-version](../../.ruby-version)), Bundler 2.7.1 | Cài trên máy qua mise/rbenv (`mise install`). Trước #46 là 3.4.5, dính [KI-021](../known-issues.md#ki-021) | — |
 | PostgreSQL | 15 | `docker compose up -d` (service `db`) | 5433 |
 | Redis | 7 | `docker compose up -d` (service `redis`) | 6379 |
-| MySQL | 8.4, tùy chọn | `docker compose --profile mysql up -d mysql` | 3307 |
 | Elasticsearch | 9.5.5, tùy chọn | `docker compose --profile search up -d elasticsearch` | 9200 |
 
 Rails chạy **trên máy**, chỉ các dịch vụ phụ trợ chạy trong container:
@@ -23,8 +22,7 @@ bundle exec sidekiq
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `DB_ADAPTER` | `postgresql` | Đặt `trilogy` để dùng MySQL |
-| `DATABASE_HOST` / `DATABASE_PORT` | `127.0.0.1` / 5433 (PG) hoặc 3307 (MySQL) | |
+| `DATABASE_HOST` / `DATABASE_PORT` | `127.0.0.1` / 5433 | |
 | `REDIS_URL` | `redis://localhost:6379/0` | Cache, Sidekiq, JWT cache |
 | `JWT_SECRET_KEY` | dùng `secret_key_base` | Khóa ký JWT |
 | `SEARCH_BACKEND` | `sql` | Đặt `elasticsearch` để bật searchkick callbacks và tìm kiếm bằng ES |
@@ -41,7 +39,7 @@ bundle exec sidekiq
 
 | Job | Nội dung |
 |---|---|
-| `test` | Matrix `postgresql` × `mysql`, `fail-fast: false`. Mỗi lượt chạy đều khởi động đủ PG 15, MySQL 8.4, Redis 7 và ES 9.5.5. Các bước: `db:schema:load` → `rspec` với `COVERAGE=true` → upload artifact coverage |
+| `test` | Khởi động PostgreSQL 15, Redis 7 và ES 9.5.5. Các bước: `db:schema:load` → `rspec` với `COVERAGE=true` → upload artifact coverage |
 | `lint` | `bin/rubocop -f github`, rồi `bin/check-gitignore` (báo lỗi nếu `.gitignore` ẩn file mới trong `spec/`) |
 | `security` | `brakeman --exit-on-warn` và `bundler-audit check --update`. `bin/brakeman` có `--ensure-latest`, nên **job này đỏ ngay khi có bản Brakeman mới**, cho tới khi nâng phiên bản ([KI-021](../known-issues.md#ki-021)) |
 | `docker` | Chạy sau 3 job trên. Build image (buildx, cache GHA) rồi smoke test bằng `bin/rails --version`. Không push image |

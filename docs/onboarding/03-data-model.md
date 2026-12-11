@@ -59,30 +59,13 @@ erDiagram
   - `(cart_id, product_id)` trên `cart_items`
   - `(user_id, product_id)` trên `product_reviews` và `product_wishlists`
 - **Tiền:** dùng `decimal(10,2)`. Không dùng float.
-- **Trạng thái:** lưu dạng `string` và dùng `enum` của Rails với giá trị là chuỗi, không dùng enum native của PG. Cách này dễ chuyển sang MySQL.
-
-## Tương thích MySQL / Aurora MySQL
-Schema phần lớn đã tương thích:
-- Dùng `json` (15 cột), không dùng `jsonb`.
-- Không có cột mảng, enum native của PG, check constraint, hay partial index.
-- [database.yml](../../config/database.yml) tự đổi adapter sang Trilogy khi `DB_ADAPTER=trilogy`.
-
-Những điểm cần xử lý:
-
-| Rủi ro | Chi tiết | Trạng thái |
-|---|---|---|
-| `string` thành `VARCHAR(255)` | Token JWT dài 272 ký tự nên insert vào blacklist bị lỗi | Đã sửa (#55): lưu `token_digest` 64 ký tự, [KI-006](../known-issues.md#ki-006) |
-| Cột token khác | `password_reset_tokens.token`, `users.email_verification_token` | Đã kiểm tra: chuỗi ngẫu nhiên 43 ký tự, không vướng giới hạn |
-| Collation | MySQL `utf8mb4_0900_ai_ci` không phân biệt hoa/thường và dấu, PG thì có. Unique index và `WHERE` trên chuỗi có thể cho kết quả khác nhau | `User` đã `downcase_email`. Các cột `code` (discount, coupon) cần kiểm tra |
-| `enable_extension "plpgsql"` | MySQL bỏ qua dòng này | Vô hại |
-| Default scope `order(created_at: :desc)` trên `Order` | Ảnh hưởng mọi query, kể cả `.first` và `.last` | Lưu ý khi viết query |
+- **Trạng thái:** lưu dạng `string` và dùng `enum` của Rails với giá trị là chuỗi, không dùng enum native của PG.
 
 ## Quy ước khi viết migration
 1. Thêm FK và index cho mọi cột `*_id`.
 2. Chuỗi có thể dài hơn 255 ký tự thì dùng `text`. Nếu cần index, lưu digest.
-3. Sau khi migrate, chạy test trên cả hai DB:
+3. Sau khi migrate, chạy test trên PostgreSQL:
    ```bash
    bundle exec rspec
-   DB_ADAPTER=trilogy DATABASE_PORT=3307 bundle exec rspec
    ```
 4. Commit `db/schema.rb` sinh ra từ PostgreSQL, vì CI chạy `db:schema:load` từ file này.

@@ -102,11 +102,10 @@ class Order < ApplicationRecord
 
   # Shipping and delivery methods (public)
   def shipping_status
-    return 'not_shipped' unless shipped?
     return 'delivered' if delivered?
     return 'in_transit' if shipped?
 
-    'unknown'
+    'not_shipped'
   end
 
   def tracking_info?

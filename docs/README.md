@@ -18,12 +18,12 @@
 | 8 | [roadmap/roadmap.md](roadmap/roadmap.md) | Kế hoạch theo giai đoạn, chạy hoàn toàn ở local |
 
 ## Tóm tắt nhanh
-- **Dự án:** Rails 8.1 API-only, monolith một DB (PostgreSQL mặc định, MySQL qua Trilogy). Dùng Redis, Sidekiq, JWT, và Elasticsearch (tùy chọn).
+- **Dự án:** Rails 8.1 API-only, monolith một DB (PostgreSQL). Dùng Redis, Sidekiq, JWT, và Elasticsearch (tùy chọn).
 - **Các tầng:** controller → validator → policy → service → serializer. Response luôn theo khung `{ success, data, message }`.
 - **Sức khỏe hiện tại:**
-  - 759 test pass trên cả PostgreSQL và MySQL. Coverage là 61,4% số dòng (đo giống CI), ngưỡng ratchet đặt ở 60%.
-  - **36 lỗi đã ghi nhận, 25 đã sửa** (#46–#70). Không còn lỗi Critical, High hay Medium nào đang mở; còn 11 lỗi Low, xem [known-issues.md](known-issues.md).
-- **Hướng đi:** sửa lỗi → đồng nhất code → tương thích Aurora → observability → modular monolith → microservice đầu tiên (Notification) → DynamoDB → K8s và IaC trên local.
+  - 759 test pass trên PostgreSQL. Coverage là 61,4% số dòng (đo giống CI), ngưỡng ratchet đặt ở 60%.
+  - **36 lỗi đã ghi nhận, 30 đã sửa và 1 không còn áp dụng**. Còn 5 lỗi Low đang mở, xem [known-issues.md](known-issues.md).
+- **Hướng đi:** sửa lỗi → đồng nhất code → dữ liệu PostgreSQL → observability → modular monolith → microservice đầu tiên (Notification) → DynamoDB → K8s và IaC trên local.
 
 ## Quy ước giữ tài liệu không bị cũ
 1. **Mỗi kiến thức chỉ ghi ở một chỗ.**

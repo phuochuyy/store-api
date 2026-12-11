@@ -3,7 +3,7 @@
 > Cập nhật theo commit: `2ba3302`
 
 **Target stack** là bộ công nghệ của một vị trí Rails backend mà dự án này hướng tới:
-- **Hạ tầng:** AWS/GCP, Aurora MySQL, Elasticsearch, DynamoDB
+- **Hạ tầng:** AWS/GCP, PostgreSQL, Elasticsearch, DynamoDB
 - **CI/CD:** CircleCI, CodeBuild, GitHub Actions
 - **IaC và cấu hình:** Terraform, Packer, Ansible
 - **Monitoring:** Datadog, Bugsnag
@@ -17,13 +17,13 @@
 |---|---|---|---|
 | **Rails thiết kế và triển khai** | Rails 8.1, nhiều tầng rõ ràng | Giai đoạn 0 xong (#46–#62): lỗi phân quyền, IDOR, state machine đơn hàng, logout trên MySQL, các cổng thanh toán và promotion. Không còn lỗi Critical hay High nào đang mở | — |
 | **API design và tài liệu (Swagger)** | OpenAPI viết tay, 3 contract spec | YAML và JSON lệch nhau, phần lớn endpoint chưa có contract test ([KI-015](../known-issues.md#ki-015)) | rswag, CI kiểm tra drift |
-| **Aurora MySQL** | Đã chạy MySQL 8.4 qua Trilogy, CI test cả hai DB | Lỗi token dài hơn VARCHAR(255) đã sửa (#55, [KI-006](../known-issues.md#ki-006)). Dev vẫn mặc định PostgreSQL | MySQL 8.4 trong compose (cùng dòng với Aurora MySQL 3) |
+| **PostgreSQL** | Dev, test và production dùng PostgreSQL | Chưa có read replica | PostgreSQL 15 trong Compose |
 | **Elasticsearch** | searchkick, có fallback về SQL, reindex qua alias | Chỉ áp dụng cho Product. Chưa có analyzer tiếng Việt và facet | ES 9.5 trong compose |
 | **DynamoDB** | Không có | Toàn bộ | DynamoDB Local hoặc LocalStack |
 | **Microservices** | Monolith một DB, coupling qua callback và transaction | Chưa có ranh giới module, chưa có domain event | packwerk, outbox, message broker trong compose |
 | **Docker** | Dockerfile dev, compose cho dev và prod | Chưa có image production (multi-stage, non-root) và worker Sidekiq. Prod compose đã chạy được từ #66 ([KI-013](../known-issues.md#ki-013)) | Docker |
 | **Kubernetes** | Không có | Toàn bộ | kind hoặc minikube, Helm |
-| **CI/CD** | GitHub Actions: test matrix, lint, security, build image | Chưa có bước CD, chưa push image | GitHub Actions và GHCR (miễn phí cho repo public). CircleCI có gói free nếu cần so sánh |
+| **CI/CD** | GitHub Actions: test PostgreSQL, lint, security, build image | Chưa có bước CD, chưa push image | GitHub Actions và GHCR (miễn phí cho repo public). CircleCI có gói free nếu cần so sánh |
 | **Terraform** | Không có | Toàn bộ | Terraform với provider AWS trỏ vào LocalStack |
 | **Packer** | Không có | Toàn bộ | Packer với builder `docker` |
 | **Ansible** | Không có | Toàn bộ | Ansible provision máy ảo Multipass hoặc Vagrant |
