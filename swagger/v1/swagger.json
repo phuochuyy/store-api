@@ -11722,8 +11722,8 @@
         "tags": [
           "Product Reviews"
         ],
-        "summary": "List all product reviews",
-        "description": "Get all approved product reviews (standalone endpoint, not nested under products)",
+        "summary": "List reviews",
+        "description": "Newest first, across every product.",
         "security": [
           {
             "bearerAuth": []
@@ -11735,47 +11735,40 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "default": 1
+              "type": "integer"
             }
           },
           {
             "name": "per_page",
             "in": "query",
             "required": false,
+            "description": "Default 10",
             "schema": {
-              "type": "integer",
-              "default": 10
+              "type": "integer"
             }
           },
           {
-            "name": "product_id",
+            "name": "status",
             "in": "query",
             "required": false,
+            "description": "Admins only: pending, approved or rejected. Customers always get approved reviews.",
             "schema": {
-              "type": "integer"
-            },
-            "description": "Filter by product ID"
-          },
-          {
-            "name": "rating",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 5
-            },
-            "description": "Filter by rating"
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Reviews retrieved successfully",
+            "description": "Reviews retrieved",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -11783,6 +11776,10 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "reviews",
+                        "pagination"
+                      ],
                       "properties": {
                         "reviews": {
                           "type": "array",
@@ -11822,8 +11819,8 @@
         "tags": [
           "Product Reviews"
         ],
-        "summary": "Get product review",
-        "description": "Get a specific review by ID",
+        "summary": "Get a review",
+        "description": "Approved reviews, one's own reviews, and any review for admins.",
         "security": [
           {
             "bearerAuth": []
@@ -11834,19 +11831,24 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Review ID",
             "schema": {
               "type": "integer"
-            },
-            "description": "Review ID"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Review retrieved successfully",
+            "description": "Review retrieved",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -11854,6 +11856,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "review"
+                      ],
                       "properties": {
                         "review": {
                           "$ref": "#/components/schemas/ProductReview"
@@ -11880,7 +11885,7 @@
             }
           },
           "404": {
-            "description": "Review not found",
+            "description": "Not found, or someone else's review that is not approved",
             "content": {
               "application/json": {
                 "schema": {
@@ -11895,8 +11900,8 @@
         "tags": [
           "Product Reviews"
         ],
-        "summary": "Update product review",
-        "description": "Update a review (only own reviews)",
+        "summary": "Edit my review",
+        "description": "The review goes back to pending until an admin approves it again.",
         "security": [
           {
             "bearerAuth": []
@@ -11907,10 +11912,10 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Review ID",
             "schema": {
               "type": "integer"
-            },
-            "description": "Review ID"
+            }
           }
         ],
         "requestBody": {
@@ -11918,36 +11923,23 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "review": {
-                    "type": "object",
-                    "properties": {
-                      "rating": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 5
-                      },
-                      "title": {
-                        "type": "string"
-                      },
-                      "content": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
+                "$ref": "#/components/schemas/ProductReviewRequest"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Review updated successfully",
+            "description": "Review updated",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -11955,6 +11947,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "review"
+                      ],
                       "properties": {
                         "review": {
                           "$ref": "#/components/schemas/ProductReview"
@@ -11963,15 +11958,15 @@
                     },
                     "message": {
                       "type": "string",
-                      "example": "Review updated successfully"
+                      "example": "Review updated successfully. Pending admin approval."
                     }
                   }
                 }
               }
             }
           },
-          "400": {
-            "description": "Bad request",
+          "422": {
+            "description": "Invalid values",
             "content": {
               "application/json": {
                 "schema": {
@@ -11991,7 +11986,7 @@
             }
           },
           "403": {
-            "description": "Forbidden (can only update own reviews)",
+            "description": "Not the author",
             "content": {
               "application/json": {
                 "schema": {
@@ -12001,7 +11996,118 @@
             }
           },
           "404": {
-            "description": "Review not found",
+            "description": "Not found, or someone else's review that is not approved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Product Reviews"
+        ],
+        "summary": "Edit my review",
+        "description": "The review goes back to pending until an admin approves it again.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Review ID",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Review updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "review"
+                      ],
+                      "properties": {
+                        "review": {
+                          "$ref": "#/components/schemas/ProductReview"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Review updated successfully. Pending admin approval."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the author",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or someone else's review that is not approved",
             "content": {
               "application/json": {
                 "schema": {
@@ -12016,8 +12122,8 @@
         "tags": [
           "Product Reviews"
         ],
-        "summary": "Delete product review",
-        "description": "Delete a review (only own reviews)",
+        "summary": "Delete a review",
+        "description": "The author or an admin.",
         "security": [
           {
             "bearerAuth": []
@@ -12028,27 +12134,27 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Review ID",
             "schema": {
               "type": "integer"
-            },
-            "description": "Review ID"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Review deleted successfully",
+            "description": "Review deleted",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
                       "example": true
-                    },
-                    "data": {
-                      "type": "object",
-                      "nullable": true
                     },
                     "message": {
                       "type": "string",
@@ -12070,7 +12176,7 @@
             }
           },
           "403": {
-            "description": "Forbidden (can only delete own reviews)",
+            "description": "Neither the author nor an admin",
             "content": {
               "application/json": {
                 "schema": {
@@ -12080,7 +12186,7 @@
             }
           },
           "404": {
-            "description": "Review not found",
+            "description": "Not found, or someone else's review that is not approved",
             "content": {
               "application/json": {
                 "schema": {
@@ -12090,13 +12196,15 @@
             }
           }
         }
-      },
-      "put": {
+      }
+    },
+    "/api/v1/products/reviews/{id}/helpful": {
+      "post": {
         "tags": [
           "Product Reviews"
         ],
-        "summary": "Update product review",
-        "description": "Update a review (only own reviews)",
+        "summary": "Mark a review as helpful",
+        "description": "One vote per user, on someone else's approved review.",
         "security": [
           {
             "bearerAuth": []
@@ -12107,47 +12215,24 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Review ID",
             "schema": {
               "type": "integer"
-            },
-            "description": "Review ID"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "review": {
-                    "type": "object",
-                    "properties": {
-                      "rating": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 5
-                      },
-                      "title": {
-                        "type": "string"
-                      },
-                      "content": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
             }
           }
-        },
+        ],
         "responses": {
           "200": {
-            "description": "Review updated successfully",
+            "description": "Vote counted",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -12155,6 +12240,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "review"
+                      ],
                       "properties": {
                         "review": {
                           "$ref": "#/components/schemas/ProductReview"
@@ -12163,15 +12251,211 @@
                     },
                     "message": {
                       "type": "string",
-                      "example": "Review updated successfully"
+                      "example": "Marked as helpful"
                     }
                   }
                 }
               }
             }
           },
-          "400": {
-            "description": "Bad request",
+          "422": {
+            "description": "Own review, already voted, or not approved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or someone else's review that is not approved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Product Reviews"
+        ],
+        "summary": "Take back my helpful vote",
+        "description": "Removes the signed-in user's vote.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Review ID",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vote removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "review"
+                      ],
+                      "properties": {
+                        "review": {
+                          "$ref": "#/components/schemas/ProductReview"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Helpful mark removed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Review not found, or no vote to remove",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/reviews/{id}/moderate": {
+      "patch": {
+        "tags": [
+          "Product Reviews"
+        ],
+        "summary": "Approve or reject a review (admin)",
+        "description": "The author gets a notification.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Review ID",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "approved",
+                      "rejected"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Review moderated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "review"
+                      ],
+                      "properties": {
+                        "review": {
+                          "$ref": "#/components/schemas/ProductReview"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Review approved"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "status is not approved or rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -12191,155 +12475,7 @@
             }
           },
           "403": {
-            "description": "Forbidden (can only update own reviews)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Review not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/products/reviews/{id}/helpful": {
-      "post": {
-        "tags": [
-          "Product Reviews"
-        ],
-        "summary": "Mark review as helpful",
-        "description": "Mark a review as helpful",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Review ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Review marked as helpful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "review": {
-                          "$ref": "#/components/schemas/ProductReview"
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "Review marked as helpful"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Review not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Product Reviews"
-        ],
-        "summary": "Unmark review as helpful",
-        "description": "Unmark a review as helpful",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Review ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Review unmarked as helpful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "review": {
-                          "$ref": "#/components/schemas/ProductReview"
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "Review unmarked as helpful"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
+            "description": "Admin access required",
             "content": {
               "application/json": {
                 "schema": {
@@ -14894,8 +15030,8 @@
         "tags": [
           "Product Reviews"
         ],
-        "summary": "List all product reviews",
-        "description": "Get all approved product reviews (standalone endpoint, not nested under products)",
+        "summary": "List reviews of a product",
+        "description": "Newest first.",
         "security": [
           {
             "bearerAuth": []
@@ -14903,50 +15039,53 @@
         ],
         "parameters": [
           {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "description": "Product ID",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "default": 1
+              "type": "integer"
             }
           },
           {
             "name": "per_page",
             "in": "query",
             "required": false,
+            "description": "Default 10",
             "schema": {
-              "type": "integer",
-              "default": 10
+              "type": "integer"
             }
           },
           {
-            "name": "rating",
+            "name": "status",
             "in": "query",
             "required": false,
+            "description": "Admins only: pending, approved or rejected. Customers always get approved reviews.",
             "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 5
-            },
-            "description": "Filter by rating"
-          },
-          {
-            "name": "product_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Reviews retrieved successfully",
+            "description": "Reviews retrieved",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -14954,6 +15093,10 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "reviews",
+                        "pagination"
+                      ],
                       "properties": {
                         "reviews": {
                           "type": "array",
@@ -14984,6 +15127,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Product not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -14991,55 +15144,102 @@
         "tags": [
           "Product Reviews"
         ],
-        "summary": "Create review",
+        "summary": "Review a product",
+        "description": "One review per product and user. It waits for an admin to approve it.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
-        "responses": {
-          "201": {
-            "description": "Create review"
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "review": {
-                    "type": "object",
-                    "properties": {
-                      "rating": {
-                        "type": "integer"
-                      },
-                      "title": {
-                        "type": "string"
-                      },
-                      "content": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                },
-                "required": [
-                  "review"
-                ]
-              }
-            }
-          }
-        },
         "parameters": [
           {
             "name": "product_id",
             "in": "path",
             "required": true,
+            "description": "Product ID",
             "schema": {
               "type": "integer"
             }
           }
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Review created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "review"
+                      ],
+                      "properties": {
+                        "review": {
+                          "$ref": "#/components/schemas/ProductReview"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Review created successfully. Pending admin approval."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values, or already reviewed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Product not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/carts/items": {
@@ -17734,18 +17934,30 @@
       },
       "ProductReview": {
         "type": "object",
+        "required": [
+          "id",
+          "user",
+          "product",
+          "rating",
+          "title",
+          "content",
+          "status",
+          "verified_purchase",
+          "helpful_count",
+          "created_at",
+          "updated_at"
+        ],
         "properties": {
           "id": {
             "type": "integer",
             "example": 1
           },
-          "user_id": {
-            "type": "integer",
-            "example": 1
+          "user": {
+            "description": "The author, by name only",
+            "$ref": "#/components/schemas/NamedRef"
           },
-          "product_id": {
-            "type": "integer",
-            "example": 1
+          "product": {
+            "$ref": "#/components/schemas/NamedRef"
           },
           "rating": {
             "type": "integer",
@@ -17763,14 +17975,6 @@
             "nullable": true,
             "example": "This product exceeded my expectations"
           },
-          "helpful_count": {
-            "type": "integer",
-            "example": 10
-          },
-          "verified_purchase": {
-            "type": "boolean",
-            "example": true
-          },
           "status": {
             "type": "string",
             "enum": [
@@ -17778,13 +17982,18 @@
               "approved",
               "rejected"
             ],
+            "description": "Only approved reviews are shown to other customers",
             "example": "approved"
           },
-          "user": {
-            "$ref": "#/components/schemas/User"
+          "verified_purchase": {
+            "type": "boolean",
+            "description": "Set when the author received the product in a delivered order",
+            "example": true
           },
-          "product": {
-            "$ref": "#/components/schemas/Product"
+          "helpful_count": {
+            "type": "integer",
+            "description": "How many other users marked the review as helpful",
+            "example": 10
           },
           "created_at": {
             "type": "string",
@@ -17793,6 +18002,31 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ProductReviewRequest": {
+        "type": "object",
+        "required": [
+          "review"
+        ],
+        "properties": {
+          "review": {
+            "type": "object",
+            "properties": {
+              "rating": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "content": {
+                "type": "string"
+              }
+            }
           }
         }
       },

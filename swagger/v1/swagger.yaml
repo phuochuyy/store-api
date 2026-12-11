@@ -243,6 +243,8 @@ paths:
     "$ref": "./paths/product_reviews.yaml#/product_review_by_id"
   "/api/v1/products/reviews/{id}/helpful":
     "$ref": "./paths/product_reviews.yaml#/product_review_helpful"
+  "/api/v1/products/reviews/{id}/moderate":
+    "$ref": "./paths/product_reviews.yaml#/product_review_moderate"
   
   # ============================================================================
   # Product Wishlists
@@ -390,6 +392,8 @@ components:
       "$ref": "./components/schemas.yaml#/UserAddressRequest"
     ProductReview:
       "$ref": "./components/schemas.yaml#/ProductReview"
+    ProductReviewRequest:
+      "$ref": "./components/schemas.yaml#/ProductReviewRequest"
     ProductWishlist:
       "$ref": "./components/schemas.yaml#/ProductWishlist"
     ProductComparison:

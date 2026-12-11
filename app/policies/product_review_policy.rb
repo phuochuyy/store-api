@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
-# Only the author changes a review; the author or an admin deletes it.
+# Customers see approved reviews and their own; admins see and moderate every review. Only the
+# author changes a review; the author or an admin deletes it.
 class ProductReviewPolicy < BasePolicy
+  admin_actions :moderate
+
   def update?
     owner?
   end
@@ -11,6 +14,18 @@ class ProductReviewPolicy < BasePolicy
   end
 
   def denial_message(action)
-    action.to_s == 'update' ? 'You can only update your own reviews' : 'You can only delete your own reviews'
+    case action.to_s
+    when 'update' then 'You can only update your own reviews'
+    when 'destroy' then 'You can only delete your own reviews'
+    else super
+    end
+  end
+
+  class Scope < BasePolicy::Scope
+    def resolve
+      return scope.all if user&.admin?
+
+      scope.where(status: 'approved').or(scope.where(user: user))
+    end
   end
 end
