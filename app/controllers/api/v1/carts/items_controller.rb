@@ -8,7 +8,7 @@ module Api
         before_action :set_cart_item, only: %i[show update destroy]
 
         def index
-          cart_items = @cart.cart_items.includes(:product)
+          cart_items = @cart.cart_items
 
           render_success({
                            cart_items: cart_items,

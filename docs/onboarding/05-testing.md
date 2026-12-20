@@ -11,6 +11,7 @@ Every file in `spec/` is tracked by git. Before #47, `.gitignore` silently hid n
 - Helpers in [spec/support/](../../spec/support/):
   - `auth_headers(user)` builds an `Authorization: Bearer …` header ([jwt_helper.rb](../../spec/support/jwt_helper.rb)).
   - `redis_helper.rb` supports tests that use Redis.
+- Bullet, in every spec ([bullet.rb](../../spec/support/bullet.rb), [config/environments/test.rb](../../config/environments/test.rb)): an N+1 query or an eager load that is never used raises, so the spec fails and the message names the association to add or remove. Bullet only sees an N+1 when a list holds more than one record, so a new list endpoint also belongs in [list_queries_spec.rb](../../spec/requests/list_queries_spec.rb), which fills every table with a few related records.
 
 ## Common commands
 ```bash

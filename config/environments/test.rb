@@ -78,4 +78,14 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions
   config.action_controller.raise_on_missing_callback_actions = true
+
+  # N+1 queries, and eager loading that is never used, fail the spec that triggers them.
+  # spec/support/bullet.rb wraps every example in a Bullet request.
+  config.after_initialize do
+    Bullet.enable = true
+    Bullet.raise = true
+    # Cancelling restores stock to the variant when the item has one, otherwise to the product,
+    # so an order whose items all have variants never reads the preloaded product.
+    Bullet.add_safelist type: :unused_eager_loading, class_name: 'OrderItem', association: :product
+  end
 end
