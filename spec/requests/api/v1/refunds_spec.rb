@@ -15,7 +15,7 @@ RSpec.describe 'Refunds', type: :request do
 
   def pay(gateway_type)
     method = create(:payment_method, gateway_type: gateway_type)
-    Payments::PaymentProcessorService.process_payment(order: order, payment_method: method).fetch(:payment)
+    Payments::PaymentProcessingCoreService.process_payment(order: order, payment_method: method).fetch(:payment)
   end
 
   def cancel
@@ -44,7 +44,7 @@ RSpec.describe 'Refunds', type: :request do
 
     it 'leaves collected cash to be refunded by hand, and says so' do
       payment = pay('cash_on_delivery')
-      Payments::PaymentProcessorService.confirm_offline_payment(payment: payment, confirmed_by: admin)
+      Payments::OfflinePaymentService.confirm(payment: payment, confirmed_by: admin)
       cancel
 
       expect(response).to have_http_status(:ok)
@@ -127,7 +127,7 @@ RSpec.describe 'Refunds', type: :request do
 
     it 'leaves collected cash to be refunded by hand, and says so' do
       payment = pay('cash_on_delivery')
-      Payments::PaymentProcessorService.confirm_offline_payment(payment: payment, confirmed_by: admin)
+      Payments::OfflinePaymentService.confirm(payment: payment, confirmed_by: admin)
       complete(return_one_unit)
 
       expect(response).to have_http_status(:ok)

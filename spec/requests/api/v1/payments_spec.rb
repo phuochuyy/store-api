@@ -72,7 +72,7 @@ RSpec.describe 'Payments API (checkout)', type: :request do
 
       response '422', 'order is already paid (no double charge)' do
         before do
-          Payments::PaymentProcessorService.process_payment(order: order, payment_method: payment_method)
+          Payments::PaymentProcessingCoreService.process_payment(order: order, payment_method: payment_method)
         end
 
         schema ref('ErrorResponse')
@@ -111,7 +111,7 @@ RSpec.describe 'Payments API (checkout)', type: :request do
       produces 'application/json'
 
       let(:payment) do
-        Payments::PaymentProcessorService.process_payment(order: order, payment_method: payment_method)
+        Payments::PaymentProcessingCoreService.process_payment(order: order, payment_method: payment_method)
         order.payments.sole
       end
       let(:id) { payment.id }
@@ -160,7 +160,7 @@ RSpec.describe 'Payments API (checkout)', type: :request do
       }
 
       let(:payment) do
-        Payments::PaymentProcessorService.process_payment(order: order, payment_method: payment_method)
+        Payments::PaymentProcessingCoreService.process_payment(order: order, payment_method: payment_method)
         order.payments.sole
       end
       let(:id) { payment.id }
@@ -200,7 +200,7 @@ RSpec.describe 'Payments API (checkout)', type: :request do
 
       let(:current_user) { admin }
       let(:payment) do
-        Payments::PaymentProcessorService.process_payment(order: order, payment_method: payment_method)
+        Payments::PaymentProcessingCoreService.process_payment(order: order, payment_method: payment_method)
         order.payments.sole
       end
       let(:id) { payment.id }
@@ -249,7 +249,7 @@ RSpec.describe 'Payments API (checkout)', type: :request do
       let(:current_user) { admin }
       let(:payment_method) { create(:payment_method, :cash_on_delivery) }
       let(:payment) do
-        Payments::PaymentProcessorService.process_payment(order: order, payment_method: payment_method)
+        Payments::PaymentProcessingCoreService.process_payment(order: order, payment_method: payment_method)
         order.payments.sole
       end
       let(:id) { payment.id }
@@ -285,7 +285,7 @@ RSpec.describe 'Payments API (checkout)', type: :request do
       response '422', 'the order was paid another way in the meantime' do
         before do
           payment
-          Payments::PaymentProcessorService.process_payment(order: order, payment_method: create(:payment_method))
+          Payments::PaymentProcessingCoreService.process_payment(order: order, payment_method: create(:payment_method))
         end
 
         schema ref('ErrorResponse')

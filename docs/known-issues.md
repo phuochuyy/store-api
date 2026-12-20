@@ -17,7 +17,7 @@ Bugs and risks found while reading the code. **Each issue is described only here
 
 When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fixed** line to its details. Don't delete rows, so the history is kept.
 
-**Current status:** 36 issues recorded, 34 fixed, 1 no longer applies. Open: 0 Critical, 0 High, 0 Medium, 1 Low (partly fixed).
+**Current status:** 36 issues recorded, 35 fixed, 1 no longer applies. No open issues.
 
 ## Overview
 
@@ -39,7 +39,7 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 | [KI-014](#ki-014) | Low | Dashboard revenue includes cancelled orders | ✅ reproduced | fixed |
 | [KI-015](#ki-015) | Low | Swagger drift: yaml 88 paths, json 59 paths | ✅ reproduced | fixed |
 | [KI-016](#ki-016) | Low | The JWT blacklist "fails open" when both Redis and the database fail | ✅ code read | fixed |
-| [KI-017](#ki-017) | Low | Dead code and duplicated layers | ✅ code read | open (partly fixed) |
+| [KI-017](#ki-017) | Low | Dead code and duplicated layers | ✅ code read | fixed |
 | [KI-018](#ki-018) | Low | Authorization and pagination done in several different ways | ✅ code read | fixed |
 | [KI-019](#ki-019) | Low | `make docs` calls a rake task that doesn't exist | ✅ reproduced | fixed |
 | [KI-020](#ki-020) | Medium | `.gitignore` ignores every new spec, keeping only whitelisted files | ✅ reproduced | fixed (#47) |
@@ -261,7 +261,8 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 - **Pass-through layer:** `Payments::PaymentProcessorService` only forwards to the core service and the webhook service.
 - **Actions without routes:** many actions in `notifications_controller` (`unread_count`, `recent`, `send_daily_summary`…) and `stock_alerts_controller` (`resolve`, `dismiss`, `bulk_operation`…).
 - **Wrongly public methods:** some helpers were `public` that should be `private` (payments, payment methods, comparisons, reviews, statistics). `ShippingController#methods` overrode Ruby's `Object#methods`.
-- **Partly fixed:** the unused services, `Coupon#use!`, the `track_*` methods and the payment history serializer, the `square` branch, the unrouted actions and the misplaced public helpers are gone; `ShippingController#methods` is now `#available_methods`. Still open: `Payments::PaymentProcessorService` only forwards calls, and the `payment_histories` table is still in the schema with no code using it.
+- **Partly fixed:** the unused services, `Coupon#use!`, the `track_*` methods and the payment history serializer, the `square` branch, the unrouted actions and the misplaced public helpers are gone; `ShippingController#methods` is now `#available_methods`. Still open at the time: `Payments::PaymentProcessorService` only forwarded calls, and the `payment_histories` table was still in the schema with no code using it.
+- **Fixed:** `Payments::PaymentProcessorService` is gone; controllers call `PaymentProcessingCoreService`, `OfflinePaymentService` and `PaymentWebhookService` directly, and its two statistics methods, which nothing called, went with it. A migration drops `payment_histories`, which only the demo seeds wrote to; the seeds no longer do. Order and payment history comes back as `order_events` in roadmap phase E5.
 
 ### KI-018
 **Authorization and pagination done in several ways** · Low

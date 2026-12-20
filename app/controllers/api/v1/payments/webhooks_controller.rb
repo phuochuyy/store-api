@@ -9,7 +9,7 @@ module Api
         skip_before_action :authenticate_user!
 
         def create
-          result = ::Payments::PaymentProcessorService.receive_webhook(
+          result = ::Payments::PaymentWebhookService.receive(
             gateway: params[:gateway],
             raw_body: request.raw_post,
             signature: request.headers['X-Webhook-Signature']
