@@ -3,153 +3,101 @@
 module Api
   module V1
     module Payments
+      # Inside Api::V1::Payments a bare `Payments::` names this namespace, so the services are
+      # referenced as `::Payments::` (KI-037).
       class MethodsController < Api::V1::BaseController
-        before_action -> { authorize!(action_name, PaymentMethod) }, only: %i[create update destroy stats]
-        before_action :set_payment_method, only: %i[show update destroy stats]
+        before_action -> { authorize!(action_name, PaymentMethod) },
+                      only: %i[create update destroy stats validate_config]
+        before_action :set_payment_method, only: %i[show update destroy stats validate_config]
 
+        # Active payment methods, the ones a customer can pay with.
         def index
-          @payment_methods = Payments::PaymentMethodService.get_active_payment_methods
+          payment_methods = PaymentMethod.active.order(:name)
+          payment_methods = payment_methods.by_gateway_type(params[:gateway_type]) if params[:gateway_type].present?
 
-          # Filter by gateway type if provided
-          @payment_methods = @payment_methods.by_gateway_type(params[:gateway_type]) if params[:gateway_type].present?
-
-          data = {
-            payment_methods: @payment_methods.map { |method| payment_method_serializer(method) }
-          }
-
-          render_success(data, 'Payment methods retrieved successfully')
+          render_success({ payment_methods: payment_methods.map { |method| payment_method_serializer(method) } },
+                         'Payment methods retrieved successfully')
         end
 
         def show
-          data = {
-            payment_method: payment_method_serializer(@payment_method)
-          }
-
-          render_success(data, 'Payment method retrieved successfully')
+          render_success({ payment_method: payment_method_serializer(@payment_method) },
+                         'Payment method retrieved successfully')
         end
 
         def create
-          result = Payments::PaymentMethodService.create_payment_method(payment_method_params)
+          result = ::Payments::PaymentMethodCreationService.create_payment_method(payment_method_params)
+          return render_service_failure(result) unless result[:success]
 
-          if result[:success]
-            data = {
-              payment_method: payment_method_serializer(result[:payment_method])
-            }
-            render_success(data, result[:message], :created)
-          else
-            render_error(result[:message], :unprocessable_content, result[:errors])
-          end
+          render_success({ payment_method: payment_method_serializer(result[:payment_method]) }, result[:message],
+                         :created)
         end
 
         def update
-          result = Payments::PaymentMethodService.update_payment_method(@payment_method, payment_method_params)
+          result = ::Payments::PaymentMethodCreationService.update_payment_method(@payment_method,
+                                                                                  payment_method_params)
+          return render_service_failure(result) unless result[:success]
 
-          if result[:success]
-            data = {
-              payment_method: payment_method_serializer(result[:payment_method])
-            }
-            render_success(data, result[:message])
-          else
-            render_error(result[:message], :unprocessable_content, result[:errors])
-          end
+          render_success({ payment_method: payment_method_serializer(result[:payment_method]) }, result[:message])
         end
 
+        # Deactivates rather than deletes: past payments keep their payment method.
         def destroy
-          result = Payments::PaymentMethodService.deactivate_payment_method(@payment_method)
-
-          if result[:success]
-            render_success(nil, result[:message])
-          else
-            render_error(result[:message], :unprocessable_content, result[:errors])
-          end
+          @payment_method.update!(is_active: false)
+          render_success({ payment_method: payment_method_serializer(@payment_method) },
+                         'Payment method deactivated successfully')
         end
 
         def stats
-          period = params[:period] || 'month'
-          result = Payments::PaymentMethodService.get_payment_method_stats(@payment_method, period)
+          period = params[:period].presence || 'month'
+          stats = ::Payments::PaymentMethodAnalyticsService.get_payment_method_stats(@payment_method, period)
 
-          if result[:success]
-            data = {
-              payment_method: payment_method_serializer(@payment_method),
-              stats: result[:stats],
-              period: result[:period],
-              start_date: result[:start_date],
-              end_date: result[:end_date]
-            }
-            render_success(data, 'Payment method statistics retrieved successfully')
-          else
-            render_error(result[:error], :unprocessable_content, result[:details])
-          end
+          render_success({ payment_method: payment_method_serializer(@payment_method), stats: stats },
+                         'Payment method statistics retrieved successfully')
         end
 
         def calculate_fees
-          validation_result = validate_calculate_fees_params
-          return validation_result if validation_result
+          amount = params[:amount].to_s.to_d
+          return render_error('Amount must be positive', :bad_request) unless amount.positive?
 
-          payment_method = find_payment_method_for_fees
-          return payment_method unless payment_method.is_a?(PaymentMethod)
+          payment_method = PaymentMethod.active.find_by(id: params[:payment_method_id])
+          return render_error('Payment method not found', :not_found) unless payment_method
 
-          process_fee_calculation(payment_method)
+          render_success(fee_breakdown(amount, payment_method), 'Processing fees calculated successfully')
         end
 
         def validate_config
-          result = Payments::PaymentMethodService.validate_payment_method_config(@payment_method)
+          result = ::Payments::PaymentMethodValidationService.validate_payment_method_config(@payment_method)
 
-          data = {
-            payment_method: payment_method_serializer(@payment_method),
-            is_valid: result[:success],
-            errors: result[:errors]
-          }
-
-          if result[:success]
-            render_success(data, result[:message])
-          else
-            render_error(result[:message], :unprocessable_content, result[:errors])
-          end
+          render_success({
+                           payment_method: payment_method_serializer(@payment_method),
+                           is_valid: result[:success],
+                           errors: Array(result[:errors])
+                         }, result[:message])
         end
 
         private
 
-        def validate_calculate_fees_params
-          amount = params[:amount]&.to_f
-          return render_error('Amount is required', :bad_request) unless amount&.positive?
-          return render_error('Payment method ID is required', :bad_request) unless params[:payment_method_id]
-
-          nil
-        end
-
-        def find_payment_method_for_fees
-          payment_method = PaymentMethod.find_by(id: params[:payment_method_id])
-          return render_error('Payment method not found', :not_found) unless payment_method
-
-          payment_method
-        end
-
-        def process_fee_calculation(payment_method)
-          amount = params[:amount]&.to_f
-          result = Payments::PaymentMethodService.calculate_processing_fees(amount, payment_method)
-
-          if result[:success]
-            data = build_fee_calculation_data(result, payment_method)
-            render_success(data, 'Processing fees calculated successfully')
-          else
-            render_error(result[:error], :unprocessable_content, result[:details])
-          end
-        end
-
-        def build_fee_calculation_data(result, payment_method)
-          {
-            original_amount: result[:original_amount],
-            processing_fee: result[:processing_fee],
-            total_amount: result[:total_amount],
-            fee_breakdown: result[:fee_breakdown],
-            payment_method: payment_method_serializer(payment_method)
-          }
-        end
-
         def set_payment_method
           @payment_method = PaymentMethod.find_by(id: params[:id])
           render_error('Payment method not found', :not_found) unless @payment_method
+        end
+
+        def render_service_failure(result)
+          render_error(result[:message] || result[:error], :unprocessable_content,
+                       result[:errors] || Array(result[:details]))
+        end
+
+        def fee_breakdown(amount, payment_method)
+          percentage_fee = (amount * payment_method.processing_fee_percentage / 100).round(2)
+          processing_fee = payment_method.calculate_processing_fee(amount)
+
+          {
+            original_amount: amount,
+            processing_fee: processing_fee,
+            total_amount: amount + processing_fee,
+            fee_breakdown: { percentage_fee: percentage_fee, fixed_fee: payment_method.processing_fee_fixed },
+            payment_method: payment_method_serializer(payment_method)
+          }
         end
 
         def payment_method_params
@@ -165,20 +113,7 @@ module Api
         end
 
         def payment_method_serializer(payment_method)
-          {
-            id: payment_method.id,
-            name: payment_method.name,
-            description: payment_method.description,
-            gateway_type: payment_method.gateway_type,
-            processing_fee_percentage: payment_method.processing_fee_percentage,
-            processing_fee_fixed: payment_method.processing_fee_fixed,
-            is_active: payment_method.is_active,
-            supports_refunds: payment_method.supports_refunds?,
-            supports_partial_refunds: payment_method.supports_partial_refunds?,
-            gateway_configured: payment_method.gateway_configured?,
-            created_at: payment_method.created_at,
-            updated_at: payment_method.updated_at
-          }
+          PaymentMethodSerializer.new(payment_method).as_json
         end
       end
     end

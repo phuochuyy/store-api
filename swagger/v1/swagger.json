@@ -6944,7 +6944,7 @@
           "Payment Methods"
         ],
         "summary": "List payment methods",
-        "description": "Get a paginated list of payment methods",
+        "description": "The active payment methods, the ones a customer can pay with, ordered by name.",
         "security": [
           {
             "bearerAuth": []
@@ -6952,23 +6952,19 @@
         ],
         "parameters": [
           {
-            "name": "page",
+            "name": "gateway_type",
             "in": "query",
-            "description": "Page number",
+            "description": "Only methods of this gateway type",
             "required": false,
             "schema": {
-              "type": "integer",
-              "default": 1
-            }
-          },
-          {
-            "name": "per_page",
-            "in": "query",
-            "description": "Number of items per page",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "default": 10
+              "type": "string",
+              "enum": [
+                "stripe",
+                "paypal",
+                "bank_transfer",
+                "cash_on_delivery",
+                "wallet"
+              ]
             }
           }
         ],
@@ -6992,9 +6988,6 @@
                           "items": {
                             "$ref": "#/components/schemas/PaymentMethod"
                           }
-                        },
-                        "pagination": {
-                          "$ref": "#/components/schemas/Pagination"
                         }
                       }
                     },
@@ -7035,44 +7028,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "name",
-                  "payment_type"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "example": "Credit Card"
-                  },
-                  "description": {
-                    "type": "string",
-                    "example": "Visa, MasterCard, American Express"
-                  },
-                  "payment_type": {
-                    "type": "string",
-                    "enum": [
-                      "credit_card",
-                      "debit_card",
-                      "bank_transfer",
-                      "digital_wallet",
-                      "cash_on_delivery"
-                    ],
-                    "example": "credit_card"
-                  },
-                  "processing_fee_percentage": {
-                    "type": "number",
-                    "example": 2.5
-                  },
-                  "processing_fee_fixed": {
-                    "type": "number",
-                    "example": 0.3
-                  },
-                  "enabled": {
-                    "type": "boolean",
-                    "example": true
-                  }
-                }
+                "$ref": "#/components/schemas/PaymentMethodRequest"
               }
             }
           }
@@ -7098,8 +7054,7 @@
                       }
                     },
                     "message": {
-                      "type": "string",
-                      "example": "Payment method created successfully"
+                      "type": "string"
                     }
                   }
                 }
@@ -7125,6 +7080,16 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -7135,7 +7100,7 @@
           "Payment Methods"
         ],
         "summary": "Get payment method by ID",
-        "description": "Get detailed information about a specific payment method",
+        "description": "Get a payment method, active or not",
         "security": [
           {
             "bearerAuth": []
@@ -7174,8 +7139,7 @@
                       }
                     },
                     "message": {
-                      "type": "string",
-                      "example": "Payment method retrieved successfully"
+                      "type": "string"
                     }
                   }
                 }
@@ -7222,25 +7186,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "example": "Credit Card (Updated)"
-                  },
-                  "description": {
-                    "type": "string",
-                    "example": "Updated description"
-                  },
-                  "processing_fee_percentage": {
-                    "type": "number",
-                    "example": 3.0
-                  },
-                  "enabled": {
-                    "type": "boolean",
-                    "example": false
-                  }
-                }
+                "$ref": "#/components/schemas/PaymentMethodRequest"
               }
             }
           }
@@ -7266,10 +7212,19 @@
                       }
                     },
                     "message": {
-                      "type": "string",
-                      "example": "Payment method updated successfully"
+                      "type": "string"
                     }
                   }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin access required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -7283,55 +7238,9 @@
                 }
               }
             }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Payment Methods"
-        ],
-        "summary": "Delete payment method",
-        "description": "Delete a payment method (Admin only)",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Payment Method ID",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Payment method deleted successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "Payment method deleted successfully"
-                    }
-                  }
-                }
-              }
-            }
           },
-          "404": {
-            "description": "Payment method not found",
+          "422": {
+            "description": "Validation failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -7347,7 +7256,7 @@
           "Payment Methods"
         ],
         "summary": "Update payment method",
-        "description": "Update payment method information (Admin only)",
+        "description": "Same as PATCH (Admin only)",
         "security": [
           {
             "bearerAuth": []
@@ -7370,25 +7279,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "example": "Credit Card (Updated)"
-                  },
-                  "description": {
-                    "type": "string",
-                    "example": "Updated description"
-                  },
-                  "processing_fee_percentage": {
-                    "type": "number",
-                    "example": 3.0
-                  },
-                  "enabled": {
-                    "type": "boolean",
-                    "example": false
-                  }
-                }
+                "$ref": "#/components/schemas/PaymentMethodRequest"
               }
             }
           }
@@ -7414,10 +7305,92 @@
                       }
                     },
                     "message": {
-                      "type": "string",
-                      "example": "Payment method updated successfully"
+                      "type": "string"
                     }
                   }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin access required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Payment method not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Payment Methods"
+        ],
+        "summary": "Deactivate payment method",
+        "description": "Deactivates the payment method (Admin only). It leaves the list and can no longer be used; payments already made with it keep it. Set is_active back to true with PATCH to restore it.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Payment Method ID",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payment method deactivated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "payment_method": {
+                          "$ref": "#/components/schemas/PaymentMethod"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin access required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -7441,7 +7414,7 @@
           "Payment Methods"
         ],
         "summary": "Get payment method statistics",
-        "description": "Get statistics for a specific payment method (Admin only)",
+        "description": "Statistics of the payments made with a payment method over a period (Admin only)",
         "security": [
           {
             "bearerAuth": []
@@ -7456,6 +7429,21 @@
             "schema": {
               "type": "integer",
               "example": 1
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year"
+              ],
+              "default": "month"
             }
           }
         ],
@@ -7474,21 +7462,11 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "total_transactions": {
-                          "type": "integer",
-                          "example": 150
+                        "payment_method": {
+                          "$ref": "#/components/schemas/PaymentMethod"
                         },
-                        "total_amount": {
-                          "type": "number",
-                          "example": 25000.0
-                        },
-                        "average_transaction": {
-                          "type": "number",
-                          "example": 166.67
-                        },
-                        "success_rate": {
-                          "type": "number",
-                          "example": 98.5
+                        "stats": {
+                          "$ref": "#/components/schemas/PaymentMethodStats"
                         }
                       }
                     },
@@ -7497,6 +7475,16 @@
                       "example": "Payment method statistics retrieved successfully"
                     }
                   }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin access required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -7520,7 +7508,7 @@
           "Payment Methods"
         ],
         "summary": "Validate payment method configuration",
-        "description": "Validate payment method configuration (Admin only)",
+        "description": "Checks that the payment method can take payments (Admin only): a known gateway type, fees in range, and a gateway configuration for online methods. Answers 200 either way; is_valid says whether the configuration passed.",
         "security": [
           {
             "bearerAuth": []
@@ -7538,28 +7526,9 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "config": {
-                    "type": "object",
-                    "example": {
-                      "api_key": "test_key",
-                      "merchant_id": "12345"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "Configuration validated successfully",
+            "description": "Configuration checked",
             "content": {
               "application/json": {
                 "schema": {
@@ -7572,21 +7541,39 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "valid": {
-                          "type": "boolean",
-                          "example": true
+                        "payment_method": {
+                          "$ref": "#/components/schemas/PaymentMethod"
                         },
-                        "message": {
-                          "type": "string",
-                          "example": "Configuration is valid"
+                        "is_valid": {
+                          "type": "boolean",
+                          "example": false
+                        },
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "example": [
+                            "Gateway configuration is missing"
+                          ]
                         }
                       }
                     },
                     "message": {
                       "type": "string",
-                      "example": "Configuration validated successfully"
+                      "example": "Payment method configuration has errors"
                     }
                   }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin access required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -7610,7 +7597,7 @@
           "Payment Methods"
         ],
         "summary": "Calculate payment fees",
-        "description": "Calculate fees for a payment method",
+        "description": "The processing fee of an amount with an active payment method",
         "security": [
           {
             "bearerAuth": []
@@ -7655,25 +7642,66 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "base_amount": {
-                          "type": "number",
-                          "example": 100.0
+                        "original_amount": {
+                          "type": "string",
+                          "format": "decimal",
+                          "example": "100.0"
                         },
                         "processing_fee": {
-                          "type": "number",
-                          "example": 2.8
+                          "type": "string",
+                          "format": "decimal",
+                          "example": "2.8"
                         },
                         "total_amount": {
-                          "type": "number",
-                          "example": 102.8
+                          "type": "string",
+                          "format": "decimal",
+                          "example": "102.8"
+                        },
+                        "fee_breakdown": {
+                          "type": "object",
+                          "properties": {
+                            "percentage_fee": {
+                              "type": "string",
+                              "format": "decimal",
+                              "example": "2.5"
+                            },
+                            "fixed_fee": {
+                              "type": "string",
+                              "format": "decimal",
+                              "example": "0.3"
+                            }
+                          }
+                        },
+                        "payment_method": {
+                          "$ref": "#/components/schemas/PaymentMethod"
                         }
                       }
                     },
                     "message": {
                       "type": "string",
-                      "example": "Fees calculated successfully"
+                      "example": "Processing fees calculated successfully"
                     }
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Amount missing or not positive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Payment method not found or inactive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -15355,6 +15383,19 @@
       },
       "PaymentMethod": {
         "type": "object",
+        "required": [
+          "id",
+          "name",
+          "gateway_type",
+          "processing_fee_percentage",
+          "processing_fee_fixed",
+          "is_active",
+          "supports_refunds",
+          "supports_partial_refunds",
+          "gateway_configured",
+          "created_at",
+          "updated_at"
+        ],
         "properties": {
           "id": {
             "type": "integer",
@@ -15366,18 +15407,19 @@
           },
           "description": {
             "type": "string",
+            "nullable": true,
             "example": "Visa, MasterCard, American Express"
           },
-          "payment_type": {
+          "gateway_type": {
             "type": "string",
             "enum": [
-              "credit_card",
-              "debit_card",
+              "stripe",
+              "paypal",
               "bank_transfer",
-              "digital_wallet",
-              "cash_on_delivery"
+              "cash_on_delivery",
+              "wallet"
             ],
-            "example": "credit_card"
+            "example": "stripe"
           },
           "processing_fee_percentage": {
             "type": "string",
@@ -15387,10 +15429,23 @@
           "processing_fee_fixed": {
             "type": "string",
             "format": "decimal",
-            "example": "0.30"
+            "example": "0.3"
           },
-          "enabled": {
+          "is_active": {
             "type": "boolean",
+            "example": true
+          },
+          "supports_refunds": {
+            "type": "boolean",
+            "example": true
+          },
+          "supports_partial_refunds": {
+            "type": "boolean",
+            "example": true
+          },
+          "gateway_configured": {
+            "type": "boolean",
+            "description": "Whether a gateway configuration is stored (offline methods need none)",
             "example": true
           },
           "created_at": {
@@ -15398,6 +15453,144 @@
             "format": "date-time"
           },
           "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PaymentMethodSummary": {
+        "type": "object",
+        "description": "The payment method as embedded in a payment",
+        "required": [
+          "id",
+          "name",
+          "gateway_type"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Credit Card"
+          },
+          "gateway_type": {
+            "type": "string",
+            "enum": [
+              "stripe",
+              "paypal",
+              "bank_transfer",
+              "cash_on_delivery",
+              "wallet"
+            ],
+            "example": "stripe"
+          }
+        }
+      },
+      "PaymentMethodRequest": {
+        "type": "object",
+        "required": [
+          "payment_method"
+        ],
+        "properties": {
+          "payment_method": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "example": "Credit Card"
+              },
+              "description": {
+                "type": "string",
+                "example": "Visa, MasterCard, American Express"
+              },
+              "gateway_type": {
+                "type": "string",
+                "enum": [
+                  "stripe",
+                  "paypal",
+                  "bank_transfer",
+                  "cash_on_delivery",
+                  "wallet"
+                ],
+                "example": "stripe"
+              },
+              "processing_fee_percentage": {
+                "type": "number",
+                "example": 2.5
+              },
+              "processing_fee_fixed": {
+                "type": "number",
+                "example": 0.3
+              },
+              "is_active": {
+                "type": "boolean",
+                "example": true
+              },
+              "gateway_config": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      },
+      "PaymentMethodStats": {
+        "type": "object",
+        "required": [
+          "total_transactions",
+          "successful_transactions",
+          "failed_transactions",
+          "total_amount",
+          "average_transaction_amount",
+          "success_rate",
+          "refund_rate",
+          "period",
+          "start_date",
+          "end_date"
+        ],
+        "properties": {
+          "total_transactions": {
+            "type": "integer",
+            "example": 150
+          },
+          "successful_transactions": {
+            "type": "integer",
+            "example": 147
+          },
+          "failed_transactions": {
+            "type": "integer",
+            "example": 3
+          },
+          "total_amount": {
+            "type": "string",
+            "format": "decimal",
+            "example": "25000.0"
+          },
+          "average_transaction_amount": {
+            "type": "string",
+            "format": "decimal",
+            "example": "170.07"
+          },
+          "success_rate": {
+            "type": "number",
+            "description": "Percentage of payments that completed",
+            "example": 98.0
+          },
+          "refund_rate": {
+            "type": "number",
+            "example": 1.33
+          },
+          "period": {
+            "type": "string",
+            "example": "month"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_date": {
             "type": "string",
             "format": "date-time"
           }
@@ -15456,7 +15649,7 @@
             "example": "TXN_987654321"
           },
           "payment_method": {
-            "$ref": "#/components/schemas/PaymentMethod"
+            "$ref": "#/components/schemas/PaymentMethodSummary"
           },
           "order": {
             "$ref": "#/components/schemas/Order"
