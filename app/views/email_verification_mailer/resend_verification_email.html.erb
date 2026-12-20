@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Gửi lại email xác thực</title>
+    <title>Verify your email again</title>
     <style>
       body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
       .container { max-width: 600px; margin: 0 auto; padding: 20px; }
@@ -16,31 +16,31 @@
   <body>
     <div class="container">
       <div class="header">
-        <h1>Gửi lại email xác thực</h1>
+        <h1>Verify your email again</h1>
       </div>
       
       <div class="content">
-        <h2>Xin chào <%= @user.name %>!</h2>
+        <h2>Hello <%= @user.name %>!</h2>
         
-        <p>Chúng tôi nhận được yêu cầu gửi lại email xác thực cho tài khoản của bạn. Để xác thực email, vui lòng nhấp vào nút bên dưới:</p>
+        <p>We received a request to send the verification email for your account again. To verify your email, click the button below:</p>
         
         <div style="text-align: center;">
-          <a href="<%= @verification_url %>" class="button">Xác thực email</a>
+          <a href="<%= @verification_url %>" class="button">Verify email</a>
         </div>
         
-        <p>Nếu nút không hoạt động, bạn có thể sao chép và dán liên kết sau vào trình duyệt:</p>
+        <p>If the button does not work, copy and paste this link into your browser:</p>
         <p style="word-break: break-all; background-color: #e9ecef; padding: 10px; border-radius: 3px;">
           <%= @verification_url %>
         </p>
         
-        <p><strong>Lưu ý:</strong> Liên kết này sẽ hết hạn sau 24 giờ.</p>
+        <p><strong>Note:</strong> This link expires in 24 hours.</p>
         
-        <p>Nếu bạn không yêu cầu gửi lại email này, vui lòng bỏ qua email này.</p>
+        <p>If you did not ask for this email, you can ignore it.</p>
       </div>
       
       <div class="footer">
-        <p>Trân trọng,<br>Đội ngũ Store API</p>
-        <p>Email này được gửi tự động, vui lòng không trả lời.</p>
+        <p>Best regards,<br>The Store API team</p>
+        <p>This email was sent automatically. Please do not reply.</p>
       </div>
     </div>
   </body>
