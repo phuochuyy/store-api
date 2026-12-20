@@ -1,39 +1,21 @@
+# frozen_string_literal: true
+
 class PromotionPolicy < BasePolicy
+  admin_actions :create, :update, :destroy, :stats
+
   def index?
-    user.present?
+    authenticated?
   end
 
   def show?
-    user.present?
-  end
-
-  def create?
-    admin?
-  end
-
-  def update?
-    admin?
-  end
-
-  def destroy?
-    admin?
-  end
-
-  def stats?
-    admin?
+    authenticated?
   end
 
   def apply?
-    user.present?
+    authenticated?
   end
 
   def applicable?
-    user.present?
-  end
-
-  private
-
-  def admin?
-    user&.admin?
+    authenticated?
   end
 end

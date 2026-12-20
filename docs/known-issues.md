@@ -17,7 +17,7 @@ Bugs and risks found while reading the code. **Each issue is described only here
 
 When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fixed** line to its details. Don't delete rows, so the history is kept.
 
-**Current status:** 36 issues recorded, 33 fixed, 1 no longer applies. Open: 0 Critical, 0 High, 0 Medium, 2 Low (both partly fixed).
+**Current status:** 36 issues recorded, 34 fixed, 1 no longer applies. Open: 0 Critical, 0 High, 0 Medium, 1 Low (partly fixed).
 
 ## Overview
 
@@ -40,7 +40,7 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 | [KI-015](#ki-015) | Low | Swagger drift: yaml 88 paths, json 59 paths | ✅ reproduced | fixed |
 | [KI-016](#ki-016) | Low | The JWT blacklist "fails open" when both Redis and the database fail | ✅ code read | fixed |
 | [KI-017](#ki-017) | Low | Dead code and duplicated layers | ✅ code read | open (partly fixed) |
-| [KI-018](#ki-018) | Low | Authorization and pagination done in several different ways | ✅ code read | open (partly fixed) |
+| [KI-018](#ki-018) | Low | Authorization and pagination done in several different ways | ✅ code read | fixed |
 | [KI-019](#ki-019) | Low | `make docs` calls a rake task that doesn't exist | ✅ reproduced | fixed |
 | [KI-020](#ki-020) | Medium | `.gitignore` ignores every new spec, keeping only whitelisted files | ✅ reproduced | fixed (#47) |
 | [KI-021](#ki-021) | High | Ruby 3.4.5 is affected by CVE-2026-132825 (possible RCE) | ✅ Brakeman 8.1.1 | fixed (#46) |
@@ -276,7 +276,12 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
   2. Hand-written in services (brands, products), with no cap.
   3. Built directly in controllers (orders, categories, payments).
 - **Mixed 422 symbols:** `:unprocessable_content` and `:unprocessable_entity`.
-- **Partly fixed:** categories, discounts, promotions, variants and returns authorize through their policies in a `before_action`; `ensure_admin!` is gone. Every list endpoint and service paginates through `Common::Pagination`. Only `:unprocessable_content` is used. Still open: orders, order items, payments, payment methods, stock alerts, shipping, tax and statistics still call `admin_only!`.
+- **Partly fixed:** categories, discounts, promotions, variants and returns authorize through their policies in a `before_action`; `ensure_admin!` is gone. Every list endpoint and service paginates through `Common::Pagination`. Only `:unprocessable_content` is used. Still open at the time: orders, order items, payments, payment methods, stock alerts, shipping, tax and statistics still called `admin_only!`.
+- **Fixed:** every controller authorizes through a policy, and `admin_only!` is gone.
+  - Admin-only actions are declared with `admin_actions` in the policy and checked with `authorize!` in a `before_action`, before the record is looked up. Denying one answers 403 "Admin access required", as `admin_only!` did; other denials answer "Access denied" or the policy's own `denial_message`.
+  - Records that belong to a customer (orders, order items, payments, return requests) are loaded through `policy_scope`, so another customer's record still answers 404. The ownership checks written by hand in orders, order items, payments, promotions and returns are gone.
+  - Statistics, shipping and tax have no model; their policies are looked up from a symbol, for example `authorize!(:sales, :statistics)`.
+  - [policies_spec.rb](../spec/policies/policies_spec.rb) checks every admin-only action and every scope.
 
 ### KI-019
 **`make docs` calls a task that doesn't exist** · Low

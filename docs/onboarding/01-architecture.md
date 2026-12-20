@@ -13,7 +13,7 @@ flowchart LR
   RA --> R[routes.rb]
   R --> CT[Controller<br/>app/controllers/api/v1]
   CT -->|before_action| AU[Api::Authentication<br/>JWT → current_user]
-  CT -->|before_action| AZ[Policy / admin_only!]
+  CT -->|before_action| AZ[Policy<br/>authorize! / policy_scope]
   CT --> V[Validator<br/>app/validators]
   CT --> S[Service<br/>app/services/&lt;domain&gt;]
   S --> M[(Models / DB)]
@@ -47,7 +47,7 @@ Read the Brand flow first, as it is the simplest:
 ActionController::API
 └── ApplicationController        include ErrorHandling; render_success / render_error
     └── Api::BaseController      include Api::Authentication (before_action authenticate_user!)
-        │                        include Api::Authorization (authorize!, admin_only!)
+        │                        include Api::Authorization (authorize!, policy_scope)
         │                        include Common::Pagination, Common::Filtering
         └── Api::V1::BaseController
             └── the v1 controllers
@@ -58,7 +58,11 @@ ActionController::API
 - **[ErrorHandling](../../app/controllers/concerns/error_handling.rb):**
   - Rails matches `rescue_from` handlers **from the last declared to the first**, so the `StandardError` catch-all must be declared first.
   - `RecordNotFound` → 404, `RecordInvalid` → 422, `ParameterMissing` → 400.
-- **[Api::Authorization](../../app/controllers/concerns/api/authorization.rb):** when access is denied, `authorize!(action, record_or_class)` and `admin_only!` **raise** `NotAuthorizedError`, and `rescue_from` returns 403. The action stops at once, whether these methods are called in a `before_action` or in the middle of an action ([KI-003](../known-issues.md#ki-003)). There is no need for `return if performed?`, so don't add it. When creating a record that doesn't exist yet, pass the class, for example `authorize! :create, ProductVariant`.
+- **[Api::Authorization](../../app/controllers/concerns/api/authorization.rb):** authorization goes through the policies in [app/policies](../../app/policies), and only through them ([KI-018](../known-issues.md#ki-018)).
+  - `authorize!(action, resource)` in a `before_action`. When access is denied it **raises** `NotAuthorizedError`, and `rescue_from` returns 403, so the action stops at once ([KI-003](../known-issues.md#ki-003)). There is no need for `return if performed?`, so don't add it.
+  - `resource` is a record, a class (for an action without a record yet, or one checked before the lookup: `authorize! :create, ProductVariant`), or a symbol for a policy without a model (`authorize! :sales, :statistics`).
+  - Admin-only actions are declared in the policy with `admin_actions :confirm, :ship`. Denying one answers "Admin access required".
+  - `policy_scope(Order)` gives the records the user may reach: everything for admins, the customer's own records otherwise. Load records that belong to a customer through it, so another customer's record answers 404 rather than 403 and its existence is not confirmed.
 
 ## Response format (keep it)
 

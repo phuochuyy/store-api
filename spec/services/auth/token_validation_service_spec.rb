@@ -128,7 +128,15 @@ RSpec.describe Auth::TokenValidationService, type: :service do
       it 'still applies the policy rules' do
         result = described_class.authorize(user, ProductVariant, :create)
 
-        expect(result).to eq(success: false, error: 'Access denied')
+        expect(result).to eq(success: false, error: 'Admin access required')
+      end
+    end
+
+    context 'with a symbol naming a policy without a model' do
+      it 'looks up the policy from the symbol' do
+        expect(described_class.authorize(create(:user, :admin), :statistics, :sales)).to eq(success: true)
+        expect(described_class.authorize(user, :statistics, :sales))
+          .to eq(success: false, error: 'Admin access required')
       end
     end
 

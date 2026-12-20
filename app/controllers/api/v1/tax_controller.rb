@@ -3,7 +3,7 @@
 module Api
   module V1
     class TaxController < Api::V1::BaseController
-      before_action :admin_only!, only: %i[rates]
+      before_action -> { authorize!(action_name, :tax) }, only: %i[rates]
 
       # GET /api/v1/tax/calculate
       # Calculate tax for cart items

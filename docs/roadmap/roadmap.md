@@ -60,7 +60,7 @@ flowchart LR
 ## Phase 1 · Unification and clean-up
 **Goal:** one way to do each thing, and Swagger as a source of truth checked by CI.
 
-- **Authorization:** only policies through `before_action`. Remove `ensure_admin!` and the scattered `admin_only!` calls. Use the idle `DiscountPolicy`, `PromotionPolicy` and `CategoryPolicy` ([KI-018](../known-issues.md#ki-018)). *Partly done: categories, discounts, promotions, variants and returns use their policies; `ensure_admin!` is gone; orders, order items, payments, payment methods, stock alerts, shipping, tax and statistics still call `admin_only!`.*
+- **Authorization:** only policies through `before_action`. Remove `ensure_admin!` and the scattered `admin_only!` calls. Use the idle `DiscountPolicy`, `PromotionPolicy` and `CategoryPolicy` ([KI-018](../known-issues.md#ki-018)). *Done: every controller authorizes through a policy (`authorize!`, `admin_actions`, `policy_scope`); `ensure_admin!` and `admin_only!` are gone.*
 - **Pagination:** only `Common::Pagination`, capped at 100 records per page, the same meta shape on every list endpoint. *Done.*
 - **Dead code:** remove what [KI-017](../known-issues.md#ki-017) lists, fix `make docs` ([KI-019](../known-issues.md#ki-019)). *Mostly done; `Payments::PaymentProcessorService` and the `payment_histories` table remain. `make docs` works.*
 - **Contract tests:** rswag for every endpoint. A CI check comparing routes with Swagger paths and YAML with JSON ([KI-015](../known-issues.md#ki-015)). *The route check exists (`api_documentation_spec.rb`); response-schema specs for every endpoint remain.*
