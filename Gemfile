@@ -47,7 +47,7 @@ gem 'rswag-ui'
 gem 'kaminari'
 
 # Search (Elasticsearch, SEARCH_BACKEND=elasticsearch)
-gem 'elasticsearch', '~> 9.5'
+gem 'elasticsearch', '~> 9.6'
 gem 'searchkick', '~> 6.2'
 
 group :development, :test do
