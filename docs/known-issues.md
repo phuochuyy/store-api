@@ -17,7 +17,7 @@ Bugs and risks found while reading the code. **Each issue is described only here
 
 When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fixed** line to its details. Don't delete rows, so the history is kept.
 
-**Current status:** 41 issues recorded, 39 fixed, 1 no longer applies, 1 open ([KI-040](#ki-040)).
+**Current status:** 42 issues recorded, 40 fixed, 1 no longer applies, 1 open ([KI-040](#ki-040)).
 
 ## Overview
 
@@ -64,6 +64,7 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 | [KI-039](#ki-039) | High | Any customer can list every discount code; the admin discount API is mostly broken | ✅ reproduced | fixed |
 | [KI-040](#ki-040) | Medium | Generated coupon codes cannot be redeemed | ✅ reproduced | open |
 | [KI-041](#ki-041) | Medium | Admin updates of products, brands, categories and promotions require every field | ✅ reproduced | fixed |
+| [KI-042](#ki-042) | High | Updating the profile changes nothing; uploading or removing an avatar always fails | ✅ reproduced | fixed |
 
 ---
 
@@ -542,3 +543,17 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
   - [params_validator.rb](../app/validators/params_validator.rb): a validator built with `.for(record, params)` checks the params merged over the record's current values, so an update only sends what changes. All five params validators use it.
   - An upload without an image file answers 422. A date that isn't `YYYY-MM-DD` answers 422.
   - Swagger rewritten from the code for these endpoints. Contract specs: [products_spec.rb](../spec/requests/api/v1/products_spec.rb), [brands_spec.rb](../spec/requests/api/v1/brands_spec.rb), [categories_spec.rb](../spec/requests/api/v1/categories_spec.rb), [notifications_spec.rb](../spec/requests/api/v1/notifications_spec.rb), [stock_alerts_spec.rb](../spec/requests/api/v1/stock_alerts_spec.rb), [shipping_and_tax_spec.rb](../spec/requests/api/v1/shipping_and_tax_spec.rb).
+
+### KI-042
+**Updating the profile changes nothing; uploading or removing an avatar always fails** · High
+
+- **Where:** [users/profile_controller.rb](../app/controllers/api/v1/users/profile_controller.rb), [profile_avatar_service.rb](../app/services/users/profile_avatar_service.rb), [user.rb](../app/models/user.rb).
+- **Reproduce:**
+  - `PATCH /api/v1/users/profile` with `{ "profile": { "first_name": "Bob" } }` answers 200 and the profile is unchanged: the controller read `profile_params[:profile]`, one level too deep, so the service always got no fields. An invalid phone number also answered 200.
+  - `POST /api/v1/users/profile/avatar` answers 422 "undefined method 'attach' for nil" and `DELETE` answers 422 "undefined method 'purge' for nil": `User` had a never-written `avatar` string column and no Active Storage attachment.
+- **Fixed:**
+  - The update passes the permitted fields (now including `date_of_birth` and `name`) and changes only those; invalid values answer 422.
+  - `User has_one_attached :avatar`; a migration drops the `users.avatar` column. Uploads accept JPEG, PNG, GIF and WebP up to 5 MB; removing a missing avatar answers 422.
+  - Every profile action answers `{ profile: ... }`, as the Swagger docs said. `GET` used to answer the profile directly in `data`.
+  - `ProfileService` and `ProfilePreferencesService`, which no route reached, are removed.
+  - [profile_spec.rb](../spec/requests/api/v1/profile_spec.rb).
