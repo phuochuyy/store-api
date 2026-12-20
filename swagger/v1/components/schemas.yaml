@@ -247,6 +247,8 @@ OrderItem:
 # Discount & Promotion schemas
 Discount:
   type: object
+  required: [id, name, discount_type, value, minimum_amount, used_count, is_active, code, applies_to,
+             is_available, is_current, is_expired, within_usage_limit, created_at, updated_at]
   properties:
     id:
       type: integer
@@ -256,14 +258,16 @@ Discount:
       example: "Summer Sale"
     description:
       type: string
+      nullable: true
       example: "20% off all products"
     discount_type:
       type: string
-      enum: [percentage, fixed_amount]
+      enum: [percentage, fixed_amount, free_shipping]
       example: "percentage"
-    discount_value:
+    value:
       type: string
       format: decimal
+      description: Percent off, amount off, or 0 for free shipping
       example: "20.0"
     minimum_amount:
       type: string
@@ -272,22 +276,142 @@ Discount:
     maximum_discount:
       type: string
       format: decimal
+      nullable: true
       example: "50.0"
+    usage_limit:
+      type: integer
+      nullable: true
+      example: 500
+    used_count:
+      type: integer
+      example: 12
     start_date:
       type: string
       format: date-time
+      nullable: true
     end_date:
       type: string
       format: date-time
-    active:
+      nullable: true
+    is_active:
       type: boolean
       example: true
+    code:
+      type: string
+      example: "SUMMER20"
+    applies_to:
+      type: string
+      enum: [all, products, categories, brands]
+      example: "all"
+    applies_to_ids:
+      type: string
+      nullable: true
+      description: Comma-separated ids of the products, categories or brands
+      example: "3,7"
+    conditions:
+      nullable: true
+      description: Free-form JSON stored with the discount
+    is_available:
+      type: boolean
+      description: Active, current and within its usage limit
+    is_current:
+      type: boolean
+    is_expired:
+      type: boolean
+    within_usage_limit:
+      type: boolean
     created_at:
       type: string
       format: date-time
     updated_at:
       type: string
       format: date-time
+
+DiscountRequest:
+  type: object
+  required: [discount]
+  properties:
+    discount:
+      type: object
+      description: On create, name, discount_type, value and code are required. On update, send only what changes.
+      properties:
+        name:
+          type: string
+          example: "Summer Sale"
+        description:
+          type: string
+        discount_type:
+          type: string
+          enum: [percentage, fixed_amount, free_shipping]
+        value:
+          type: number
+          description: 0 to 100 for percentage, more than 0 for fixed_amount, 0 for free_shipping
+          example: 20
+        minimum_amount:
+          type: number
+        maximum_discount:
+          type: number
+        usage_limit:
+          type: integer
+        start_date:
+          type: string
+          format: date-time
+        end_date:
+          type: string
+          format: date-time
+        is_active:
+          type: boolean
+        code:
+          type: string
+          description: Letters, digits and underscores; stored in upper case
+          example: "SUMMER20"
+        applies_to:
+          type: string
+          enum: [all, products, categories, brands]
+          default: all
+        applies_to_ids:
+          type: string
+          example: "3,7"
+        conditions:
+          type: string
+          description: A JSON document
+
+DiscountStats:
+  type: object
+  required: [total_usage, remaining_usage, total_orders, total_discount_given, average_discount, recent_usage]
+  properties:
+    total_usage:
+      type: integer
+      example: 12
+    remaining_usage:
+      type: integer
+      nullable: true
+      description: Null when the discount has no usage limit
+      example: 488
+    total_orders:
+      type: integer
+      example: 12
+    total_discount_given:
+      type: string
+      format: decimal
+      example: "240.0"
+    average_discount:
+      type: string
+      format: decimal
+      nullable: true
+      example: "20.0"
+    recent_usage:
+      type: array
+      items:
+        type: object
+        required: [ordered_at, discount_amount]
+        properties:
+          ordered_at:
+            type: string
+            format: date-time
+          discount_amount:
+            type: string
+            format: decimal
 
 Promotion:
   type: object

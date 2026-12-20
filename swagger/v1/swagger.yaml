@@ -338,6 +338,10 @@ components:
       "$ref": "./components/schemas.yaml#/OrderItem"
     Discount:
       "$ref": "./components/schemas.yaml#/Discount"
+    DiscountRequest:
+      "$ref": "./components/schemas.yaml#/DiscountRequest"
+    DiscountStats:
+      "$ref": "./components/schemas.yaml#/DiscountStats"
     Promotion:
       "$ref": "./components/schemas.yaml#/Promotion"
     Notification:

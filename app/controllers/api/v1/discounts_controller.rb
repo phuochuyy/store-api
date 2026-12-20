@@ -1,10 +1,9 @@
 module Api
   module V1
     class DiscountsController < Api::V1::BaseController
+      # Authorized before the lookup: only admins list or read discount codes (KI-039).
+      before_action -> { authorize!(action_name, Discount) }, except: %i[validate]
       before_action :set_discount, only: %i[show update destroy stats generate_codes]
-      before_action lambda {
-        authorize!(action_name, @discount || Discount)
-      }, only: %i[create update destroy stats generate_codes]
 
       def index
         filters = extract_filters
@@ -16,17 +15,11 @@ module Api
       end
 
       def show
-        result = ::Discounts::DiscountService.find_discount(@discount.id)
-
-        if result[:error]
-          render_error(result[:error], :not_found)
-        else
-          render_success(result, 'Discount retrieved successfully')
-        end
+        render_success({ discount: DiscountSerializer.new(@discount).as_json }, 'Discount retrieved successfully')
       end
 
       def create
-        validator = DiscountValidator.new(discount_params)
+        validator = DiscountValidator.for(nil, discount_params)
 
         unless validator.valid?
           return render_error('Validation failed', :unprocessable_content, validator.errors.full_messages)
@@ -35,14 +28,15 @@ module Api
         result = ::Discounts::DiscountService.create_discount(discount_params)
 
         if result[:success]
-          render_success(result[:discount], 'Discount created successfully', :created)
+          render_success({ discount: DiscountSerializer.new(result[:discount]).as_json },
+                         'Discount created successfully', :created)
         else
           render_error('Discount could not be created', :unprocessable_content, result[:errors])
         end
       end
 
       def update
-        validator = DiscountValidator.new(discount_params)
+        validator = DiscountValidator.for(@discount, discount_params)
 
         unless validator.valid?
           return render_error('Validation failed', :unprocessable_content, validator.errors.full_messages)
@@ -51,7 +45,8 @@ module Api
         result = ::Discounts::DiscountService.update_discount(@discount, discount_params)
 
         if result[:success]
-          render_success(result[:discount], 'Discount updated successfully')
+          render_success({ discount: DiscountSerializer.new(result[:discount]).as_json },
+                         'Discount updated successfully')
         else
           render_error('Discount could not be updated', :unprocessable_content, result[:errors])
         end
@@ -79,7 +74,7 @@ module Api
         result = ::Discounts::DiscountService.generate_discount_codes(@discount, quantity)
 
         if result[:success]
-          render_success({ codes: result[:codes] }, "#{quantity} discount codes generated successfully")
+          render_success({ codes: result[:codes] }, "#{quantity} discount codes generated successfully", :created)
         else
           render_error(result[:error], :unprocessable_content)
         end
@@ -87,7 +82,7 @@ module Api
 
       def validate
         code = params[:code]
-        order_amount = params[:order_amount]&.to_f || 0
+        order_amount = params[:order_amount].to_s.to_d
         order_items = params[:order_items] || []
 
         return render_error('Discount code is required', :unprocessable_content) if code.blank?
