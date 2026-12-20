@@ -63,6 +63,7 @@ ActionController::API
   - `resource` is a record, a class (for an action without a record yet, or one checked before the lookup: `authorize! :create, ProductVariant`), or a symbol for a policy without a model (`authorize! :sales, :statistics`).
   - Admin-only actions are declared in the policy with `admin_actions :confirm, :ship`. Denying one answers "Admin access required".
   - `policy_scope(Order)` gives the records the user may reach: everything for admins, the customer's own records otherwise. Load records that belong to a customer through it, so another customer's record answers 404 rather than 403 and its existence is not confirmed.
+  - Records only their owner ever reaches, admins included (cart, wishlist item, comparison, address, notification), load through `current_user`'s association: `current_user.user_addresses.find_by(id:)`. Never load them by id alone ([KI-038](../known-issues.md#ki-038)).
 
 ## Response format (keep it)
 
