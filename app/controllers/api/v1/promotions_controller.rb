@@ -25,7 +25,7 @@ module Api
       end
 
       def create
-        validator = PromotionValidator.new(promotion_params)
+        validator = PromotionValidator.for(nil, promotion_params)
 
         unless validator.valid?
           return render_error('Validation failed', :unprocessable_content, validator.errors.full_messages)
@@ -41,7 +41,7 @@ module Api
       end
 
       def update
-        validator = PromotionValidator.new(promotion_params)
+        validator = PromotionValidator.for(@promotion, promotion_params)
 
         unless validator.valid?
           return render_error('Validation failed', :unprocessable_content, validator.errors.full_messages)

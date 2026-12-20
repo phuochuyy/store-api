@@ -27,7 +27,7 @@ module Api
       end
 
       def create
-        validator = CategoryValidator.new(category_params)
+        validator = CategoryValidator.for(nil, category_params)
         unless validator.valid?
           return render_error('Validation failed', :unprocessable_content, validator.errors.full_messages)
         end
@@ -43,7 +43,7 @@ module Api
       end
 
       def update
-        validator = CategoryValidator.new(category_params)
+        validator = CategoryValidator.for(@category, category_params)
         unless validator.valid?
           return render_error('Validation failed', :unprocessable_content, validator.errors.full_messages)
         end

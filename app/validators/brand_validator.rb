@@ -1,6 +1,5 @@
 class BrandValidator
-  include ActiveModel::Model
-  include ActiveModel::Attributes
+  include ParamsValidator
 
   attribute :name, :string
   attribute :description, :string

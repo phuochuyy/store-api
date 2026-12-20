@@ -46,7 +46,6 @@ module Brands
         brand.destroy
         { success: true }
       end
-
     end
   end
 end

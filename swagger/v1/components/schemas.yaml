@@ -25,6 +25,8 @@ User:
 
 Product:
   type: object
+  required: [id, name, description, price, stock_quantity, in_stock, image_url, specifications, brand, category,
+             created_at, updated_at]
   properties:
     id:
       type: integer
@@ -37,6 +39,7 @@ Product:
       example: "The most advanced iPhone"
     price:
       type: string
+      format: decimal
       example: "999.99"
     stock_quantity:
       type: integer
@@ -48,10 +51,15 @@ Product:
       type: string
       nullable: true
       example: "https://example.com/image.jpg"
+    specifications:
+      type: object
+      nullable: true
+      additionalProperties: true
+      example: {"storage": "256GB"}
     brand:
-      $ref: '#/components/schemas/Brand'
+      $ref: '#/components/schemas/NamedRef'
     category:
-      $ref: '#/components/schemas/Category'
+      $ref: '#/components/schemas/NamedRef'
     created_at:
       type: string
       format: date-time
@@ -59,8 +67,49 @@ Product:
       type: string
       format: date-time
 
+NamedRef:
+  type: object
+  required: [id, name]
+  properties:
+    id:
+      type: integer
+      example: 1
+    name:
+      type: string
+      example: "Apple"
+
+ProductRequest:
+  type: object
+  required: [product]
+  properties:
+    product:
+      type: object
+      description: On create every field but specifications is required. On update, send only what changes.
+      properties:
+        name:
+          type: string
+          example: "iPhone 15 Pro"
+        description:
+          type: string
+          description: 10 to 1000 characters
+        price:
+          type: number
+          example: 999.99
+        stock_quantity:
+          type: integer
+          example: 50
+        brand_id:
+          type: integer
+        category_id:
+          type: integer
+        specifications:
+          type: string
+          description: A JSON object
+          example: "{\"storage\": \"256GB\"}"
+
 Brand:
   type: object
+  required: [id, name, description, products_count, created_at, updated_at]
   properties:
     id:
       type: integer
@@ -83,6 +132,7 @@ Brand:
 
 Category:
   type: object
+  required: [id, name, description, products_count, created_at, updated_at]
   properties:
     id:
       type: integer
@@ -455,67 +505,122 @@ Promotion:
 # Notification schemas
 Notification:
   type: object
+  required: [id, notification_type, title, message, read, read_at, sent_at, metadata, created_at, updated_at, user]
   properties:
     id:
       type: integer
       example: 1
-    user_id:
-      type: integer
-      example: 1
+    notification_type:
+      type: string
+      enum: [stock_alert, order_update, order_confirmed, order_cancelled, order_shipped, order_delivered, order_confirmed_admin, order_cancelled_admin, order_shipped_admin, order_delivered_admin, payment_update, system_alert, promotion, review_approved, review_rejected, wishlist_reminder, price_drop, product_available, password_reset_success, account_deactivated, order_reminder]
+      example: "order_shipped"
     title:
       type: string
-      example: "Order Confirmed"
+      example: "Order shipped"
     message:
       type: string
-      example: "Your order #123 has been confirmed"
+      example: "Your order ORD-1001 is on its way"
     read:
       type: boolean
       example: false
-    notification_type:
+    read_at:
       type: string
-      enum: [order, promotion, system]
-      example: "order"
+      format: date-time
+      nullable: true
+    sent_at:
+      type: string
+      format: date-time
+      nullable: true
+    metadata:
+      type: object
+      nullable: true
+      additionalProperties: true
     created_at:
       type: string
       format: date-time
     updated_at:
       type: string
       format: date-time
+    user:
+      type: object
+      required: [id, name, email]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
 
 # Stock Alert schemas
 StockAlert:
   type: object
+  required: [id, product_id, product_name, alert_type, threshold, current_stock, status, message, triggered_at, resolved_at, created_at]
   properties:
     id:
       type: integer
       example: 1
     product_id:
       type: integer
-      example: 1
+      example: 12
+    product_name:
+      type: string
+      example: "Phone X"
+    alert_type:
+      type: string
+      enum: [low_stock, out_of_stock, critical_stock, reorder_point]
     threshold:
       type: integer
       example: 10
     current_stock:
       type: integer
-      example: 5
-    enabled:
-      type: boolean
-      example: true
-    notification_enabled:
-      type: boolean
-      example: true
-    last_triggered_at:
+      example: 3
+    status:
+      type: string
+      enum: [active, resolved, dismissed, expired]
+    message:
+      type: string
+      nullable: true
+    triggered_at:
+      type: string
+      format: date-time
+    resolved_at:
       type: string
       format: date-time
       nullable: true
-    product:
-      $ref: '#/components/schemas/Product'
     created_at:
       type: string
       format: date-time
-    updated_at:
-      type: string
-      format: date-time
+
+StockAlertDetail:
+  description: A stock alert with its severity and timing, as show and update answer it
+  allOf:
+    - $ref: '#/components/schemas/StockAlert'
+    - type: object
+      required: [severity_level, severity_score, notification_sent, duration, active_duration, updated_at]
+      properties:
+        product_sku:
+          type: integer
+          description: The product id (products have no SKU yet)
+        severity_level:
+          type: string
+          enum: [critical, high, medium, low]
+        severity_score:
+          type: integer
+          example: 2
+        notification_sent:
+          type: boolean
+        duration:
+          type: number
+          nullable: true
+          description: Seconds from trigger to resolution; null while unresolved
+        active_duration:
+          type: number
+          nullable: true
+          description: Seconds since the trigger; null once resolved
+        updated_at:
+          type: string
+          format: date-time
 
 # Payment schemas
 PaymentMethod:
@@ -700,6 +805,7 @@ Payment:
 # Common schemas
 Pagination:
   type: object
+  required: [current_page, total_pages, total_count, per_page, has_next_page, has_prev_page]
   properties:
     current_page:
       type: integer
@@ -712,7 +818,14 @@ Pagination:
       example: 12
     per_page:
       type: integer
+      description: At most 100
       example: 10
+    has_next_page:
+      type: boolean
+      example: true
+    has_prev_page:
+      type: boolean
+      example: false
 
 AuthResponse:
   type: object
@@ -815,6 +928,7 @@ VariantOption:
 # Shipping
 ShippingMethod:
   type: object
+  required: [id, name, description, base_cost, handling_fee, total_cost, estimated_days]
   properties:
     id:
       type: integer
@@ -824,25 +938,26 @@ ShippingMethod:
       example: "Standard Shipping"
     description:
       type: string
-      example: "Standard delivery in 3-5 business days"
+      nullable: true
+      example: "Delivered in 3-5 business days"
     base_cost:
-      type: string
-      format: decimal
-      example: "5.00"
+      type: number
+      example: 5.0
     handling_fee:
-      type: string
-      format: decimal
-      example: "2.00"
+      type: number
+      example: 2.0
     total_cost:
-      type: string
-      format: decimal
-      example: "7.00"
+      type: number
+      description: base_cost plus handling_fee
+      example: 7.0
     estimated_days:
       type: integer
+      nullable: true
       example: 3
 
 ShippingZone:
   type: object
+  required: [id, name, country_code, region, base_cost, cost_per_kg, free_shipping_threshold]
   properties:
     id:
       type: integer
@@ -858,22 +973,20 @@ ShippingZone:
       nullable: true
       example: "CA"
     base_cost:
-      type: string
-      format: decimal
-      example: "5.00"
+      type: number
+      example: 5.0
     cost_per_kg:
-      type: string
-      format: decimal
-      example: "2.50"
+      type: number
+      example: 2.5
     free_shipping_threshold:
-      type: string
-      format: decimal
+      type: number
       nullable: true
-      example: 100.00
+      example: 100.0
 
 # Tax
 TaxRate:
   type: object
+  required: [id, name, country_code, region, category_id, tax_rate, tax_type]
   properties:
     id:
       type: integer
@@ -893,16 +1006,13 @@ TaxRate:
       nullable: true
       example: 1
     tax_rate:
-      type: string
-      format: decimal
-      example: "8.5"
+      type: number
+      description: Percent
+      example: 8.5
     tax_type:
       type: string
       enum: [VAT, GST, Sales]
       example: "Sales"
-    is_active:
-      type: boolean
-      example: true
 
 # Returns
 ReturnRequest:
