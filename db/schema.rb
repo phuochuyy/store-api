@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -302,6 +302,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
     t.index ["is_public"], name: "index_product_comparisons_on_is_public"
     t.index ["user_id", "created_at"], name: "index_product_comparisons_on_user_id_and_created_at"
     t.index ["user_id"], name: "index_product_comparisons_on_user_id"
+  end
+
+  create_table "product_review_votes", force: :cascade do |t|
+    t.bigint "product_review_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["product_review_id", "user_id"], name: "index_product_review_votes_on_product_review_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_product_review_votes_on_user_id"
   end
 
   create_table "product_reviews", force: :cascade do |t|
@@ -605,6 +614,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
   add_foreign_key "product_comparison_items", "product_comparisons", on_delete: :cascade
   add_foreign_key "product_comparison_items", "products", on_delete: :cascade
   add_foreign_key "product_comparisons", "users"
+  add_foreign_key "product_review_votes", "product_reviews"
+  add_foreign_key "product_review_votes", "users"
   add_foreign_key "product_reviews", "products"
   add_foreign_key "product_reviews", "users"
   add_foreign_key "product_variants", "products"

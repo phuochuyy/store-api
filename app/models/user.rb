@@ -33,6 +33,7 @@ class User < ApplicationRecord
   has_many :return_requests, dependent: :destroy
   has_many :coupons, dependent: :nullify
   has_many :product_reviews, dependent: :destroy
+  has_many :product_review_votes, dependent: :destroy
   has_many :product_wishlists, dependent: :destroy
   has_many :product_comparisons, dependent: :destroy
   has_many :stock_movements, dependent: :destroy

@@ -5,9 +5,9 @@
 This document only summarizes and explains the reasons. For the exact columns, read `schema.rb`.
 
 ## Numbers
-- **35 tables**, 3 of them from Active Storage.
-- **44 foreign keys.** 2 use `on_delete: :cascade` (`product_comparison_items`), 2 use `:nullify` (`jwt_blacklist_tokens`, `payment_webhook_events`).
-- **136 indexes.**
+- **36 tables**, 3 of them from Active Storage.
+- **46 foreign keys.** 2 use `on_delete: :cascade` (`product_comparison_items`), 2 use `:nullify` (`jwt_blacklist_tokens`, `payment_webhook_events`).
+- **138 indexes.**
 
 ## Table groups
 
@@ -15,7 +15,7 @@ This document only summarizes and explains the reasons. For the exact columns, r
 |---|---|
 | Identity | `users`, `user_addresses`, `password_reset_tokens`, `jwt_blacklist_tokens` |
 | Catalog | `brands`, `categories`, `products`, `product_variants`, `variant_options` |
-| Engagement | `product_reviews`, `product_wishlists`, `product_comparisons`, `product_comparison_items` |
+| Engagement | `product_reviews`, `product_review_votes`, `product_wishlists`, `product_comparisons`, `product_comparison_items` |
 | Inventory | `stock_movements`, `stock_alerts` |
 | Cart | `carts`, `cart_items` |
 | Order | `orders`, `order_items` |
@@ -57,7 +57,7 @@ erDiagram
 - **Unique:**
   - `users.email`, `product_variants.sku`, `discounts.code`, `coupons.code`, `payments.transaction_id`
   - `(cart_id, product_id)` on `cart_items` (so a cart cannot hold two variants of one product; phase E1 fixes this)
-  - `(user_id, product_id)` on `product_reviews` and `product_wishlists`
+  - `(user_id, product_id)` on `product_reviews` and `product_wishlists`; `(product_review_id, user_id)` on `product_review_votes`
 - **Money:** `decimal(10,2)`. Never float.
 - **Statuses:** stored as `string`, with Rails `enum` using string values, not native PostgreSQL enums.
 

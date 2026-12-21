@@ -17,7 +17,7 @@ Bugs and risks found while reading the code. **Each issue is described only here
 
 When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fixed** line to its details. Don't delete rows, so the history is kept.
 
-**Current status:** 42 issues recorded, 40 fixed, 1 no longer applies, 1 open ([KI-040](#ki-040)).
+**Current status:** 43 issues recorded, 41 fixed, 1 no longer applies, 1 open ([KI-040](#ki-040)).
 
 ## Overview
 
@@ -65,6 +65,7 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 | [KI-040](#ki-040) | Medium | Generated coupon codes cannot be redeemed | ✅ reproduced | open |
 | [KI-041](#ki-041) | Medium | Admin updates of products, brands, categories and promotions require every field | ✅ reproduced | fixed |
 | [KI-042](#ki-042) | High | Updating the profile changes nothing; uploading or removing an avatar always fails | ✅ reproduced | fixed |
+| [KI-043](#ki-043) | High | Reviews can never be approved and expose every reviewer's email | ✅ reproduced | fixed |
 
 ---
 
@@ -557,3 +558,21 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
   - Every profile action answers `{ profile: ... }`, as the Swagger docs said. `GET` used to answer the profile directly in `data`.
   - `ProfileService` and `ProfilePreferencesService`, which no route reached, are removed.
   - [profile_spec.rb](../spec/requests/api/v1/profile_spec.rb).
+
+### KI-043
+**Reviews can never be approved and expose every reviewer's email** · High
+
+- **Where:** [reviews_controller.rb](../app/controllers/api/v1/products/reviews_controller.rb), [product_review.rb](../app/models/product_review.rb), [product_review_policy.rb](../app/policies/product_review_policy.rb).
+- **Reproduce:**
+  - Every new or edited review is `pending`, the lists only show `approved` reviews, and no endpoint changes the status: no review ever appears.
+  - `GET /api/v1/products/reviews` answers each author's email to any signed-in user.
+  - A reviewer sends `verified_purchase: true` and gets the badge without buying the product.
+  - `POST /api/v1/products/reviews/:id/helpful` adds one each time it is called, by anyone, the author included; `DELETE` on the same path adds one too.
+  - `GET /api/v1/products/reviews/:id` shows anyone's pending or rejected review.
+- **Fixed:**
+  - `PATCH /api/v1/products/reviews/:id/moderate` (admin) approves or rejects a review and notifies the author. Admins list the moderation queue with `?status=pending`.
+  - Reviews show the author's id and name only.
+  - `verified_purchase` is set when the author received the product in a delivered order, and is no longer accepted from the request.
+  - New `product_review_votes` table: one helpful vote per user and review, not on one's own review nor on a review that isn't approved. `DELETE …/helpful` takes the vote back; `helpful_count` is its counter cache.
+  - Reviews load through `ProductReviewPolicy::Scope`: another customer's review that isn't approved answers 404.
+  - Swagger rewritten from the code; [reviews_spec.rb](../spec/requests/api/v1/reviews_spec.rb).

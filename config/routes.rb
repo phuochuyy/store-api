@@ -35,7 +35,8 @@ Rails.application.routes.draw do
         resources :reviews, only: %i[index show update destroy], controller: 'reviews' do
           member do
             post :helpful
-            delete :helpful
+            delete :helpful, action: :remove_helpful
+            patch :moderate
           end
         end
 

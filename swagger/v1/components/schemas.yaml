@@ -1261,16 +1261,17 @@ UserAddressRequest:
 # Product Reviews
 ProductReview:
   type: object
+  required: [id, user, product, rating, title, content, status, verified_purchase, helpful_count, created_at,
+             updated_at]
   properties:
     id:
       type: integer
       example: 1
-    user_id:
-      type: integer
-      example: 1
-    product_id:
-      type: integer
-      example: 1
+    user:
+      description: The author, by name only
+      $ref: '#/components/schemas/NamedRef'
+    product:
+      $ref: '#/components/schemas/NamedRef'
     rating:
       type: integer
       minimum: 1
@@ -1284,26 +1285,42 @@ ProductReview:
       type: string
       nullable: true
       example: "This product exceeded my expectations"
-    helpful_count:
-      type: integer
-      example: 10
-    verified_purchase:
-      type: boolean
-      example: true
     status:
       type: string
       enum: [pending, approved, rejected]
+      description: Only approved reviews are shown to other customers
       example: "approved"
-    user:
-      $ref: '#/components/schemas/User'
-    product:
-      $ref: '#/components/schemas/Product'
+    verified_purchase:
+      type: boolean
+      description: Set when the author received the product in a delivered order
+      example: true
+    helpful_count:
+      type: integer
+      description: How many other users marked the review as helpful
+      example: 10
     created_at:
       type: string
       format: date-time
     updated_at:
       type: string
       format: date-time
+
+ProductReviewRequest:
+  type: object
+  required: [review]
+  properties:
+    review:
+      type: object
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        title:
+          type: string
+          maxLength: 255
+        content:
+          type: string
 
 # Product Wishlists
 ProductWishlist:

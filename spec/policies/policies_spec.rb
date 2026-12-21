@@ -26,6 +26,7 @@ RSpec.describe 'Policies' do
     Category => %i[create update destroy],
     Discount => %i[index show create update destroy stats generate_codes],
     Promotion => %i[create update destroy stats],
+    ProductReview => %i[moderate],
     ReturnRequest => %i[update],
     User => %i[index create destroy revoke_all_tokens],
     statistics: %i[dashboard inventory sales],
@@ -73,6 +74,17 @@ RSpec.describe 'Policies' do
       expect(allowed?(customer, review, :destroy)).to be true
       expect(allowed?(admin, review, :destroy)).to be true
       expect(denial(stranger, review, :destroy)).to eq('You can only delete your own reviews')
+    end
+
+    it 'shows customers approved reviews and their own, and admins every review' do
+      approved = create(:product_review)
+      pending_mine = create(:product_review, :pending, user: customer)
+      pending_other = create(:product_review, :pending)
+
+      expect(ProductReviewPolicy::Scope.new(customer, ProductReview).resolve)
+        .to contain_exactly(approved, pending_mine)
+      expect(ProductReviewPolicy::Scope.new(admin, ProductReview).resolve)
+        .to contain_exactly(approved, pending_mine, pending_other)
     end
   end
 
