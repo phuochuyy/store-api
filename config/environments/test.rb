@@ -42,7 +42,7 @@ Rails.application.configure do
   rescue LoadError, Redis::BaseError, Errno::ECONNREFUSED
     # Fallback to memory store if Redis not available
     config.cache_store = :memory_store
-    Rails.logger.warn 'Redis not available for test environment, using memory store' if defined?(Rails)
+    warn 'Redis not available for test environment, using memory store'
   end
 
   # Render exception templates for rescuable exceptions and raise for other exceptions.
