@@ -3,7 +3,7 @@ source 'https://rubygems.org'
 # Core Rails
 gem 'bootsnap', require: false
 gem 'ostruct'
-gem 'pg', '~> 1.1'
+gem 'pg', '~> 1.7'
 gem 'puma', '>= 5.0'
 gem 'rails', '~> 8.1.4'
 gem 'tzinfo-data', platforms: %i[windows jruby]
@@ -14,7 +14,7 @@ gem 'jwt'
 
 # Redis (for caching and background jobs)
 gem 'hiredis-client'
-gem 'redis', '~> 6.0'
+gem 'redis', '~> 6.1'
 
 # Rate Limiting
 gem 'rack-attack'
@@ -47,7 +47,7 @@ gem 'rswag-ui'
 gem 'kaminari'
 
 # Search (Elasticsearch, SEARCH_BACKEND=elasticsearch)
-gem 'elasticsearch', '~> 9.5'
+gem 'elasticsearch', '~> 9.6'
 gem 'searchkick', '~> 6.2'
 
 group :development, :test do
