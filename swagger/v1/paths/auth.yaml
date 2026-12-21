@@ -2,88 +2,101 @@ login:
   post:
     tags:
       - Authentication
-    summary: User login
-    description: Authenticate user with email and password
+    summary: "Sign in"
+    description: "Answers an access token, a refresh token and the user."
     security: []
+    parameters:
+      - name: X-Device-ID
+        in: header
+        required: false
+        description: Ties the tokens to a device; defaults to a hash of the User-Agent
+        schema:
+          type: string
     requestBody:
       required: true
       content:
         application/json:
           schema:
             type: object
-            required:
-              - email
-              - password
+            required: [email, password]
             properties:
               email:
                 type: string
                 format: email
-                example: "user@example.com"
               password:
                 type: string
-                format: password
-                example: "password123"
     responses:
       '200':
-        description: Login successful
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/AuthResponse'
-      '401':
-        description: Invalid credentials
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
-            example:
-              success: false
-              error: "Invalid email or password"
-              status: "unauthorized"
-
-register:
-  post:
-    tags:
-      - Authentication
-    summary: User registration
-    description: Register a new user account
-    security: []
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            required:
-              - name
-              - email
-              - password
-              - password_confirmation
-            properties:
-              name:
-                type: string
-                example: "John Doe"
-              email:
-                type: string
-                format: email
-                example: "john@example.com"
-              password:
-                type: string
-                format: password
-                example: "password123"
-              password_confirmation:
-                type: string
-                format: password
-                example: "password123"
-    responses:
-      '201':
-        description: User registered successfully
+        description: "Signed in"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/AuthResponse'
       '400':
-        description: Validation error
+        description: "Email or password missing"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Wrong email or password (the same answer for both)"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '403':
+        description: "Email not verified, when REQUIRE_EMAIL_VERIFICATION is true"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+
+register:
+  post:
+    tags:
+      - Authentication
+    summary: "Create an account"
+    description: "Fields go at the top level or under user. The role field is only taken from an admin token; anyone else gets customer."
+    security: []
+    parameters:
+      - name: X-Device-ID
+        in: header
+        required: false
+        description: Ties the tokens to a device; defaults to a hash of the User-Agent
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email, password, password_confirmation, name, first_name, last_name]
+            properties:
+              name:
+                type: string
+              first_name:
+                type: string
+              last_name:
+                type: string
+              email:
+                type: string
+                format: email
+              password:
+                type: string
+              password_confirmation:
+                type: string
+              role:
+                type: string
+    responses:
+      '201':
+        description: "Account created and signed in"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/AuthResponse'
+      '422':
+        description: "Invalid or taken email, weak password, ..."
         content:
           application/json:
             schema:
@@ -93,31 +106,29 @@ me:
   get:
     tags:
       - Authentication
-    summary: Get current user
-    description: Get information about the currently authenticated user
+    summary: "The signed-in user"
+    description: "Who the token belongs to."
     security:
       - bearerAuth: []
     responses:
       '200':
-        description: User information retrieved successfully
+        description: "User"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
-                  type: object
-                  properties:
-                    user:
-                      $ref: '../components/schemas.yaml#/User'
+                  $ref: '../components/schemas.yaml#/User'
                 message:
                   type: string
-                  example: "User information retrieved successfully"
+                  example: "User retrieved successfully"
       '401':
-        description: Unauthorized
+        description: "Missing, invalid, expired or revoked token"
         content:
           application/json:
             schema:
@@ -127,17 +138,18 @@ logout:
   post:
     tags:
       - Authentication
-    summary: User logout
-    description: Logout the current user and invalidate the JWT token
+    summary: "Sign out everywhere"
+    description: "Revokes this token and every other token of the user."
     security:
       - bearerAuth: []
     responses:
       '200':
-        description: Logout successful
+        description: "Signed out"
         content:
           application/json:
             schema:
               type: object
+              required: [success, message]
               properties:
                 success:
                   type: boolean
@@ -146,7 +158,13 @@ logout:
                   type: string
                   example: "Logged out successfully"
       '401':
-        description: Unauthorized
+        description: "Missing, invalid, expired or revoked token"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '503':
+        description: "The revocation store is unreachable"
         content:
           application/json:
             schema:
@@ -156,36 +174,51 @@ refresh_token:
   post:
     tags:
       - Authentication
-    summary: Refresh JWT token
-    description: Refresh the JWT token using refresh token
+    summary: "Exchange a refresh token"
+    description: "Rotation: the refresh token used is revoked and a new pair is answered."
     security: []
+    parameters:
+      - name: X-Device-ID
+        in: header
+        required: false
+        description: Ties the tokens to a device; defaults to a hash of the User-Agent
+        schema:
+          type: string
     requestBody:
       required: true
       content:
         application/json:
           schema:
             type: object
-            required:
-              - refresh_token
+            required: [refresh_token]
             properties:
               refresh_token:
                 type: string
-                example: "eyJhbGciOiJIUzI1NiJ9..."
     responses:
       '200':
-        description: Token refreshed successfully
+        description: "New tokens"
         content:
           application/json:
             schema:
-              $ref: '../components/schemas.yaml#/AuthResponse'
+              type: object
+              required: [success, data, message]
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: '../components/schemas.yaml#/AuthTokens'
+                message:
+                  type: string
+                  example: "Token refreshed successfully"
       '400':
-        description: Bad request
+        description: "No refresh token"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
-        description: Unauthorized
+        description: "Invalid, expired or already used refresh token"
         content:
           application/json:
             schema:
@@ -195,30 +228,26 @@ verify_email:
   get:
     tags:
       - Authentication
-    summary: Verify email address
-    description: Verify user email address using verification token
+    summary: "Verify an email address"
+    description: "The link in the verification email."
     security: []
     parameters:
-      - name: token
-        in: query
-        required: true
-        description: Email verification token
-        schema:
-          type: string
-          example: "abc123def456"
+      - {name: token, in: query, required: false, description: "From the verification email", schema: {type: string}}
     responses:
       '200':
-        description: Email verified successfully
+        description: "Verified"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [user]
                   properties:
                     user:
                       $ref: '../components/schemas.yaml#/User'
@@ -226,19 +255,19 @@ verify_email:
                   type: string
                   example: "Email verified successfully"
       '400':
-        description: Bad request
+        description: "No token"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Invalid or expired token
+        description: "Unknown token"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '422':
-        description: Email already verified
+        description: "Already verified"
         content:
           application/json:
             schema:
@@ -248,8 +277,8 @@ resend_verification:
   post:
     tags:
       - Authentication
-    summary: Resend verification email
-    description: Resend email verification token to user
+    summary: "Send the verification email again"
+    description: "The answer is the same whether or not the address has an account or is already verified."
     security: []
     requestBody:
       required: true
@@ -257,41 +286,28 @@ resend_verification:
         application/json:
           schema:
             type: object
-            required:
-              - email
+            required: [email]
             properties:
               email:
                 type: string
                 format: email
-                example: "user@example.com"
     responses:
       '200':
-        description: Verification email sent successfully
+        description: "Accepted"
         content:
           application/json:
             schema:
               type: object
+              required: [success, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 message:
                   type: string
-                  example: "Verification email sent successfully"
+                  example: "If the account exists and is not verified yet, a verification email is on its way."
       '400':
-        description: Bad request
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
-      '404':
-        description: User not found
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
-      '422':
-        description: Email already verified
+        description: "No email"
         content:
           application/json:
             schema:
@@ -301,8 +317,8 @@ revoke_all_tokens:
   post:
     tags:
       - Authentication
-    summary: Revoke all tokens (Admin only)
-    description: Revoke all tokens for a specific user (Admin only)
+    summary: "Sign out all of a user's sessions (admin)"
+    description: "Raises the user's token version, so every token stops working."
     security:
       - bearerAuth: []
     requestBody:
@@ -311,19 +327,18 @@ revoke_all_tokens:
         application/json:
           schema:
             type: object
-            required:
-              - user_id
+            required: [user_id]
             properties:
               user_id:
                 type: integer
-                example: 1
     responses:
       '200':
-        description: All tokens revoked successfully
+        description: "Revoked"
         content:
           application/json:
             schema:
               type: object
+              required: [success, message]
               properties:
                 success:
                   type: boolean
@@ -332,63 +347,90 @@ revoke_all_tokens:
                   type: string
                   example: "All tokens for user have been revoked"
       '400':
-        description: Bad request
+        description: "No user_id"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
-        description: Unauthorized
+        description: "Missing, invalid, expired or revoked token"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '403':
-        description: Forbidden (Admin only)
+        description: "Admin access required"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: User not found
+        description: "User not found"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
+      '503':
+        description: "The revocation store is unreachable"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+
 auth_password_reset:
   post:
     tags:
-    - Authentication
-    summary: Request a password reset email
+      - Authentication
+    summary: "Ask for a password reset email"
+    description: "The answer is the same whether or not the address has an account."
     security: []
-    responses:
-      '200':
-        description: Request a password reset email
     requestBody:
+      required: true
       content:
         application/json:
           schema:
             type: object
+            required: [email]
             properties:
               email:
                 type: string
-            required:
-            - email
+                format: email
+    responses:
+      '200':
+        description: "Accepted"
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message]
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                message:
+                  type: string
+                  example: "If the account exists, password reset instructions will be emailed."
+      '400':
+        description: "No email"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 auth_password_reset_confirm:
   post:
     tags:
-    - Authentication
-    summary: Reset a password using the emailed token
+      - Authentication
+    summary: "Set a new password with a reset token"
+    description: "Uses the token once and signs out every session."
     security: []
-    responses:
-      '200':
-        description: Reset a password using the emailed token
     requestBody:
+      required: true
       content:
         application/json:
           schema:
             type: object
+            required: [token, new_password, password_confirmation]
             properties:
               token:
                 type: string
@@ -396,26 +438,62 @@ auth_password_reset_confirm:
                 type: string
               password_confirmation:
                 type: string
-            required:
-            - token
-            - new_password
-            - password_confirmation
+    responses:
+      '200':
+        description: "Password reset"
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message]
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                message:
+                  type: string
+                  example: "Password reset successfully"
+      '400':
+        description: "A field is missing, or the passwords differ"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '404':
+        description: "Unknown or used token"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '422':
+        description: "Expired token, or a password the rules refuse"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 auth_password_change:
   post:
     tags:
-    - Authentication
-    summary: Change the current password
+      - Authentication
+    summary: "Change my password"
+    description: "Signs out every session, this one included, and answers a new token pair for this device."
     security:
-    - bearerAuth: []
-    responses:
-      '200':
-        description: Change the current password
+      - bearerAuth: []
+    parameters:
+      - name: X-Device-ID
+        in: header
+        required: false
+        description: Ties the tokens to a device; defaults to a hash of the User-Agent
+        schema:
+          type: string
     requestBody:
+      required: true
       content:
         application/json:
           schema:
             type: object
+            required: [current_password, new_password, password_confirmation]
             properties:
               current_password:
                 type: string
@@ -423,7 +501,38 @@ auth_password_change:
                 type: string
               password_confirmation:
                 type: string
-            required:
-            - current_password
-            - new_password
-            - password_confirmation
+    responses:
+      '200':
+        description: "Password changed"
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, data, message]
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: '../components/schemas.yaml#/AuthTokens'
+                message:
+                  type: string
+                  example: "Password changed successfully. Other sessions are signed out."
+      '400':
+        description: "A field is missing, or the passwords differ"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Wrong current password, or no valid token"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '422':
+        description: "A password the rules refuse"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'

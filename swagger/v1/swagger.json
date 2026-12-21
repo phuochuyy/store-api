@@ -172,9 +172,20 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "User login",
-        "description": "Authenticate user with email and password",
+        "summary": "Sign in",
+        "description": "Answers an access token, a refresh token and the user.",
         "security": [],
+        "parameters": [
+          {
+            "name": "X-Device-ID",
+            "in": "header",
+            "required": false,
+            "description": "Ties the tokens to a device; defaults to a hash of the User-Agent",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -188,13 +199,10 @@
                 "properties": {
                   "email": {
                     "type": "string",
-                    "format": "email",
-                    "example": "user@example.com"
+                    "format": "email"
                   },
                   "password": {
-                    "type": "string",
-                    "format": "password",
-                    "example": "password123"
+                    "type": "string"
                   }
                 }
               }
@@ -203,7 +211,7 @@
         },
         "responses": {
           "200": {
-            "description": "Login successful",
+            "description": "Signed in",
             "content": {
               "application/json": {
                 "schema": {
@@ -212,17 +220,32 @@
               }
             }
           },
-          "401": {
-            "description": "Invalid credentials",
+          "400": {
+            "description": "Email or password missing",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "error": "Invalid email or password",
-                  "status": "unauthorized"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong email or password (the same answer for both)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Email not verified, when REQUIRE_EMAIL_VERIFICATION is true",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -235,9 +258,20 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "User registration",
-        "description": "Register a new user account",
+        "summary": "Create an account",
+        "description": "Fields go at the top level or under user. The role field is only taken from an admin token; anyone else gets customer.",
         "security": [],
+        "parameters": [
+          {
+            "name": "X-Device-ID",
+            "in": "header",
+            "required": false,
+            "description": "Ties the tokens to a device; defaults to a hash of the User-Agent",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -245,30 +279,35 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "name",
                   "email",
                   "password",
-                  "password_confirmation"
+                  "password_confirmation",
+                  "name",
+                  "first_name",
+                  "last_name"
                 ],
                 "properties": {
                   "name": {
-                    "type": "string",
-                    "example": "John Doe"
+                    "type": "string"
+                  },
+                  "first_name": {
+                    "type": "string"
+                  },
+                  "last_name": {
+                    "type": "string"
                   },
                   "email": {
                     "type": "string",
-                    "format": "email",
-                    "example": "john@example.com"
+                    "format": "email"
                   },
                   "password": {
-                    "type": "string",
-                    "format": "password",
-                    "example": "password123"
+                    "type": "string"
                   },
                   "password_confirmation": {
-                    "type": "string",
-                    "format": "password",
-                    "example": "password123"
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
                   }
                 }
               }
@@ -277,7 +316,7 @@
         },
         "responses": {
           "201": {
-            "description": "User registered successfully",
+            "description": "Account created and signed in",
             "content": {
               "application/json": {
                 "schema": {
@@ -286,8 +325,8 @@
               }
             }
           },
-          "400": {
-            "description": "Validation error",
+          "422": {
+            "description": "Invalid or taken email, weak password, ...",
             "content": {
               "application/json": {
                 "schema": {
@@ -304,8 +343,8 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Get current user",
-        "description": "Get information about the currently authenticated user",
+        "summary": "The signed-in user",
+        "description": "Who the token belongs to.",
         "security": [
           {
             "bearerAuth": []
@@ -313,27 +352,27 @@
         ],
         "responses": {
           "200": {
-            "description": "User information retrieved successfully",
+            "description": "User",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
                       "example": true
                     },
                     "data": {
-                      "type": "object",
-                      "properties": {
-                        "user": {
-                          "$ref": "#/components/schemas/User"
-                        }
-                      }
+                      "$ref": "#/components/schemas/User"
                     },
                     "message": {
                       "type": "string",
-                      "example": "User information retrieved successfully"
+                      "example": "User retrieved successfully"
                     }
                   }
                 }
@@ -341,7 +380,7 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "Missing, invalid, expired or revoked token",
             "content": {
               "application/json": {
                 "schema": {
@@ -358,8 +397,8 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "User logout",
-        "description": "Logout the current user and invalidate the JWT token",
+        "summary": "Sign out everywhere",
+        "description": "Revokes this token and every other token of the user.",
         "security": [
           {
             "bearerAuth": []
@@ -367,11 +406,15 @@
         ],
         "responses": {
           "200": {
-            "description": "Logout successful",
+            "description": "Signed out",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -387,7 +430,17 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "Missing, invalid, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The revocation store is unreachable",
             "content": {
               "application/json": {
                 "schema": {
@@ -404,9 +457,20 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Refresh JWT token",
-        "description": "Refresh the JWT token using refresh token",
+        "summary": "Exchange a refresh token",
+        "description": "Rotation: the refresh token used is revoked and a new pair is answered.",
         "security": [],
+        "parameters": [
+          {
+            "name": "X-Device-ID",
+            "in": "header",
+            "required": false,
+            "description": "Ties the tokens to a device; defaults to a hash of the User-Agent",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -418,8 +482,7 @@
                 ],
                 "properties": {
                   "refresh_token": {
-                    "type": "string",
-                    "example": "eyJhbGciOiJIUzI1NiJ9..."
+                    "type": "string"
                   }
                 }
               }
@@ -428,17 +491,35 @@
         },
         "responses": {
           "200": {
-            "description": "Token refreshed successfully",
+            "description": "New tokens",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AuthResponse"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AuthTokens"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Token refreshed successfully"
+                    }
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Bad request",
+            "description": "No refresh token",
             "content": {
               "application/json": {
                 "schema": {
@@ -448,7 +529,7 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "Invalid, expired or already used refresh token",
             "content": {
               "application/json": {
                 "schema": {
@@ -465,28 +546,32 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Verify email address",
-        "description": "Verify user email address using verification token",
+        "summary": "Verify an email address",
+        "description": "The link in the verification email.",
         "security": [],
         "parameters": [
           {
             "name": "token",
             "in": "query",
-            "required": true,
-            "description": "Email verification token",
+            "required": false,
+            "description": "From the verification email",
             "schema": {
-              "type": "string",
-              "example": "abc123def456"
+              "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Email verified successfully",
+            "description": "Verified",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -494,6 +579,9 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "user"
+                      ],
                       "properties": {
                         "user": {
                           "$ref": "#/components/schemas/User"
@@ -510,7 +598,7 @@
             }
           },
           "400": {
-            "description": "Bad request",
+            "description": "No token",
             "content": {
               "application/json": {
                 "schema": {
@@ -520,7 +608,7 @@
             }
           },
           "404": {
-            "description": "Invalid or expired token",
+            "description": "Unknown token",
             "content": {
               "application/json": {
                 "schema": {
@@ -530,7 +618,7 @@
             }
           },
           "422": {
-            "description": "Email already verified",
+            "description": "Already verified",
             "content": {
               "application/json": {
                 "schema": {
@@ -547,8 +635,8 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Resend verification email",
-        "description": "Resend email verification token to user",
+        "summary": "Send the verification email again",
+        "description": "The answer is the same whether or not the address has an account or is already verified.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -562,8 +650,7 @@
                 "properties": {
                   "email": {
                     "type": "string",
-                    "format": "email",
-                    "example": "user@example.com"
+                    "format": "email"
                   }
                 }
               }
@@ -572,11 +659,15 @@
         },
         "responses": {
           "200": {
-            "description": "Verification email sent successfully",
+            "description": "Accepted",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -584,7 +675,7 @@
                     },
                     "message": {
                       "type": "string",
-                      "example": "Verification email sent successfully"
+                      "example": "If the account exists and is not verified yet, a verification email is on its way."
                     }
                   }
                 }
@@ -592,27 +683,7 @@
             }
           },
           "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "User not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Email already verified",
+            "description": "No email",
             "content": {
               "application/json": {
                 "schema": {
@@ -629,8 +700,8 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Revoke all tokens (Admin only)",
-        "description": "Revoke all tokens for a specific user (Admin only)",
+        "summary": "Sign out all of a user's sessions (admin)",
+        "description": "Raises the user's token version, so every token stops working.",
         "security": [
           {
             "bearerAuth": []
@@ -647,8 +718,7 @@
                 ],
                 "properties": {
                   "user_id": {
-                    "type": "integer",
-                    "example": 1
+                    "type": "integer"
                   }
                 }
               }
@@ -657,11 +727,15 @@
         },
         "responses": {
           "200": {
-            "description": "All tokens revoked successfully",
+            "description": "Revoked",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -677,7 +751,7 @@
             }
           },
           "400": {
-            "description": "Bad request",
+            "description": "No user_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -687,7 +761,7 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "Missing, invalid, expired or revoked token",
             "content": {
               "application/json": {
                 "schema": {
@@ -697,7 +771,7 @@
             }
           },
           "403": {
-            "description": "Forbidden (Admin only)",
+            "description": "Admin access required",
             "content": {
               "application/json": {
                 "schema": {
@@ -708,6 +782,16 @@
           },
           "404": {
             "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The revocation store is unreachable",
             "content": {
               "application/json": {
                 "schema": {
@@ -14787,26 +14871,60 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Request a password reset email",
+        "summary": "Ask for a password reset email",
+        "description": "The answer is the same whether or not the address has an account.",
         "security": [],
-        "responses": {
-          "200": {
-            "description": "Request a password reset email"
-          }
-        },
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {
-                  "email": {
-                    "type": "string"
-                  }
-                },
                 "required": [
                   "email"
-                ]
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "If the account exists, password reset instructions will be emailed."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No email",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           }
@@ -14818,18 +14936,20 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Reset a password using the emailed token",
+        "summary": "Set a new password with a reset token",
+        "description": "Uses the token once and signs out every session.",
         "security": [],
-        "responses": {
-          "200": {
-            "description": "Reset a password using the emailed token"
-          }
-        },
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "token",
+                  "new_password",
+                  "password_confirmation"
+                ],
                 "properties": {
                   "token": {
                     "type": "string"
@@ -14840,12 +14960,63 @@
                   "password_confirmation": {
                     "type": "string"
                   }
-                },
-                "required": [
-                  "token",
-                  "new_password",
-                  "password_confirmation"
-                ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password reset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Password reset successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field is missing, or the passwords differ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or used token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Expired token, or a password the rules refuse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           }
@@ -14857,22 +15028,35 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Change the current password",
+        "summary": "Change my password",
+        "description": "Signs out every session, this one included, and answers a new token pair for this device.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Change the current password"
+        "parameters": [
+          {
+            "name": "X-Device-ID",
+            "in": "header",
+            "required": false,
+            "description": "Ties the tokens to a device; defaults to a hash of the User-Agent",
+            "schema": {
+              "type": "string"
+            }
           }
-        },
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "current_password",
+                  "new_password",
+                  "password_confirmation"
+                ],
                 "properties": {
                   "current_password": {
                     "type": "string"
@@ -14883,12 +15067,67 @@
                   "password_confirmation": {
                     "type": "string"
                   }
-                },
-                "required": [
-                  "current_password",
-                  "new_password",
-                  "password_confirmation"
-                ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AuthTokens"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Password changed successfully. Other sessions are signed out."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field is missing, or the passwords differ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong current password, or no valid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A password the rules refuse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           }
@@ -16087,6 +16326,14 @@
     "schemas": {
       "User": {
         "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "created_at",
+          "updated_at"
+        ],
         "properties": {
           "id": {
             "type": "integer",
@@ -17389,6 +17636,11 @@
       },
       "AuthResponse": {
         "type": "object",
+        "required": [
+          "success",
+          "data",
+          "message"
+        ],
         "properties": {
           "success": {
             "type": "boolean",
@@ -17396,19 +17648,49 @@
           },
           "data": {
             "type": "object",
+            "required": [
+              "token",
+              "refresh_token",
+              "user"
+            ],
             "properties": {
               "token": {
                 "type": "string",
                 "example": "eyJhbGciOiJIUzI1NiJ9..."
               },
+              "refresh_token": {
+                "type": "string"
+              },
               "user": {
                 "$ref": "#/components/schemas/User"
+              },
+              "email_verification_required": {
+                "type": "boolean",
+                "description": "Register only, when the new account must verify its email"
               }
             }
           },
           "message": {
             "type": "string",
             "example": "Login successful"
+          }
+        }
+      },
+      "AuthTokens": {
+        "type": "object",
+        "required": [
+          "token",
+          "refresh_token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Access token, sent as Authorization Bearer",
+            "example": "eyJhbGciOiJIUzI1NiJ9..."
+          },
+          "refresh_token": {
+            "type": "string",
+            "description": "Exchanged for a new pair at POST /auth/refresh_token"
           }
         }
       },

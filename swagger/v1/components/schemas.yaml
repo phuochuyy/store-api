@@ -1,6 +1,7 @@
 # Core schemas
 User:
   type: object
+  required: [id, name, email, role, created_at, updated_at]
   properties:
     id:
       type: integer
@@ -827,20 +828,39 @@ Pagination:
       type: boolean
       example: false
 
+AuthTokens:
+  type: object
+  required: [token, refresh_token]
+  properties:
+    token:
+      type: string
+      description: Access token, sent as Authorization Bearer
+      example: "eyJhbGciOiJIUzI1NiJ9..."
+    refresh_token:
+      type: string
+      description: Exchanged for a new pair at POST /auth/refresh_token
+
 AuthResponse:
   type: object
+  required: [success, data, message]
   properties:
     success:
       type: boolean
       example: true
     data:
       type: object
+      required: [token, refresh_token, user]
       properties:
         token:
           type: string
           example: "eyJhbGciOiJIUzI1NiJ9..."
+        refresh_token:
+          type: string
         user:
           $ref: '#/components/schemas/User'
+        email_verification_required:
+          type: boolean
+          description: Register only, when the new account must verify its email
     message:
       type: string
       example: "Login successful"

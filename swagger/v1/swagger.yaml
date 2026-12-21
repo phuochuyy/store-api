@@ -370,6 +370,8 @@ components:
       "$ref": "./components/schemas.yaml#/Pagination"
     AuthResponse:
       "$ref": "./components/schemas.yaml#/AuthResponse"
+    AuthTokens:
+      "$ref": "./components/schemas.yaml#/AuthTokens"
     ErrorResponse:
       "$ref": "./components/schemas.yaml#/ErrorResponse"
     ProductVariant:

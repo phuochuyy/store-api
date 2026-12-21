@@ -17,7 +17,7 @@ Bugs and risks found while reading the code. **Each issue is described only here
 
 When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fixed** line to its details. Don't delete rows, so the history is kept.
 
-**Current status:** 43 issues recorded, 41 fixed, 1 no longer applies, 1 open ([KI-040](#ki-040)).
+**Current status:** 44 issues recorded, 42 fixed, 1 no longer applies, 1 open ([KI-040](#ki-040)).
 
 ## Overview
 
@@ -66,6 +66,7 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 | [KI-041](#ki-041) | Medium | Admin updates of products, brands, categories and promotions require every field | ✅ reproduced | fixed |
 | [KI-042](#ki-042) | High | Updating the profile changes nothing; uploading or removing an avatar always fails | ✅ reproduced | fixed |
 | [KI-043](#ki-043) | High | Reviews can never be approved and expose every reviewer's email | ✅ reproduced | fixed |
+| [KI-044](#ki-044) | High | Email verification answers the password hash; a password change leaves other sessions signed in | ✅ reproduced | fixed |
 
 ---
 
@@ -576,3 +577,17 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
   - New `product_review_votes` table: one helpful vote per user and review, not on one's own review nor on a review that isn't approved. `DELETE …/helpful` takes the vote back; `helpful_count` is its counter cache.
   - Reviews load through `ProductReviewPolicy::Scope`: another customer's review that isn't approved answers 404.
   - Swagger rewritten from the code; [reviews_spec.rb](../spec/requests/api/v1/reviews_spec.rb).
+
+### KI-044
+**Email verification answers the password hash; a password change leaves other sessions signed in** · High
+
+- **Where:** `verify_email`, `password_change` and `resend_verification` in [auth_controller.rb](../app/controllers/api/v1/auth_controller.rb).
+- **Reproduce:**
+  - `GET /api/v1/auth/verify_email?token=…` rendered the whole `User` record: `password_digest` (the bcrypt hash), `token_version` and the rest of the row.
+  - After `POST /api/v1/auth/password/change`, tokens issued before it kept working, so a stolen session survived the password change. Password reset already revoked them.
+  - `POST /api/v1/auth/resend_verification` answered 404 "User not found" or 422 "already verified", which tells anyone whether an address has an account. Password reset already answered the same in every case.
+- **Fixed:**
+  - `verify_email` answers the user through `UserSerializer` (id, name, email, role, timestamps).
+  - A password change raises `token_version`, which signs out every session, and answers a new token pair for the current device.
+  - `resend_verification` answers the same 200 whatever the address, and only sends the email to an unverified account.
+  - [auth_spec.rb](../spec/requests/api/v1/auth_spec.rb) covers every auth endpoint against the Swagger schemas.

@@ -185,6 +185,11 @@ module Auth
         }
       end
 
+      # A new access and refresh token pair for the user, e.g. after a password change.
+      def issue_tokens(user, device_id: nil, ip_address: nil)
+        generate_tokens(user, device_id: device_id, ip_address: ip_address)
+      end
+
       private
 
       def generate_tokens(user, device_id: nil, ip_address: nil)

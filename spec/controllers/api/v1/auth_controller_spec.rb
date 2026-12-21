@@ -794,6 +794,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
 
   describe 'POST #resend_verification' do
     let(:unverified_user) { create(:user, email_verified_at: nil) }
+    let(:resend_message) { 'If the account exists and is not verified yet, a verification email is on its way.' }
 
     context 'with valid email' do
       it 'sends verification email successfully' do
@@ -802,7 +803,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         expect(response).to have_http_status(:ok)
         expect(response.parsed_body).to include(
           'success' => true,
-          'message' => 'Verification email sent successfully'
+          'message' => resend_message
         )
       end
 
@@ -817,7 +818,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
       it 'sends email via mailer' do
         expect(EmailVerificationMailer).to receive(:resend_verification_email)
           .with(unverified_user)
-          .and_return(double(deliver_now: true))
+          .and_return(double(deliver_later: true))
         post :resend_verification, params: { email: unverified_user.email }
       end
 
@@ -845,14 +846,12 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         )
       end
 
-      it 'returns error for non-existent email' do
+      it 'answers as for a real account, so it does not reveal who has one' do
         post :resend_verification, params: { email: 'nonexistent@example.com' }
 
-        expect(response).to have_http_status(:not_found)
-        expect(response.parsed_body).to include(
-          'success' => false,
-          'message' => 'User not found'
-        )
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to include('success' => true,
+                                                'message' => resend_message)
       end
 
       it 'returns error for nil email' do
@@ -861,37 +860,24 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         expect(response).to have_http_status(:bad_request)
       end
 
-      it 'returns error for invalid email format' do
+      it 'sends nothing for an address without an account' do
+        expect(EmailVerificationMailer).not_to receive(:resend_verification_email)
         post :resend_verification, params: { email: 'invalid-email' }
 
-        expect(response).to have_http_status(:not_found)
+        expect(response).to have_http_status(:ok)
       end
     end
 
     context 'with already verified email' do
       let(:verified_user) { create(:user, email_verified_at: Time.current) }
 
-      it 'returns error for already verified email' do
+      it 'sends nothing and answers as for any other address' do
+        expect(EmailVerificationMailer).not_to receive(:resend_verification_email)
         post :resend_verification, params: { email: verified_user.email }
 
-        expect(response).to have_http_status(:unprocessable_content)
-        expect(response.parsed_body).to include(
-          'success' => false,
-          'message' => 'Email has already been verified'
-        )
-      end
-    end
-
-    context 'when email sending fails' do
-      it 'still returns success even if email fails' do
-        allow(EmailVerificationMailer).to receive(:resend_verification_email).and_raise(StandardError, 'Email error')
-        post :resend_verification, params: { email: unverified_user.email }
-
         expect(response).to have_http_status(:ok)
-        expect(response.parsed_body).to include(
-          'success' => true,
-          'message' => 'Verification email sent successfully'
-        )
+        expect(response.parsed_body).to include('success' => true,
+                                                'message' => resend_message)
       end
     end
   end
@@ -1363,8 +1349,9 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         expect(response).to have_http_status(:ok)
         expect(response.parsed_body).to include(
           'success' => true,
-          'message' => 'Password changed successfully'
+          'message' => 'Password changed successfully. Other sessions are signed out.'
         )
+        expect(response.parsed_body['data']).to include('token', 'refresh_token')
       end
 
       it 'updates user password' do
@@ -1412,7 +1399,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         expect(response).to have_http_status(:unauthorized)
       end
 
-      it 'maintains user session after password change' do
+      it 'signs out the old token and answers a new one' do
         user # create user first
         new_password = 'newpassword123'
         post :password_change, params: {
@@ -1420,8 +1407,12 @@ RSpec.describe Api::V1::AuthController, type: :controller do
           new_password: new_password,
           password_confirmation: new_password
         }
+        new_token = response.parsed_body.dig('data', 'token')
 
-        # Token should still be valid
+        get :me
+        expect(response).to have_http_status(:unauthorized)
+
+        request.headers['Authorization'] = "Bearer #{new_token}"
         get :me
         expect(response).to have_http_status(:ok)
         expect(response.parsed_body['data']['id']).to eq(user.id)
