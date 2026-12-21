@@ -386,6 +386,8 @@ components:
       "$ref": "./components/schemas.yaml#/UserProfile"
     UserAddress:
       "$ref": "./components/schemas.yaml#/UserAddress"
+    UserAddressRequest:
+      "$ref": "./components/schemas.yaml#/UserAddressRequest"
     ProductReview:
       "$ref": "./components/schemas.yaml#/ProductReview"
     ProductWishlist:

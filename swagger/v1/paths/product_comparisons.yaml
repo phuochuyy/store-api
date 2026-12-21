@@ -2,36 +2,28 @@ product_comparisons:
   get:
     tags:
       - Product Comparisons
-    summary: List product comparisons
-    description: Get all product comparisons for the current user
+    summary: "List my comparisons"
+    description: "The signed-in user's comparisons, paginated."
     security:
       - bearerAuth: []
     parameters:
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          default: 1
-      - name: per_page
-        in: query
-        required: false
-        schema:
-          type: integer
-          default: 10
+      - {name: page, in: query, required: false, schema: {type: integer}}
+      - {name: per_page, in: query, required: false, description: "Default 10", schema: {type: integer}}
     responses:
       '200':
-        description: Product comparisons retrieved successfully
+        description: "Comparisons retrieved"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [comparisons, pagination]
                   properties:
                     comparisons:
                       type: array
@@ -43,7 +35,7 @@ product_comparisons:
                   type: string
                   example: "Product comparisons retrieved successfully"
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
@@ -52,8 +44,8 @@ product_comparisons:
   post:
     tags:
       - Product Comparisons
-    summary: Create product comparison
-    description: Create a new product comparison (requires 2-5 products)
+    summary: "Compare products"
+    description: "Saves a comparison of 2 to 5 products, in the order given."
     security:
       - bearerAuth: []
     requestBody:
@@ -62,8 +54,7 @@ product_comparisons:
         application/json:
           schema:
             type: object
-            required:
-              - product_ids
+            required: [product_ids]
             properties:
               product_ids:
                 type: array
@@ -72,26 +63,21 @@ product_comparisons:
                 items:
                   type: integer
                 example: [1, 2, 3]
-              name:
-                type: string
-                example: "Smartphone Comparison"
-              is_public:
-                type: boolean
-                default: false
-                example: false
     responses:
       '201':
-        description: Product comparison created successfully
+        description: "Comparison created"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [comparison]
                   properties:
                     comparison:
                       $ref: '../components/schemas.yaml#/ProductComparison'
@@ -99,19 +85,19 @@ product_comparisons:
                   type: string
                   example: "Product comparison created successfully"
       '400':
-        description: Bad request (e.g., invalid number of products)
+        description: "Fewer than 2 or more than 5 products"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '404':
+        description: "One or more products not found"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
-        description: Unauthorized
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
-      '422':
-        description: Unprocessable entity
+        description: "Unauthorized"
         content:
           application/json:
             schema:
@@ -121,30 +107,32 @@ product_comparison_by_id:
   get:
     tags:
       - Product Comparisons
-    summary: Get product comparison
-    description: Get a specific product comparison by ID
+    summary: "Get one of my comparisons"
+    description: "A comparison of the signed-in user."
     security:
       - bearerAuth: []
     parameters:
       - name: id
         in: path
         required: true
+        description: Comparison ID
         schema:
           type: integer
-        description: Comparison ID
     responses:
       '200':
-        description: Product comparison retrieved successfully
+        description: "Comparison retrieved"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [comparison]
                   properties:
                     comparison:
                       $ref: '../components/schemas.yaml#/ProductComparison'
@@ -152,13 +140,13 @@ product_comparison_by_id:
                   type: string
                   example: "Product comparison retrieved successfully"
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Comparison not found, or another user's comparison
+        description: "Not found, or another user's comparison"
         content:
           application/json:
             schema:
@@ -167,23 +155,24 @@ product_comparison_by_id:
   patch:
     tags:
       - Product Comparisons
-    summary: Update product comparison
-    description: Update a product comparison
+    summary: "Replace the compared products"
+    description: "Products still compared keep their place."
     security:
       - bearerAuth: []
     parameters:
       - name: id
         in: path
         required: true
+        description: Comparison ID
         schema:
           type: integer
-        description: Comparison ID
     requestBody:
       required: true
       content:
         application/json:
           schema:
             type: object
+            required: [product_ids]
             properties:
               product_ids:
                 type: array
@@ -191,23 +180,22 @@ product_comparison_by_id:
                 maxItems: 5
                 items:
                   type: integer
-              name:
-                type: string
-              is_public:
-                type: boolean
+                example: [1, 2, 3]
     responses:
       '200':
-        description: Product comparison updated successfully
+        description: "Comparison updated"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [comparison]
                   properties:
                     comparison:
                       $ref: '../components/schemas.yaml#/ProductComparison'
@@ -215,19 +203,88 @@ product_comparison_by_id:
                   type: string
                   example: "Product comparison updated successfully"
       '400':
-        description: Bad request
+        description: "Fewer than 2 or more than 5 products"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Comparison not found, or another user's comparison
+        description: "Not found, another user's comparison, or an unknown product"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+
+  put:
+    tags:
+      - Product Comparisons
+    summary: "Replace the compared products"
+    description: "Products still compared keep their place."
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Comparison ID
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [product_ids]
+            properties:
+              product_ids:
+                type: array
+                minItems: 2
+                maxItems: 5
+                items:
+                  type: integer
+                example: [1, 2, 3]
+    responses:
+      '200':
+        description: "Comparison updated"
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, data, message]
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  required: [comparison]
+                  properties:
+                    comparison:
+                      $ref: '../components/schemas.yaml#/ProductComparison'
+                message:
+                  type: string
+                  example: "Product comparison updated successfully"
+      '400':
+        description: "Fewer than 2 or more than 5 products"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Unauthorized"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '404':
+        description: "Not found, another user's comparison, or an unknown product"
         content:
           application/json:
             schema:
@@ -236,163 +293,81 @@ product_comparison_by_id:
   delete:
     tags:
       - Product Comparisons
-    summary: Delete product comparison
-    description: Delete a product comparison
+    summary: "Delete one of my comparisons"
+    description: "A comparison of the signed-in user."
     security:
       - bearerAuth: []
     parameters:
       - name: id
         in: path
         required: true
+        description: Comparison ID
         schema:
           type: integer
-        description: Comparison ID
     responses:
       '200':
-        description: Product comparison deleted successfully
+        description: "Deleted"
         content:
           application/json:
             schema:
               type: object
+              required: [success, message]
               properties:
                 success:
                   type: boolean
                   example: true
-                data:
-                  type: object
-                  nullable: true
                 message:
                   type: string
                   example: "Product comparison deleted successfully"
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
-        description: Comparison not found, or another user's comparison
+        description: "Not found, or another user's comparison"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
 
-  put:
-    tags:
-    - Product Comparisons
-    summary: Update product comparison
-    description: Update a product comparison
-    security:
-    - bearerAuth: []
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: integer
-      description: Comparison ID
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              product_ids:
-                type: array
-                minItems: 2
-                maxItems: 5
-                items:
-                  type: integer
-              name:
-                type: string
-              is_public:
-                type: boolean
-    responses:
-      '200':
-        description: Product comparison updated successfully
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                success:
-                  type: boolean
-                  example: true
-                data:
-                  type: object
-                  properties:
-                    comparison:
-                      "$ref": "../components/schemas.yaml#/ProductComparison"
-                message:
-                  type: string
-                  example: Product comparison updated successfully
-      '400':
-        description: Bad request
-        content:
-          application/json:
-            schema:
-              "$ref": "../components/schemas.yaml#/ErrorResponse"
-      '401':
-        description: Unauthorized
-        content:
-          application/json:
-            schema:
-              "$ref": "../components/schemas.yaml#/ErrorResponse"
-      '404':
-        description: Comparison not found, or another user's comparison
-        content:
-          application/json:
-            schema:
-              "$ref": "../components/schemas.yaml#/ErrorResponse"
 product_comparisons_my_comparisons:
   get:
     tags:
       - Product Comparisons
-    summary: Get my comparisons
-    description: Get the current user's product comparisons (alias for GET /product_comparisons)
+    summary: "All my comparisons with their total"
+    description: "Every comparison of the signed-in user, not paginated."
     security:
       - bearerAuth: []
-    parameters:
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          default: 1
-      - name: per_page
-        in: query
-        required: false
-        schema:
-          type: integer
-          default: 10
     responses:
       '200':
-        description: Product comparisons retrieved successfully
+        description: "Comparisons retrieved"
         content:
           application/json:
             schema:
               type: object
+              required: [success, data, message]
               properties:
                 success:
                   type: boolean
                   example: true
                 data:
                   type: object
+                  required: [comparisons, total_count]
                   properties:
                     comparisons:
                       type: array
                       items:
                         $ref: '../components/schemas.yaml#/ProductComparison'
-                    pagination:
-                      $ref: '../components/schemas.yaml#/Pagination'
+                    total_count:
+                      type: integer
                 message:
                   type: string
-                  example: "Product comparisons retrieved successfully"
+                  example: "My product comparisons retrieved successfully"
       '401':
-        description: Unauthorized
+        description: "Unauthorized"
         content:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
-
