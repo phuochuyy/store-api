@@ -9248,8 +9248,8 @@
         "tags": [
           "Statistics"
         ],
-        "summary": "Get dashboard statistics",
-        "description": "Get overall system statistics (Admin only)",
+        "summary": "Store totals (admin)",
+        "description": "Counts every order; revenue leaves cancelled orders out.",
         "security": [
           {
             "bearerAuth": []
@@ -9257,11 +9257,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Dashboard statistics retrieved successfully",
+            "description": "Dashboard statistics",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -9269,30 +9274,26 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "total_orders",
+                        "total_revenue",
+                        "total_products",
+                        "total_customers"
+                      ],
                       "properties": {
-                        "total_users": {
-                          "type": "integer",
-                          "example": 150
-                        },
-                        "total_products": {
-                          "type": "integer",
-                          "example": 25
-                        },
                         "total_orders": {
-                          "type": "integer",
-                          "example": 89
+                          "type": "integer"
                         },
                         "total_revenue": {
-                          "type": "number",
-                          "example": 12500.5
+                          "type": "string",
+                          "format": "decimal",
+                          "description": "Without cancelled orders"
                         },
-                        "active_discounts": {
-                          "type": "integer",
-                          "example": 3
+                        "total_products": {
+                          "type": "integer"
                         },
-                        "active_promotions": {
-                          "type": "integer",
-                          "example": 2
+                        "total_customers": {
+                          "type": "integer"
                         }
                       }
                     },
@@ -9333,8 +9334,8 @@
         "tags": [
           "Statistics"
         ],
-        "summary": "Get inventory statistics",
-        "description": "Get inventory-related statistics (Admin only)",
+        "summary": "Stock levels (admin)",
+        "description": "Products low on stock (1 to 9 units) and out of stock, fewest first.",
         "security": [
           {
             "bearerAuth": []
@@ -9342,11 +9343,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Inventory statistics retrieved successfully",
+            "description": "Inventory statistics",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -9354,45 +9360,75 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "low_stock_products",
+                        "out_of_stock_products",
+                        "total_inventory_value",
+                        "products_by_brand",
+                        "products_by_category"
+                      ],
                       "properties": {
-                        "total_products": {
-                          "type": "integer",
-                          "example": 25
-                        },
                         "low_stock_products": {
-                          "type": "integer",
-                          "example": 3
-                        },
-                        "out_of_stock_products": {
-                          "type": "integer",
-                          "example": 1
-                        },
-                        "total_stock_value": {
-                          "type": "number",
-                          "example": 50000.0
-                        },
-                        "average_stock_level": {
-                          "type": "number",
-                          "example": 45.2
-                        },
-                        "top_selling_products": {
                           "type": "array",
                           "items": {
                             "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "stock_quantity"
+                            ],
                             "properties": {
-                              "product_id": {
-                                "type": "integer",
-                                "example": 1
+                              "id": {
+                                "type": "integer"
                               },
-                              "product_name": {
-                                "type": "string",
-                                "example": "iPhone 15 Pro"
+                              "name": {
+                                "type": "string"
                               },
-                              "total_sold": {
-                                "type": "integer",
-                                "example": 15
+                              "stock_quantity": {
+                                "type": "integer"
                               }
                             }
+                          }
+                        },
+                        "out_of_stock_products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "stock_quantity"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "stock_quantity": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        },
+                        "total_inventory_value": {
+                          "type": "string",
+                          "format": "decimal",
+                          "description": "Sum of price times stock"
+                        },
+                        "products_by_brand": {
+                          "type": "object",
+                          "description": "Brand name to number of products",
+                          "additionalProperties": {
+                            "type": "integer"
+                          }
+                        },
+                        "products_by_category": {
+                          "type": "object",
+                          "description": "Category name to number of products",
+                          "additionalProperties": {
+                            "type": "integer"
                           }
                         }
                       }
@@ -9434,8 +9470,8 @@
         "tags": [
           "Statistics"
         ],
-        "summary": "Get sales statistics",
-        "description": "Get sales-related statistics (Admin only)",
+        "summary": "Sales over a period (admin)",
+        "description": "The last 30 days unless both dates are given; both days are included. Cancelled orders count as orders but not as sales.",
         "security": [
           {
             "bearerAuth": []
@@ -9443,29 +9479,36 @@
         ],
         "parameters": [
           {
-            "name": "period",
+            "name": "start_date",
             "in": "query",
-            "description": "Time period for statistics",
             "required": false,
+            "description": "YYYY-MM-DD",
             "schema": {
-              "type": "string",
-              "enum": [
-                "today",
-                "week",
-                "month",
-                "year"
-              ],
-              "default": "month"
+              "type": "string"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "description": "YYYY-MM-DD",
+            "schema": {
+              "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Sales statistics retrieved successfully",
+            "description": "Sales statistics",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
@@ -9473,63 +9516,56 @@
                     },
                     "data": {
                       "type": "object",
+                      "required": [
+                        "total_sales",
+                        "total_orders",
+                        "average_order_value",
+                        "sales_by_day",
+                        "top_customers"
+                      ],
                       "properties": {
                         "total_sales": {
-                          "type": "number",
-                          "example": 12500.5
+                          "type": "string",
+                          "format": "decimal"
                         },
                         "total_orders": {
                           "type": "integer",
-                          "example": 89
+                          "description": "Cancelled orders included"
                         },
                         "average_order_value": {
-                          "type": "number",
-                          "example": 140.45
+                          "type": "string",
+                          "format": "decimal",
+                          "nullable": true
                         },
-                        "conversion_rate": {
-                          "type": "number",
-                          "example": 3.2
-                        },
-                        "top_selling_products": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "product_id": {
-                                "type": "integer",
-                                "example": 1
-                              },
-                              "product_name": {
-                                "type": "string",
-                                "example": "iPhone 15 Pro"
-                              },
-                              "total_sold": {
-                                "type": "integer",
-                                "example": 15
-                              },
-                              "revenue": {
-                                "type": "number",
-                                "example": 14999.85
-                              }
-                            }
+                        "sales_by_day": {
+                          "type": "object",
+                          "description": "YYYY-MM-DD to the day's sales",
+                          "additionalProperties": {
+                            "type": "string",
+                            "format": "decimal"
                           }
                         },
-                        "sales_by_payment_method": {
+                        "top_customers": {
                           "type": "array",
+                          "description": "The ten customers who spent most",
                           "items": {
                             "type": "object",
+                            "required": [
+                              "email",
+                              "name",
+                              "total_sales"
+                            ],
                             "properties": {
-                              "payment_method": {
+                              "email": {
+                                "type": "string"
+                              },
+                              "name": {
                                 "type": "string",
-                                "example": "Credit Card"
+                                "nullable": true
                               },
-                              "total_amount": {
-                                "type": "number",
-                                "example": 8500.0
-                              },
-                              "percentage": {
-                                "type": "number",
-                                "example": 68.0
+                              "total_sales": {
+                                "type": "string",
+                                "format": "decimal"
                               }
                             }
                           }
@@ -9541,6 +9577,16 @@
                       "example": "Sales statistics retrieved successfully"
                     }
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A date that is not a date, only one of the two dates, or start_date after end_date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -15848,24 +15894,24 @@
           "Payments"
         ],
         "summary": "Receive a signed payment gateway event",
+        "description": "Called by Stripe or PayPal, without a user token. X-Webhook-Signature is sha256=<HMAC-SHA256 of the raw body with the gateway's secret>. Each event id is applied once.",
         "security": [],
-        "responses": {
-          "200": {
-            "description": "Create webhook"
-          }
-        },
         "parameters": [
-          {
-            "in": "header",
-            "name": "X-Webhook-Signature",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "gateway",
             "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "stripe",
+                "paypal"
+              ]
+            }
+          },
+          {
+            "name": "X-Webhook-Signature",
+            "in": "header",
             "required": true,
             "schema": {
               "type": "string"
@@ -15873,11 +15919,94 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "description": "Gateway event with an event ID and transaction details"
+                "description": "The gateway's event, with an event id and the transaction id of the payment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Applied, already applied, or an event type that is not handled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "One of processed: true, duplicate: true, or ignored: <reason>",
+                      "properties": {
+                        "processed": {
+                          "type": "boolean"
+                        },
+                        "duplicate": {
+                          "type": "boolean"
+                        },
+                        "ignored": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Webhook received"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, or the event has no id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong signature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown gateway, or no payment with that transaction id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The gateway has no webhook secret configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           }

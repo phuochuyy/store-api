@@ -1,8 +1,10 @@
-require 'rails_helper'
+require 'swagger_helper'
 
 # Gateways report payment outcomes to POST /api/v1/payments/webhooks/:gateway. Events are signed
 # with a per-gateway secret (HMAC-SHA256 of the raw body) and applied at most once.
 RSpec.describe 'Payment webhooks', type: :request do
+  extend ContractSchemas
+
   let(:secret) { 'whsec_test' }
   let(:order) { create(:order, :with_items, total_amount: 200.00) }
   let(:stripe) { create(:payment_method, gateway_type: 'stripe') }
@@ -98,5 +100,67 @@ RSpec.describe 'Payment webhooks', type: :request do
     deliver('stripe', stripe_event('payment_intent.succeeded', transaction_id: 'pi_unknown'))
 
     expect(response).to have_http_status(:not_found)
+  end
+
+  describe 'contract' do
+    let(:event) { stripe_event('payment_intent.succeeded') }
+    let(:gateway) { 'stripe' }
+    let(:'X-Webhook-Signature') { "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', secret, event.to_json)}" }
+
+    path '/api/v1/payments/webhooks/{gateway}' do
+      parameter name: :gateway, in: :path, type: :string
+      parameter name: :'X-Webhook-Signature', in: :header, type: :string, required: false
+      parameter name: :event, in: :body, schema: { type: :object }
+
+      post 'Receive a signed payment gateway event' do
+        tags 'Payments'
+        consumes 'application/json'
+        produces 'application/json'
+
+        response '200', 'applied' do
+          schema envelope({ processed: { type: :boolean } })
+          run_test! do
+            expect(payment.reload.status).to eq('completed')
+          end
+        end
+
+        response '200', 'already applied' do
+          before { deliver('stripe', event) }
+
+          schema envelope({ duplicate: { type: :boolean } })
+          run_test!
+        end
+
+        response '200', 'an event type it does not handle' do
+          let(:event) { stripe_event('customer.created') }
+
+          schema envelope({ ignored: { type: :string } })
+          run_test!
+        end
+
+        response '401', 'wrong signature' do
+          let(:'X-Webhook-Signature') { 'sha256=0' }
+
+          schema ref('ErrorResponse')
+          run_test! do
+            expect(payment.reload.status).to eq('pending')
+          end
+        end
+
+        response '404', 'unknown gateway' do
+          let(:gateway) { 'bitcoin' }
+
+          schema ref('ErrorResponse')
+          run_test!
+        end
+
+        response '503', 'no secret configured' do
+          before { allow(ENV).to receive(:fetch).with('STRIPE_WEBHOOK_SECRET', nil).and_return(nil) }
+
+          schema ref('ErrorResponse')
+          run_test!
+        end
+      end
+    end
   end
 end
