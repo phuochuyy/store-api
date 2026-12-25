@@ -1,3 +1,90 @@
+checkout:
+  post:
+    tags:
+      - Checkout
+    summary: "Place an order from my cart"
+    description: >-
+      Orders the cart at today's prices, in one transaction: items, stock, discount use, shipping, tax and a copy
+      of the address. The cart becomes completed. On any error nothing changes. The order is unpaid; pay it with
+      `POST /payments`.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: >-
+          A unique value per order, such as a UUID. Sending the same request again with the same key within 24 hours
+          answers the first response, with the header `Idempotent-Replayed: true`, and places no second order.
+          After an error the same key can be used again.
+        schema:
+          type: string
+          maxLength: 255
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [cart_id, shipping_address_id, shipping_method_id]
+            properties:
+              cart_id:
+                type: integer
+              shipping_address_id:
+                type: integer
+              shipping_method_id:
+                type: integer
+              discount_code:
+                type: string
+    responses:
+      '201':
+        description: "The order"
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, data, message]
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  required: [order, order_items]
+                  properties:
+                    order:
+                      $ref: '../components/schemas.yaml#/Order'
+                    order_items:
+                      type: array
+                      items:
+                        $ref: '../components/schemas.yaml#/OrderItem'
+                message:
+                  type: string
+      '400':
+        description: "A required parameter or the Idempotency-Key header is missing"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Not signed in"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '404':
+        description: "The cart or the address is not the user's, or the cart is no longer active"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '422':
+        description: "The cart cannot be ordered (see the preview), or the key was used for a different request"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+
 checkout_preview:
   post:
     tags:

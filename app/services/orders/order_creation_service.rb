@@ -12,14 +12,6 @@ module Orders
           order = build_and_save_order(order_params)
           process_order_items(order, order_items_params) if order_items_params.present?
 
-          # Calculate and apply shipping cost if provided
-          if order_params[:shipping_method_id].present? && order_params[:country_code].present?
-            calculate_and_apply_shipping(order, order_params)
-          end
-
-          # Calculate and apply tax if country code provided
-          calculate_and_apply_tax(order, order_params) if order_params[:country_code].present?
-
           order.update_total_amount
 
           build_success_response(order)
@@ -124,45 +116,6 @@ module Orders
           details: exception.message
         }
       end
-
-      def calculate_and_apply_shipping(order, order_params)
-        shipping_result = Shipping::ShippingCostCalculatorService.calculate(
-          order.order_items,
-          shipping_method_id: order_params[:shipping_method_id],
-          country_code: order_params[:country_code],
-          region: order_params[:region]
-        )
-
-        if shipping_result[:success]
-          order.update!(
-            shipping_method_id: order_params[:shipping_method_id],
-            shipping_cost: shipping_result[:shipping_cost],
-            shipping_weight: shipping_result[:weight],
-            shipping_address: order_params[:shipping_address]
-          )
-        else
-          Rails.logger.warn "Failed to calculate shipping: #{shipping_result[:error]}"
-        end
-      end
-
-      def calculate_and_apply_tax(order, order_params)
-        tax_result = Tax::TaxCalculatorService.calculate(
-          order.order_items,
-          country_code: order_params[:country_code],
-          region: order_params[:region]
-        )
-
-        if tax_result[:success]
-          order.update!(
-            tax_rate_id: tax_result[:tax_rate].id,
-            tax_amount: tax_result[:tax_amount],
-            tax_rate_value: tax_result[:tax_rate_value]
-          )
-        else
-          Rails.logger.warn "Failed to calculate tax: #{tax_result[:error]}"
-        end
-      end
-
     end
   end
 end

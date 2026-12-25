@@ -90,6 +90,7 @@ Rails.application.routes.draw do
       end
 
       # Checkout
+      post 'checkout', to: 'checkout#create'
       post 'checkout/preview', to: 'checkout#preview'
 
       # Orders namespace

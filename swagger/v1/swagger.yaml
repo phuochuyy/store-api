@@ -197,6 +197,8 @@ paths:
   # ============================================================================
   # Checkout
   # ============================================================================
+  "/api/v1/checkout":
+    "$ref": "./paths/checkout.yaml#/checkout"
   "/api/v1/checkout/preview":
     "$ref": "./paths/checkout.yaml#/checkout_preview"
 

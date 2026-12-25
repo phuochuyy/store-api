@@ -12,8 +12,8 @@ Use this document to find where a feature lives, which domains it calls into, an
 | **Catalog** | `Product`, `ProductVariant`, `VariantOption`, `Brand`, `Category` | `products/product_service`, `brands/brand_service`, `search/*` | Deleting a brand or category **also deletes its products** (`dependent: :destroy`) |
 | **Catalog extras** | `ProductReview`, `ProductWishlist`, `ProductComparison(+Item)` | Logic lives in the controllers | |
 | **Inventory** | `StockMovement`, `StockAlert` | `stock_alerts/*` (9 services) | Stock changes on a **product** create a `StockMovement` and alerts. Stock changes on a **variant** don't |
-| **Cart** | `Cart` (`active` / `abandoned` / `completed`), `CartItem` | `carts/cart_service` | One line per product and variant, checked against the variant's stock; a product with active variants can only be added as one of them. No code sets `completed`. Carts are not linked to orders |
-| **Checkout** | None of its own | `checkout/quote_service` | `POST /checkout/preview` prices a cart at today's prices with discount, shipping and tax, and writes nothing. Placing the order from the cart is the next step of phase E2 |
+| **Cart** | `Cart` (`active` / `abandoned` / `completed`), `CartItem` | `carts/cart_service` | One line per product and variant, checked against the variant's stock; a product with active variants can only be added as one of them. The checkout sets `completed` and `orders.cart_id`; a completed cart can no longer change |
+| **Checkout** | `IdempotencyKey` | `checkout/quote_service`, `checkout/checkout_service` | `POST /checkout/preview` prices a cart and writes nothing. `POST /checkout` places the order in one transaction, from the same quote, and needs an `Idempotency-Key` header ([idempotency.rb](../../app/controllers/concerns/api/idempotency.rb)). A free-shipping code is stored as a discount equal to the shipping cost |
 | **Order** | `Order`, `OrderItem` | `orders/order_{creation,confirmation,cancellation}_service`, `shipping_service`, `delivery_service` | The central domain |
 | **Payment** | `Payment`, `PaymentMethod`, `PaymentWebhookEvent` | `payments/payment_processing_core_service` (+ facade, webhook, offline, refund, `payment_method_*`) | **Online gateways are simulated.** Webhooks are HMAC-signed and duplicate events are ignored (#70, [KI-011](../known-issues.md#ki-011)) |
 | **Pricing** | `Discount`, `Coupon`, `Promotion` | `discounts/*`, `validators/promotion_validator` | Usage limits are counted atomically (#58, [KI-010](../known-issues.md#ki-010)). Discount codes and promotions can change only while the order is `pending` and unpaid (#62) |
@@ -27,7 +27,7 @@ Use this document to find where a feature lives, which domains it calls into, an
 - **Payment gateways:** the online gateways (`stripe`, `paypal`, `wallet`) are simulated with `SecureRandom`, so a payment completes at once. With the offline methods (`cash_on_delivery`, `bank_transfer`), the payment waits in `pending` until an admin confirms the money arrived with `POST /payments/:id/confirm` (#60, [KI-025](../known-issues.md#ki-025)).
 - **Email:** only account verification (`EmailVerificationMailer`) and password reset (`PasswordResetMailer`) emails are really sent. Development uses letter_opener; production SMTP is not configured. Order events produce in-app notifications only.
 - **Background jobs:**
-  - `JwtCleanupJob` runs on cron at 02:00 every day ([schedule.yml](../../config/schedule.yml)).
+  - `JwtCleanupJob` runs on cron at 02:00 every day, `IdempotencyKeyCleanupJob` at 03:00 ([schedule.yml](../../config/schedule.yml)).
   - `StockAlertNotificationJob` is enqueued when an alert is raised.
 
 ## State machines
@@ -97,8 +97,10 @@ flowchart TD
   OC[Order creation] -->|same transaction, with_lock| INV[Product/Variant stock]
   INV -->|after_update callback| SA[StockAlert]
   SA -->|perform_later| NJ[StockAlertNotificationJob]
-  OC -.->|not reachable through the API: no country_code| SH[Shipping cost]
-  OC -.-> TX[Tax]
+  CO[Checkout] -->|same transaction, locks the cart| OC
+  CO --> SH[Shipping cost]
+  CO --> TX[Tax]
+  CO -->|takes one use| DIS
   PAY[Payment] -->|model callback| ORD[Order.payment_status]
   ORD -->|apply_discount| DIS[Discount]
   PRO[Promotion benefit] -->|free OrderItem, takes stock| ORD
@@ -121,5 +123,6 @@ flowchart TD
 | Stock → StockAlert | `after_update` callback | `product.rb` | Medium |
 
 **When reading the order creation flow:**
-- `order_create_params` accepts only `customer_name`, `customer_email`, `customer_phone` ([orders_controller.rb](../../app/controllers/api/v1/orders/orders_controller.rb)). So the shipping and tax branches of `OrderCreationService` **never run** when called through the API.
-- Creating an order does **not** apply a discount, create a payment or send a notification. Each of these is a separate endpoint.
+- Customers order through `POST /checkout` ([checkout_service.rb](../../app/services/checkout/checkout_service.rb)). It calls `OrderCreationService` for the items and stock, then sets the discount, shipping and tax from the quote.
+- `POST /orders` still works, with the items in the request, but such an order has **no** shipping cost, tax, address or discount. It becomes admin-only at the end of phase E2.
+- Neither creates a payment or sends a notification.

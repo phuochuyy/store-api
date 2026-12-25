@@ -5,6 +5,7 @@ module Api
     module Carts
       class CartsController < Api::V1::BaseController
         before_action :set_cart, only: %i[show update destroy clear]
+        before_action :reject_ordered_cart, only: %i[update clear]
 
         def index
           result = ::Carts::CartService.get_or_create_cart(
@@ -56,6 +57,10 @@ module Api
         end
 
         def update
+          if cart_params[:status] == 'completed'
+            return render_error('A cart is completed by its checkout', :unprocessable_content)
+          end
+
           if @cart.update(cart_params)
             result = ::Carts::CartService.get_cart_details(@cart)
             render_success({
@@ -117,6 +122,11 @@ module Api
                   end
 
           render_error('Cart not found', :not_found) unless @cart
+        end
+
+        # Reopening an ordered cart would let it be ordered again.
+        def reject_ordered_cart
+          render_error('Cart was already ordered', :unprocessable_content) if @cart.completed?
         end
 
         def cart_params
