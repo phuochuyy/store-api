@@ -52,6 +52,7 @@ erDiagram
   orders ||--o{ return_requests : has
   return_requests ||--o{ return_items : contains
   discounts ||--o{ coupons : issues
+  orders |o--o{ coupons : redeems
 ```
 
 ## Notable constraints

@@ -20,7 +20,7 @@ module Checkout
 
     class << self
       # order_attributes are the same amounts as the columns of the order the checkout creates.
-      # @return [Hash] { success: true, quote:, warnings:, can_checkout:, order_attributes: }
+      # @return [Hash] { success: true, quote:, warnings:, can_checkout:, order_attributes:, redeemable_code: }
       #   or { success: false, error:, details: }
       def call(cart:, address:, shipping_method_id:, discount_code: nil)
         lines = build_lines(cart)
@@ -30,7 +30,7 @@ module Checkout
         errors = address_errors(address, destination)
         return failure('Shipping address is not valid', errors) if errors.any?
 
-        price(lines, destination, shipping_method_id, discount_code)
+        price(lines, destination, shipping_method_id, discount_code, cart.user)
       end
 
       private
@@ -60,7 +60,7 @@ module Checkout
         result[:errors] || [result[:error]]
       end
 
-      def price(lines, destination, shipping_method_id, discount_code)
+      def price(lines, destination, shipping_method_id, discount_code, user)
         subtotal = lines.sum(&:total_price)
 
         shipping = Shipping::ShippingCostCalculatorService.calculate(
@@ -68,8 +68,8 @@ module Checkout
         )
         return failure(shipping[:error]) unless shipping[:success]
 
-        discount = discount_for(discount_code, subtotal, lines, shipping[:shipping_cost])
-        return failure(discount[:error]) unless discount[:valid]
+        discount = discount_for(discount_code, user, subtotal, lines, shipping[:shipping_cost])
+        return failure(discount[:error]) if discount[:error]
 
         tax = tax_for(lines, destination)
         return failure(tax[:error]) unless tax[:success]
@@ -84,24 +84,25 @@ module Checkout
           quote: build_quote(lines, subtotal, shipping, discount, tax),
           warnings: warnings,
           can_checkout: warnings.none? { |warning| warning[:blocking] },
-          order_attributes: order_attributes(shipping, discount, tax)
+          order_attributes: order_attributes(shipping, discount, tax),
+          redeemable_code: discount[:redeemable]
         }
       end
 
       # A free-shipping code is worth the shipping cost. Taking it as a discount, instead of quoting
       # no shipping, is what lets Order#remove_discount put the cost back.
-      def discount_for(code, subtotal, lines, shipping_cost)
-        return { valid: true, discount_amount: 0 } if code.blank?
+      # @return [Hash] { redeemable:, amount: } or { error: }
+      def discount_for(code, user, subtotal, lines, shipping_cost)
+        return { redeemable: nil, amount: 0 } if code.blank?
 
-        result = Discounts::DiscountService.validate_discount_code(code.strip, subtotal, lines)
-        return result unless waives_shipping?(result)
-        return { valid: false, error: 'No discount applicable' } if shipping_cost.zero?
+        redeemable = Discounts::RedeemableCode.find(code, user: user)
+        return { error: Discounts::RedeemableCode::INVALID } unless redeemable
 
-        result.merge(discount_amount: shipping_cost)
-      end
+        refusal = redeemable.refusal(subtotal, lines)
+        return { error: refusal } if refusal
 
-      def waives_shipping?(discount)
-        discount.dig(:discount, :discount_type) == 'free_shipping'
+        amount = redeemable.free_shipping? ? shipping_cost : redeemable.discount.amount_off(subtotal)
+        amount.positive? ? { redeemable: redeemable, amount: amount } : { error: 'No discount applicable' }
       end
 
       # The shop collects no tax where it has no rate; any other failure must not pass as "no tax".
@@ -112,17 +113,17 @@ module Checkout
 
       def build_quote(lines, subtotal, shipping, discount, tax)
         shipping_cost = shipping[:shipping_cost].to_d
-        discount_amount = discount[:discount_amount].to_d
+        discount_amount = discount[:amount].to_d
         tax_amount = tax[:tax_amount].to_d
 
         {
           currency: CURRENCY,
           items: lines.map { |line| serialize_line(line) },
           subtotal: subtotal,
-          discount_code: discount.dig(:discount, :code),
+          discount_code: discount[:redeemable]&.code,
           discount_amount: discount_amount,
           shipping_method: shipping[:shipping_method].slice(:id, :name, :estimated_days),
-          free_shipping: waives_shipping?(discount) || shipping[:free_shipping],
+          free_shipping: discount[:redeemable]&.free_shipping? || shipping[:free_shipping],
           shipping_cost: shipping_cost,
           tax_amount: tax_amount,
           total: subtotal - discount_amount + shipping_cost + tax_amount
@@ -135,9 +136,9 @@ module Checkout
           shipping_method_id: shipping[:shipping_method].id,
           shipping_cost: shipping[:shipping_cost],
           shipping_weight: shipping[:weight],
-          discount_id: discount.dig(:discount, :id),
-          discount_code: discount.dig(:discount, :code),
-          discount_amount: discount[:discount_amount],
+          discount_id: discount[:redeemable]&.discount&.id,
+          discount_code: discount[:redeemable]&.code,
+          discount_amount: discount[:amount],
           tax_rate_id: tax[:tax_rate]&.id,
           tax_rate_value: tax[:tax_rate_value],
           tax_amount: tax[:tax_amount]

@@ -1,3 +1,5 @@
+# A single-use code for a discount. Customers use it like the discount's own code (see
+# Discounts::RedeemableCode); it also counts as one use of the discount.
 class Coupon < ApplicationRecord
   # Associations
   belongs_to :discount
@@ -14,22 +16,31 @@ class Coupon < ApplicationRecord
   scope :expired, -> { where(status: 'expired') }
   scope :cancelled, -> { where(status: 'cancelled') }
   scope :available, -> { active.where(used_at: nil) }
+  # A coupon without a user works for anyone.
+  scope :usable_by, ->(user) { where(user_id: [nil, user&.id].uniq) }
 
   before_validation :generate_code, on: :create
   before_validation :normalize_code
   before_save :set_used_at_if_used
 
   # Instance methods
-  def available?
-    active? && !used? && !expired? && discount.available?
-  end
-
   def used?
     status == 'used' || used_at.present?
   end
 
-  def expired?
-    status == 'expired' || discount.expired?
+  # One conditional UPDATE, so two orders cannot both take the coupon. Returns whether this one did.
+  def redeem!(order)
+    now = Time.current
+    # rubocop:disable-next Rails/SkipsModelValidations
+    taken = self.class.available.where(id: id)
+                .update_all(status: 'used', used_at: now, order_id: order.id, updated_at: now) == 1
+    reload
+    taken
+  end
+
+  # Gives the coupon back when its order drops the code or is cancelled.
+  def release!
+    update!(status: 'active', used_at: nil, order: nil)
   end
 
   def cancel!
