@@ -120,7 +120,7 @@ module Api
           if result[:success]
             render_success({
                              order: order_serializer(@order.reload),
-                             discount: result[:discount],
+                             discount: discount_serializer(result[:discount]),
                              discount_amount: result[:discount_amount]
                            }, 'Discount applied successfully')
           else
@@ -204,6 +204,11 @@ module Api
 
         def order_serializer(order)
           ::Orders::OrderSerializerService.serialize_order(order)
+        end
+
+        # With the code the customer used: not the discount's own when it was a coupon.
+        def discount_serializer(discount)
+          DiscountSerializer.new(discount).as_json.merge(code: @order.discount_code)
         end
 
         def order_item_serializer(item)

@@ -5564,7 +5564,7 @@
           "Discounts"
         ],
         "summary": "Generate single-use codes (admin)",
-        "description": "Creates 1 to 100 coupon codes for the discount, all or none. Checkout does not redeem coupon codes yet (KI-040).",
+        "description": "Creates 1 to 100 coupon codes for the discount, all or none. Each is used once, wherever a discount code is accepted, and also counts as one use of the discount.",
         "security": [
           {
             "bearerAuth": []

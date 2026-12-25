@@ -70,7 +70,7 @@ Ecommerce
 │       └── Applying a discount code ...................... ✅ at checkout, or /orders/:id/apply_discount
 │
 ├── 5. Pricing and promotions
-│   ├── 5.1 Discount codes (percentage or amount) ......... ✅ Discount (admin only); generated Coupons cannot be redeemed yet (KI-040)
+│   ├── 5.1 Discount codes (percentage or amount) ......... ✅ Discount (admin only), and single-use Coupons
 │   ├── 5.2 Usage limits .................................. ✅ counted atomically; cancelling an order gives the use back
 │   ├── 5.3 Conditional promotions (buy X get Y...) ....... ✅ gifts leave stock and cost 0
 │   ├── 5.4 Applying the best promotion automatically ..... 🟡 /promotions/applicable suggests them; the customer calls apply
