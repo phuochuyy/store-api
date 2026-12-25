@@ -89,6 +89,9 @@ Rails.application.routes.draw do
         end
       end
 
+      # Checkout
+      post 'checkout/preview', to: 'checkout#preview'
+
       # Orders namespace
       namespace :orders do
         resources :items, only: %i[show update destroy], controller: 'items'
