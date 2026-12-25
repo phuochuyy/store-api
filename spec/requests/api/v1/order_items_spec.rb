@@ -63,6 +63,7 @@ RSpec.describe 'Order items API', type: :request do
       parameter name: :body, in: :body, schema: {
         type: :object,
         properties: { order_item: { type: :object, properties: { product_id: { type: :integer },
+                                                                 product_variant_id: { type: :integer },
                                                                  quantity: { type: :integer } } } }
       }
 
@@ -78,6 +79,43 @@ RSpec.describe 'Order items API', type: :request do
           expect(order.order_items.count).to eq(2)
           expect(order.reload.total_amount).to eq(130.00)
           expect(extra_product.reload.stock_quantity).to eq(9)
+        end
+      end
+
+      response '201', 'a variant, at its own price and from its own stock' do
+        let(:current_user) { admin }
+        let(:variant) { create(:product_variant, product: extra_product, price: 25.00, stock_quantity: 4) }
+        let(:body) { { order_item: { product_id: extra_product.id, product_variant_id: variant.id, quantity: 3 } } }
+
+        schema envelope({ order_item: ref('OrderItem') })
+        run_test! do |response|
+          expect(response.parsed_body.dig('data', 'order_item'))
+            .to include('product_variant_id' => variant.id, 'unit_price' => '25.0')
+          expect(variant.reload.stock_quantity).to eq(1)
+          expect(extra_product.reload.stock_quantity).to eq(10)
+        end
+      end
+
+      response '422', 'a product with variants needs one of them' do
+        let(:current_user) { admin }
+
+        before { create(:product_variant, product: extra_product) }
+
+        schema ref('ErrorResponse')
+        run_test! do |response|
+          expect(response.parsed_body['message']).to eq('Select a variant for this product')
+          expect(order.order_items.count).to eq(1)
+          expect(extra_product.reload.stock_quantity).to eq(10)
+        end
+      end
+
+      response '422', 'unknown product' do
+        let(:current_user) { admin }
+        let(:body) { { order_item: { product_id: 0, quantity: 1 } } }
+
+        schema ref('ErrorResponse')
+        run_test! do |response|
+          expect(response.parsed_body['message']).to include('Product must exist')
         end
       end
 

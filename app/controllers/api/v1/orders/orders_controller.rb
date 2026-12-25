@@ -5,7 +5,7 @@ module Api
     module Orders
       class OrdersController < Api::V1::BaseController
         # Authorized before the lookup, so a customer gets 403 on admin actions without the order being looked up.
-        before_action -> { authorize!(action_name, Order) }, only: %i[update destroy confirm cancel ship deliver]
+        before_action -> { authorize!(action_name, Order) }, only: %i[create update destroy confirm cancel ship deliver]
         before_action :set_order,
                       only: %i[show update destroy confirm cancel ship deliver apply_discount remove_discount]
         before_action :reject_status_change, only: %i[update]
@@ -28,9 +28,13 @@ module Api
                          }, 'Order retrieved successfully')
         end
 
+        # An order placed by hand, e.g. by phone; customers order through POST /checkout. It belongs to
+        # the customer in user_id, or to the admin without one, and has no shipping cost, tax or address.
         def create
           attrs = order_create_params.to_h.symbolize_keys
-          attrs[:user_id] = current_user.id
+          attrs[:user_id] = attrs[:user_id].presence || current_user.id
+          return render_error('Customer not found', :unprocessable_content) unless User.exists?(id: attrs[:user_id])
+
           result = ::Orders::OrderCreationService.create_order(attrs, params[:order_items])
 
           if result[:success]
@@ -199,7 +203,7 @@ module Api
         end
 
         def order_create_params
-          params.expect(order: %i[customer_name customer_email customer_phone])
+          params.expect(order: %i[user_id customer_name customer_email customer_phone])
         end
 
         def order_serializer(order)

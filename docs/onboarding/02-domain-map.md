@@ -124,5 +124,6 @@ flowchart TD
 
 **When reading the order creation flow:**
 - Customers order through `POST /checkout` ([checkout_service.rb](../../app/services/checkout/checkout_service.rb)). It calls `OrderCreationService` for the items and stock, then sets the discount, shipping and tax from the quote.
-- `POST /orders` still works, with the items in the request, but such an order has **no** shipping cost, tax, address or discount. It becomes admin-only at the end of phase E2.
+- `POST /orders` is for admins only: an order placed by hand for a customer (`order.user_id`), with the items in the request. It has **no** shipping cost, tax, address or discount.
+- Carts and orders pick a variant by the same rule ([variant_selection_service.rb](../../app/services/products/variant_selection_service.rb)): a product with active variants must be bought as one of them.
 - Neither creates a payment or sends a notification.
