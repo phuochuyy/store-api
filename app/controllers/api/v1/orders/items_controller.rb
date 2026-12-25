@@ -25,7 +25,8 @@ module Api
         # OrderItemService takes the stock and refuses orders that can no longer change.
         def create
           attributes = order_item_create_params
-          result = item_service.add(@order, product_id: attributes[:product_id], quantity: attributes[:quantity])
+          result = item_service.add(@order, product_id: attributes[:product_id], quantity: attributes[:quantity],
+                                            product_variant_id: attributes[:product_variant_id])
           return render_error(result[:error], :unprocessable_content) unless result[:success]
 
           render_success({ order_item: order_item_serializer(result[:order_item]) }, 'Order item added successfully',
@@ -49,7 +50,6 @@ module Api
 
         private
 
-        # Another user's order or item answers 404, not 403, so its existence is not confirmed.
         # Another customer's order answers 404, not 403, so its existence is not confirmed.
         def set_order
           @order = policy_scope(Order).find_by(id: params[:order_id])
@@ -65,7 +65,7 @@ module Api
         end
 
         def order_item_create_params
-          params.expect(order_item: %i[product_id quantity])
+          params.expect(order_item: %i[product_id product_variant_id quantity])
         end
 
         def order_item_update_params

@@ -2,7 +2,8 @@ require 'rails_helper'
 
 # End-to-end order flows through the public API. Fulfillment (Order#status) and payment
 # (Order#payment_status) move independently: paying never moves an order along or back, and
-# shipping never needs the order to be paid first.
+# shipping never needs the order to be paid first. An admin places the orders for the customer;
+# e2e/purchase_flow_spec.rb covers the customer's own way, from the cart.
 RSpec.describe 'Order lifecycle', type: :request do
   let(:customer) { create(:user) }
   let(:admin) { create(:user, :admin) }
@@ -17,8 +18,9 @@ RSpec.describe 'Order lifecycle', type: :request do
   end
 
   def place_order
-    api(:post, '/api/v1/orders', as: customer, body: {
-          order: { customer_name: 'Jane Doe', customer_email: 'jane@example.com', customer_phone: '0900000000' },
+    api(:post, '/api/v1/orders', as: admin, body: {
+          order: { user_id: customer.id, customer_name: 'Jane Doe', customer_email: 'jane@example.com',
+                   customer_phone: '0900000000' },
           order_items: [{ product_id: product.id, quantity: 1 }]
         }).dig('order', 'id')
   end
