@@ -98,14 +98,23 @@ RSpec.describe 'Checkout API', type: :request do
         end
       end
 
-      response '200', 'a free-shipping code waives the shipping cost' do
+      response '200', 'a free-shipping code takes the shipping cost off' do
         let(:discount_code) { create(:discount, :free_shipping).code }
 
         schema quote_schema
         run_test! do
-          expect(amounts).to include('discount_amount' => 0, 'shipping_cost' => 0, 'total' => 132)
+          expect(amounts).to include('discount_amount' => 12, 'shipping_cost' => 12, 'total' => 132)
           expect(data['quote']['free_shipping']).to be(true)
         end
+      end
+
+      response '422', 'a free-shipping code when shipping is already free' do
+        let(:discount_code) { create(:discount, :free_shipping).code }
+
+        before { ShippingZone.sole.update!(free_shipping_threshold: 100) }
+
+        schema ref('ErrorResponse')
+        run_test! { expect(response.parsed_body['message']).to eq('No discount applicable') }
       end
 
       response '200', 'no tax where the shop has no rate' do

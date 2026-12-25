@@ -1483,7 +1483,9 @@ CheckoutQuote:
           type: integer
     free_shipping:
       type: boolean
-      description: Waived by the zone's threshold or by a free-shipping code
+      description: >-
+        True when the zone's threshold makes shipping free (shipping_cost is zero), or when a free-shipping code
+        covers it (the code's discount_amount equals shipping_cost)
     shipping_cost:
       type: string
       format: decimal
