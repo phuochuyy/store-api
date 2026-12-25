@@ -12,7 +12,8 @@ module Orders
           customer_name: order.customer_name,
           customer_email: order.customer_email,
           customer_phone: order.customer_phone,
-          total_amount: order.total_amount,
+          **serialize_amounts(order),
+          shipping_address: order.shipping_address_snapshot,
           status: order.status,
           payment_status: order.payment_status,
           tracking_number: order.tracking_number,
@@ -28,6 +29,17 @@ module Orders
         }
       end
 
+      def serialize_amounts(order)
+        {
+          currency: order.currency,
+          discount_code: order.discount_code,
+          discount_amount: order.discount_amount,
+          shipping_cost: order.shipping_cost,
+          tax_amount: order.tax_amount,
+          total_amount: order.total_amount
+        }
+      end
+
       # Serialize order item data
       # @param order_item [OrderItem] Order item to serialize
       # @return [Hash] Serialized order item data
@@ -35,6 +47,7 @@ module Orders
         {
           id: order_item.id,
           product_id: order_item.product_id,
+          product_variant_id: order_item.product_variant_id,
           product_name: order_item.product.name,
           quantity: order_item.quantity,
           unit_price: order_item.unit_price,

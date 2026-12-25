@@ -19,7 +19,9 @@ module Checkout
     end
 
     class << self
-      # @return [Hash] { success: true, quote:, warnings:, can_checkout: } or { success: false, error:, details: }
+      # order_attributes are the same amounts as the columns of the order the checkout creates.
+      # @return [Hash] { success: true, quote:, warnings:, can_checkout:, order_attributes: }
+      #   or { success: false, error:, details: }
       def call(cart:, address:, shipping_method_id:, discount_code: nil)
         lines = build_lines(cart)
         return failure('Cart is empty') if lines.empty?
@@ -72,12 +74,17 @@ module Checkout
         tax = tax_for(lines, destination)
         return failure(tax[:error]) unless tax[:success]
 
+        build_result(lines, subtotal, shipping, discount, tax)
+      end
+
+      def build_result(lines, subtotal, shipping, discount, tax)
         warnings = warnings_for(lines)
         {
           success: true,
           quote: build_quote(lines, subtotal, shipping, discount, tax),
           warnings: warnings,
-          can_checkout: warnings.none? { |warning| warning[:blocking] }
+          can_checkout: warnings.none? { |warning| warning[:blocking] },
+          order_attributes: order_attributes(shipping, discount, tax)
         }
       end
 
@@ -119,6 +126,21 @@ module Checkout
           shipping_cost: shipping_cost,
           tax_amount: tax_amount,
           total: subtotal - discount_amount + shipping_cost + tax_amount
+        }
+      end
+
+      def order_attributes(shipping, discount, tax)
+        {
+          currency: CURRENCY,
+          shipping_method_id: shipping[:shipping_method].id,
+          shipping_cost: shipping[:shipping_cost],
+          shipping_weight: shipping[:weight],
+          discount_id: discount.dig(:discount, :id),
+          discount_code: discount.dig(:discount, :code),
+          discount_amount: discount[:discount_amount],
+          tax_rate_id: tax[:tax_rate]&.id,
+          tax_rate_value: tax[:tax_rate_value],
+          tax_amount: tax[:tax_amount]
         }
       end
 

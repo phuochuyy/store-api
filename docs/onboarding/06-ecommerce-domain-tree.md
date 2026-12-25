@@ -17,7 +17,7 @@ A standard shop follows this axis. The tree below expands each step.
 Browse → Cart → Checkout → Payment → Order processing → Shipping → After-sales (returns, reviews)
 ```
 
-In this project the axis **breaks between Cart and Checkout**: orders are not created from the cart. A client has to create an empty order, add each item, apply a discount and then pay, one endpoint per step (see branch 4).
+In this project the axis now holds from Cart to Checkout (phase E2, branch 4). It **breaks at Payment**: the online gateways are simulated (branch 7).
 
 ## The tree
 
@@ -60,14 +60,14 @@ Ecommerce
 ├── 4. Cart and checkout
 │   ├── 4.1 A user's cart ................................. ✅ one line per variant (E1)
 │   ├── 4.2 Guest cart (by session) ....................... ✅ merged into the user's cart at login (/carts/merge)
-│   ├── 4.3 Turning the cart into an order ................ ❌ Cart is not linked to Order; the `completed` status is never set
+│   ├── 4.3 Turning the cart into an order ................ ✅ POST /checkout (E2)
 │   ├── 4.4 Abandoned-cart reminders ...................... ❌
 │   └── 4.5 One checkout flow (cart → address → shipping → tax → discount → total)
 │       ├── Quote for the whole cart ...................... ✅ /checkout/preview (E2)
-│       ├── Choosing the shipping address ................. 🟡 not accepted by the create-order API
-│       ├── Adding the shipping cost to the order ......... 🟡 OrderCreationService has the code, but the API never passes shipping_method_id / country_code
-│       ├── Adding tax to the order ....................... 🟡 same reason; /tax/calculate is only a quote endpoint
-│       └── Applying a discount code ...................... ✅ its own endpoint, /orders/:id/apply_discount
+│       ├── Choosing the shipping address ................. ✅ copied onto the order
+│       ├── Adding the shipping cost to the order ......... ✅
+│       ├── Adding tax to the order ....................... ✅
+│       └── Applying a discount code ...................... ✅ at checkout, or /orders/:id/apply_discount
 │
 ├── 5. Pricing and promotions
 │   ├── 5.1 Discount codes (percentage or amount) ......... ✅ Discount (admin only); generated Coupons cannot be redeemed yet (KI-040)
@@ -99,7 +99,7 @@ Ecommerce
 │
 ├── 8. Fulfilment
 │   ├── 8.1 Shipping zones and methods .................... ✅ ShippingZone, ShippingMethod
-│   ├── 8.2 Shipping cost by weight / zone ................ ✅ /shipping/calculate (not wired into orders, see 4.5)
+│   ├── 8.2 Shipping cost by weight / zone ................ ✅ /shipping/calculate and at checkout
 │   ├── 8.3 Admin confirms, ships, delivers ............... ✅ /orders/:id/confirm, ship, deliver
 │   ├── 8.4 Tracking numbers .............................. ✅
 │   ├── 8.5 Carrier integration ........................... ❌
@@ -107,7 +107,7 @@ Ecommerce
 │
 ├── 9. Tax
 │   ├── 9.1 Tax rates by country and category ............. ✅ TaxRate, and by region
-│   └── 9.2 Tax added to the order ........................ 🟡 see 4.5
+│   └── 9.2 Tax added to the order ........................ ✅ at checkout
 │
 ├── 10. After-sales
 │   ├── 10.1 Returns .................................. ✅ the customer requests; an admin approves / rejects / completes
@@ -138,7 +138,7 @@ Ordered by how much they block running a real shop.
 
 | # | Gap | Branch | Why it matters |
 |---|---|---|---|
-| 1 | **Checkout does not start from the cart**, and the shipping cost, tax and address cannot reach an order through the API | 4.3, 4.5 | This is the flow that earns money. The total of an order created through the API has no shipping or tax |
+| 1 | ~~Checkout does not start from the cart~~ (closed by phase E2) | 4.3, 4.5 | This is the flow that earns money |
 | 2 | **Online payment gateways are simulated** | 7.1 | No real money can be taken yet. Needs a real sandbox integration (Stripe test mode, PayPal sandbox) |
 | 3 | **No transactional email** | 11.2 | Customers get no order confirmation or shipping notice |
 | 4 | No invoices, no audit log | 6.6, 6.7 | Needed for accounting and for settling disputes |

@@ -249,10 +249,49 @@ Order:
       type: string
       format: decimal
       example: "1999.98"
+    currency:
+      type: string
+      example: USD
+    discount_code:
+      type: string
+      nullable: true
     discount_amount:
       type: string
       format: decimal
       example: "200.00"
+    shipping_cost:
+      type: string
+      format: decimal
+      example: "11.00"
+    tax_amount:
+      type: string
+      format: decimal
+      example: "12.00"
+    shipping_address:
+      type: object
+      nullable: true
+      description: The address as it was at checkout. Null for an order not placed through the checkout.
+      required: [full_name, address_line1, city, postal_code, country]
+      properties:
+        full_name:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        address_line1:
+          type: string
+        address_line2:
+          type: string
+          nullable: true
+        city:
+          type: string
+        state:
+          type: string
+          nullable: true
+        postal_code:
+          type: string
+        country:
+          type: string
     final_amount:
       type: string
       format: decimal
@@ -280,6 +319,9 @@ OrderItem:
     product_id:
       type: integer
       example: 1
+    product_variant_id:
+      type: integer
+      nullable: true
     quantity:
       type: integer
       example: 2

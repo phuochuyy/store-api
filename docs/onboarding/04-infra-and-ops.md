@@ -100,4 +100,4 @@ bundle exec sidekiq
 ## Background jobs (Sidekiq)
 - Active Job uses the Sidekiq adapter in every environment.
 - The cron schedule lives in [config/schedule.yml](../../config/schedule.yml), loaded by sidekiq-cron.
-- Jobs: `JwtCleanupJob` (02:00 daily), `StockAlertNotificationJob` (enqueued when an alert is raised), searchkick's reindex job, and Action Mailer's delivery jobs (`deliver_later`).
+- Jobs: `JwtCleanupJob` (02:00 daily), `IdempotencyKeyCleanupJob` (03:00 daily), `StockAlertNotificationJob` (enqueued when an alert is raised), searchkick's reindex job, and Action Mailer's delivery jobs (`deliver_later`).

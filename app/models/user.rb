@@ -31,6 +31,7 @@ class User < ApplicationRecord
   has_many :password_reset_tokens, dependent: :destroy
   has_many :orders, dependent: :destroy
   has_many :return_requests, dependent: :destroy
+  has_many :idempotency_keys, dependent: :delete_all
   has_many :coupons, dependent: :nullify
   has_many :product_reviews, dependent: :destroy
   has_many :product_review_votes, dependent: :destroy
