@@ -1,0 +1,161 @@
+# frozen_string_literal: true
+
+module Checkout
+  # Prices a cart for a destination: subtotal, discount, shipping, tax and total. Writes nothing.
+  #
+  # Lines use today's prices, not the ones stored when they were added to the cart. Whatever the
+  # customer should know before ordering (a changed price, a missing stock) is reported as a warning.
+  class QuoteService
+    CURRENCY = 'USD'
+
+    # Quacks like an OrderItem for the shipping, tax and discount rules. id is the cart item's.
+    Line = Data.define(:id, :product, :variant, :quantity, :cart_price) do
+      delegate :stock_quantity, to: :sellable
+      delegate :id, to: :product, prefix: true
+
+      def sellable = variant || product
+      def unit_price = sellable.price
+      def total_price = unit_price * quantity
+    end
+
+    class << self
+      # @return [Hash] { success: true, quote:, warnings:, can_checkout: } or { success: false, error:, details: }
+      def call(cart:, address:, shipping_method_id:, discount_code: nil)
+        lines = build_lines(cart)
+        return failure('Cart is empty') if lines.empty?
+
+        destination = destination_for(address)
+        errors = address_errors(address, destination)
+        return failure('Shipping address is not valid', errors) if errors.any?
+
+        price(lines, destination, shipping_method_id, discount_code)
+      end
+
+      private
+
+      def failure(error, details = nil)
+        { success: false, error: error, details: details }
+      end
+
+      def build_lines(cart)
+        cart.cart_items.includes(:product, :product_variant).order(:id).map do |item|
+          Line.new(id: item.id, product: item.product, variant: item.product_variant,
+                   quantity: item.quantity, cart_price: item.unit_price)
+        end
+      end
+
+      def destination_for(address)
+        { country_code: address.country.strip.upcase, region: address.state&.strip.presence }
+      end
+
+      def address_errors(address, destination)
+        result = Address::AddressValidationService.validate(
+          street: address.address_line1, city: address.city, state: destination[:region],
+          postal_code: address.postal_code, country_code: destination[:country_code]
+        )
+        return [] if result[:valid]
+
+        result[:errors] || [result[:error]]
+      end
+
+      def price(lines, destination, shipping_method_id, discount_code)
+        subtotal = lines.sum(&:total_price)
+
+        shipping = Shipping::ShippingCostCalculatorService.calculate(
+          lines, shipping_method_id: shipping_method_id, **destination
+        )
+        return failure(shipping[:error]) unless shipping[:success]
+
+        discount = discount_for(discount_code, subtotal, lines)
+        return failure(discount[:error]) unless discount[:valid]
+
+        tax = tax_for(lines, destination)
+        return failure(tax[:error]) unless tax[:success]
+
+        warnings = warnings_for(lines)
+        {
+          success: true,
+          quote: build_quote(lines, subtotal, shipping, discount, tax),
+          warnings: warnings,
+          can_checkout: warnings.none? { |warning| warning[:blocking] }
+        }
+      end
+
+      def discount_for(code, subtotal, lines)
+        return { valid: true, discount_amount: 0 } if code.blank?
+
+        Discounts::DiscountService.validate_discount_code(code.strip, subtotal, lines)
+      end
+
+      # The shop collects no tax where it has no rate; any other failure must not pass as "no tax".
+      def tax_for(lines, destination)
+        result = Tax::TaxCalculatorService.calculate(lines, **destination)
+        result[:reason] == :no_rate ? { success: true, tax_amount: 0 } : result
+      end
+
+      def build_quote(lines, subtotal, shipping, discount, tax)
+        waived = discount.dig(:discount, :discount_type) == 'free_shipping'
+        shipping_cost = waived ? 0.to_d : shipping[:shipping_cost].to_d
+        discount_amount = discount[:discount_amount].to_d
+        tax_amount = tax[:tax_amount].to_d
+
+        {
+          currency: CURRENCY,
+          items: lines.map { |line| serialize_line(line) },
+          subtotal: subtotal,
+          discount_code: discount.dig(:discount, :code),
+          discount_amount: discount_amount,
+          shipping_method: shipping[:shipping_method].slice(:id, :name, :estimated_days),
+          free_shipping: waived || shipping[:free_shipping],
+          shipping_cost: shipping_cost,
+          tax_amount: tax_amount,
+          total: subtotal - discount_amount + shipping_cost + tax_amount
+        }
+      end
+
+      def serialize_line(line)
+        {
+          cart_item_id: line.id,
+          product_id: line.product_id,
+          product_variant_id: line.variant&.id,
+          product_name: line.product.name,
+          variant_name: line.variant&.name,
+          quantity: line.quantity,
+          unit_price: line.unit_price,
+          total_price: line.total_price
+        }
+      end
+
+      def warnings_for(lines)
+        plain = lines.reject(&:variant).map(&:product_id)
+        need_variant = ProductVariant.active.where(product_id: plain).distinct.pluck(:product_id)
+
+        lines.flat_map do |line|
+          [price_warning(line), availability_warning(line, need_variant.include?(line.product_id))].compact
+        end
+      end
+
+      def price_warning(line)
+        return if line.unit_price == line.cart_price
+
+        message = "The price changed from #{line.cart_price} to #{line.unit_price}"
+        warning(line, 'price_changed', message, blocking: false)
+      end
+
+      def availability_warning(line, product_has_variants)
+        if line.variant && !line.variant.is_active
+          warning(line, 'variant_unavailable', 'This variant is no longer available')
+        elsif line.variant.nil? && product_has_variants
+          warning(line, 'variant_required', 'Select a variant for this product')
+        elsif line.stock_quantity < line.quantity
+          warning(line, 'insufficient_stock', "Only #{line.stock_quantity} items available in stock")
+        end
+      end
+
+      # A blocking warning means the order cannot be placed until the customer fixes the line.
+      def warning(line, code, message, blocking: true)
+        { cart_item_id: line.id, code: code, message: message, blocking: blocking }
+      end
+    end
+  end
+end

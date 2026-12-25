@@ -54,6 +54,8 @@ module Discounts
           return { valid: false, error: 'Discount does not apply to items in your order' }
         end
 
+        return { valid: false, error: 'Discount usage limit reached' } unless discount.within_usage_limit?
+
         # A free-shipping code takes nothing off the items: the shipping fee is waived instead.
         discount_amount = discount.calculate_discount(order_amount).to_d
         if discount_amount <= 0 && discount.discount_type != 'free_shipping'

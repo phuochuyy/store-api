@@ -1422,3 +1422,93 @@ ProductComparison:
     updated_at:
       type: string
       format: date-time
+
+CheckoutQuote:
+  type: object
+  description: What the cart costs today, delivered to the chosen address. total = subtotal - discount_amount + shipping_cost + tax_amount.
+  required: [currency, items, subtotal, discount_code, discount_amount, shipping_method, free_shipping, shipping_cost,
+             tax_amount, total]
+  properties:
+    currency:
+      type: string
+      example: USD
+    items:
+      type: array
+      items:
+        type: object
+        required: [cart_item_id, product_id, product_variant_id, product_name, variant_name, quantity, unit_price,
+                   total_price]
+        properties:
+          cart_item_id:
+            type: integer
+          product_id:
+            type: integer
+          product_variant_id:
+            type: integer
+            nullable: true
+          product_name:
+            type: string
+          variant_name:
+            type: string
+            nullable: true
+          quantity:
+            type: integer
+          unit_price:
+            type: string
+            format: decimal
+            description: Today's price, which may differ from the one stored in the cart
+          total_price:
+            type: string
+            format: decimal
+    subtotal:
+      type: string
+      format: decimal
+      example: "120.0"
+    discount_code:
+      type: string
+      nullable: true
+    discount_amount:
+      type: string
+      format: decimal
+      example: "12.0"
+    shipping_method:
+      type: object
+      required: [id, name, estimated_days]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        estimated_days:
+          type: integer
+    free_shipping:
+      type: boolean
+      description: Waived by the zone's threshold or by a free-shipping code
+    shipping_cost:
+      type: string
+      format: decimal
+      example: "11.0"
+    tax_amount:
+      type: string
+      format: decimal
+      description: Zero where the shop has no tax rate
+      example: "12.0"
+    total:
+      type: string
+      format: decimal
+      example: "131.0"
+
+CheckoutWarning:
+  type: object
+  required: [cart_item_id, code, message, blocking]
+  properties:
+    cart_item_id:
+      type: integer
+    code:
+      type: string
+      enum: [price_changed, insufficient_stock, variant_required, variant_unavailable]
+    message:
+      type: string
+    blocking:
+      type: boolean
+      description: The order cannot be placed until this cart line is fixed
