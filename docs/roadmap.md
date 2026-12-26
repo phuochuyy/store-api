@@ -26,7 +26,7 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 | E3 | Real payments | Done, except for the runs below |
 | E4 | [Order emails](domains.md#who-is-told-what) and cart reminders | Done, except for sending through a real SMTP server |
 | E5 | [Order history](domains.md#order-history) and [invoices](domains.md#invoices) | Done |
-| **E6** | **Catalog:** a category tree up to 3 levels. Done: [draft, active and archived products](domains.md#products-on-sale); [slugs and SEO fields](domains.md#slugs); nothing with products or orders can be deleted | A category lists the products of those below it |
+| E6 | Catalog: [draft, active and archived products](domains.md#products-on-sale), [slugs and SEO fields](domains.md#slugs), a [category tree](domains.md#category-tree); nothing with products or orders can be deleted | Done |
 
 ### E3 · Real payments
 

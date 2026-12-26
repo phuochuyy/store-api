@@ -13,8 +13,9 @@ module Tax
         return { success: false, error: 'Country code is required' } if country_code.blank?
 
         rates = location_rates(country_code, region)
+        paths = Hash.new { |known, id| known[id] = Category.path_ids(id) }
         rated_items = order_items.filter_map do |item|
-          rate = rate_for(item, rates)
+          rate = rate_for(item, rates, paths)
           [item, rate] if rate
         end
         return no_rate_response if rated_items.empty?
@@ -50,11 +51,12 @@ module Tax
         TaxRate.active.for_country(country_code).where(region: [region.presence, nil].uniq).order(:id).to_a
       end
 
-      # Most specific first: the item's category, then the region, then the country-wide general rate.
-      def rate_for(item, rates)
-        category_id = item.product.category_id
-        rates.select { |rate| rate.category_id.nil? || rate.category_id == category_id }
-             .max_by { |rate| [rate.category_id ? 1 : 0, rate.region ? 1 : 0] }
+      # Most specific first: the item's category, then those above it, nearest first, then the region, then the
+      # country-wide general rate.
+      def rate_for(item, rates, paths)
+        path = rates.any?(&:category_id) ? paths[item.product.category_id].reverse : []
+        rates.select { |rate| rate.category_id.nil? || path.include?(rate.category_id) }
+             .max_by { |rate| [path.index(rate.category_id) || -1, rate.region ? 1 : 0] }
       end
 
       def calculate_item_tax(item, tax_rate)

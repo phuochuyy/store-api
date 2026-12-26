@@ -102,7 +102,7 @@ module Products
       def apply_category_filter(products, category_id)
         return products if category_id.blank?
 
-        products.where(category_id: category_id)
+        products.in_category(category_id)
       end
 
       def apply_price_filters(products, min_price, max_price)
@@ -161,7 +161,7 @@ module Products
       def elasticsearch_where(filters)
         {
           brand_id: filters[:brand_id].presence&.to_i,
-          category_id: filters[:category_id].presence&.to_i,
+          category_id: (Category.branch(filters[:category_id]).ids if filters[:category_id].present?),
           price: elasticsearch_price_range(filters),
           in_stock: (true if in_stock_requested?(filters[:in_stock]))
         }.compact

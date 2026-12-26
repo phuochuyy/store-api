@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000007) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000008) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -92,7 +92,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000007) do
     t.string "slug", null: false
     t.string "meta_title"
     t.string "meta_description"
+    t.bigint "parent_id"
     t.index ["name"], name: "index_categories_on_name_unique", unique: true
+    t.index ["parent_id"], name: "index_categories_on_parent_id"
     t.index ["slug"], name: "index_categories_on_slug", unique: true
   end
 
@@ -681,6 +683,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000007) do
   add_foreign_key "cart_items", "product_variants"
   add_foreign_key "cart_items", "products"
   add_foreign_key "carts", "users"
+  add_foreign_key "categories", "categories", column: "parent_id"
   add_foreign_key "coupons", "discounts"
   add_foreign_key "coupons", "orders"
   add_foreign_key "coupons", "users"

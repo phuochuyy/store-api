@@ -10,7 +10,7 @@ products:
       - {name: per_page, in: query, required: false, description: "Default 10, at most 100", schema: {type: integer}}
       - {name: search, in: query, required: false, description: "Part of the name or description", schema: {type: string}}
       - {name: brand_id, in: query, required: false, schema: {type: integer}}
-      - {name: category_id, in: query, required: false, schema: {type: integer}}
+      - {name: category_id, in: query, required: false, description: "The categories below it are included", schema: {type: integer}}
       - {name: min_price, in: query, required: false, schema: {type: number}}
       - {name: max_price, in: query, required: false, schema: {type: number}}
       - {name: in_stock, in: query, required: false, schema: {type: boolean}}
@@ -340,7 +340,7 @@ search:
       - {name: per_page, in: query, required: false, description: "Default 10, at most 100", schema: {type: integer}}
       - {name: search, in: query, required: false, description: "Part of the name or description", schema: {type: string}}
       - {name: brand_id, in: query, required: false, schema: {type: integer}}
-      - {name: category_id, in: query, required: false, schema: {type: integer}}
+      - {name: category_id, in: query, required: false, description: "The categories below it are included", schema: {type: integer}}
       - {name: min_price, in: query, required: false, schema: {type: number}}
       - {name: max_price, in: query, required: false, schema: {type: number}}
       - {name: in_stock, in: query, required: false, schema: {type: boolean}}

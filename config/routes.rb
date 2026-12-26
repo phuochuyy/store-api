@@ -71,7 +71,11 @@ Rails.application.routes.draw do
       end
 
       resources :brands
-      resources :categories
+      resources :categories do
+        collection do
+          get :tree
+        end
+      end
 
       # Shopping Cart namespace
       # `path: ''` mounts these at /api/v1/carts (not /api/v1/carts/carts), like products.
