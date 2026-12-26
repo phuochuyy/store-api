@@ -10,6 +10,9 @@ module ErrorHandling
     rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
     rescue_from ActiveRecord::RecordInvalid, with: :record_invalid
     rescue_from ActionController::ParameterMissing, with: :parameter_missing
+    rescue_from ActionDispatch::Http::Parameters::ParseError, with: :invalid_json
+
+    before_action :refuse_null_characters
   end
 
   private
@@ -27,11 +30,27 @@ module ErrorHandling
     render_error('Missing parameter', :bad_request, exception.message)
   end
 
+  def invalid_json
+    render_error('The request body is not valid JSON', :bad_request)
+  end
+
+  # PostgreSQL cannot store or compare them, so they would end in a 500.
+  def refuse_null_characters
+    render_error('Null characters are not allowed', :bad_request) if null_character?(request.parameters)
+  end
+
+  def null_character?(value)
+    case value
+    when String then value.include?("\0")
+    when Array then value.any? { |item| null_character?(item) }
+    when Hash then value.any? { |key, item| null_character?(key) || null_character?(item) }
+    end
+  end
+
   def internal_server_error(exception)
     ErrorReport.call(exception, 'Internal Server Error')
 
     message = Rails.env.local? ? exception.message : 'Something went wrong'
     render_error(message, :internal_server_error)
   end
-
 end

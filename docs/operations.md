@@ -254,7 +254,7 @@ bin/load-test stress  # more and more visits, to find how many are too many
 
 ## Rate limits
 
-Defined in [rack_attack.rb](../config/initializers/rack_attack.rb), and off in tests. Beyond a limit the response is 429.
+Defined in [rack_attack.rb](../config/initializers/rack_attack.rb), and off in tests, except in [rate_limits_spec.rb](../spec/requests/rate_limits_spec.rb). Beyond a limit the response is 429.
 
 | Requests | Limit |
 |---|---|

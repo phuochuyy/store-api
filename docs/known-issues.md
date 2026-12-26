@@ -12,7 +12,6 @@ A log of bugs found while working on the project. The code, specs and commits re
 ## Open
 
 - **KI-056, Low.** `POST /api/v1/auth/register` also accepts the fields inside a `user` object, but always answers 400 to it: `params.expect(user: [permitted_params])` in `AuthController#user_params` asks for a list of users. The documented form, without `user`, works.
-- **KI-067, Low.** A request whose body is not valid JSON gets a 500 instead of a 400: `curl localhost:3000/api/v1/auth/login -H 'Content-Type: application/json' -d '{"email":}'`. `ErrorHandling` has no handler for `ActionDispatch::Http::Parameters::ParseError`, so it is also reported as an error of the store and counts against its [objectives](operations.md#objectives).
 
 To add one, take the next number and describe here where the bug is, how to reproduce it and what it causes. Once it is fixed, move it to the table below. Keep the row: its number is used elsewhere.
 
@@ -96,3 +95,5 @@ The cause and the fix are described in the pull request, or in the history of th
 | KI-064 | Medium | Several requests at once with the same refresh token all get new tokens | #144 |
 | KI-065 | Low | Exchanging a refresh token succeeds even when it could not be revoked, so it works again | #144 |
 | KI-066 | Medium | An image built on a developer's machine contains the secrets in `config/application.yml` and the uploaded files | #145 |
+| KI-067 | Low | A request that is not valid JSON, or that contains a null character, gets a 500 instead of a 400. So does an unreadable form at sign-in | #146 |
+| KI-068 | Medium | Passwords can be guessed without limit: the limit per email ignores JSON, `/auth/login.json` escapes the one per address too. Password resets have no limit at all | #146 |

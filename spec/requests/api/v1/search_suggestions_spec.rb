@@ -67,7 +67,7 @@ RSpec.describe 'Search suggestions', type: :request do
   end
 
   it 'suggests nothing for less than two characters, or for what is not text' do
-    [nil, '', 'g', ' g ', '%', "\0", '(('].each { |text| expect(suggestions(text).values).to all(be_empty) }
+    [nil, '', 'g', ' g ', '%', '(('].each { |text| expect(suggestions(text).values).to all(be_empty) }
     get '/api/v1/products/suggestions?search[a]=ga&search[b]=x'
     expect(response).to have_http_status(:ok)
     expect(products('nothing ' * 100)).to eq([])
