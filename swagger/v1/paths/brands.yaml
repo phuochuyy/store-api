@@ -63,16 +63,7 @@ brands:
       content:
         application/json:
           schema:
-            type: object
-            required:
-              - name
-            properties:
-              name:
-                type: string
-                example: "Apple"
-              description:
-                type: string
-                example: "Premium smartphones"
+            $ref: '../components/schemas.yaml#/BrandRequest'
     responses:
       '201':
         description: Brand created successfully
@@ -109,7 +100,7 @@ brand_by_id:
   get:
     tags:
       - Brands
-    summary: Get brand by ID
+    summary: Get brand by ID or slug
     description: Get detailed information about a specific brand
     security:
       - bearerAuth: []
@@ -117,10 +108,10 @@ brand_by_id:
       - name: id
         in: path
         required: true
-        description: Brand ID
+        description: Brand ID or slug
         schema:
-          type: integer
-          example: 1
+          type: string
+          example: "apple"
     responses:
       '200':
         description: Brand retrieved successfully
@@ -158,23 +149,16 @@ brand_by_id:
       - name: id
         in: path
         required: true
-        description: Brand ID
+        description: Brand ID or slug
         schema:
-          type: integer
-          example: 1
+          type: string
+          example: "apple"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              name:
-                type: string
-                example: "Apple Inc."
-              description:
-                type: string
-                example: "Updated description"
+            $ref: '../components/schemas.yaml#/BrandRequest'
     responses:
       '200':
         description: Brand updated successfully
@@ -212,10 +196,10 @@ brand_by_id:
       - name: id
         in: path
         required: true
-        description: Brand ID
+        description: Brand ID or slug
         schema:
-          type: integer
-          example: 1
+          type: string
+          example: "apple"
     responses:
       '200':
         description: Brand deleted successfully
@@ -253,23 +237,16 @@ brand_by_id:
     - name: id
       in: path
       required: true
-      description: Brand ID
+      description: Brand ID or slug
       schema:
-        type: integer
-        example: 1
+        type: string
+        example: "apple"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              name:
-                type: string
-                example: Apple Inc.
-              description:
-                type: string
-                example: Updated description
+            $ref: '../components/schemas.yaml#/BrandRequest'
     responses:
       '200':
         description: Brand updated successfully

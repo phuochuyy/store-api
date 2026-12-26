@@ -63,6 +63,10 @@ en:
     discount:
       code_format_message: "can only contain uppercase letters, numbers, and underscores"
   
+  errors:
+    messages:
+      slug_format: "must be lowercase letters, digits and hyphens, with at least one letter"
+
   activerecord:
     errors:
       models:

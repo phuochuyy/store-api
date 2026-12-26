@@ -127,13 +127,13 @@ module Api
 
         # A draft or archived product answers 404 to customers, so its existence is not confirmed.
         def set_product
-          @product = policy_scope(Product).find_by(id: params[:id])
+          @product = policy_scope(Product).lookup(params[:id])
           render_error('Product not found', :not_found) unless @product
         end
 
         def product_params
           params.expect(product: %i[name description price stock_quantity brand_id category_id
-                                    specifications status])
+                                    specifications status slug meta_title meta_description])
         end
 
         def extract_filters

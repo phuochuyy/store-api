@@ -19,6 +19,10 @@
 #
 
 class Product < ApplicationRecord
+  include Sluggable
+
+  self.reserved_slugs = %w[search reviews wishlists comparisons].freeze # routes under /products
+
   belongs_to :brand
   belongs_to :category
   # Only active products are shown to customers (ProductPolicy::Scope) and can be bought

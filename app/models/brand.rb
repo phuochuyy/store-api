@@ -11,8 +11,8 @@
 
 class Brand < ApplicationRecord
   include ReindexesProductsOnRename
-
   include ProductsCount
+  include Sluggable
 
   has_many :products, dependent: :restrict_with_error
 

@@ -348,6 +348,12 @@ components:
       "$ref": "./components/schemas.yaml#/Product"
     NamedRef:
       "$ref": "./components/schemas.yaml#/NamedRef"
+    SluggedRef:
+      "$ref": "./components/schemas.yaml#/SluggedRef"
+    BrandRequest:
+      "$ref": "./components/schemas.yaml#/BrandRequest"
+    CategoryRequest:
+      "$ref": "./components/schemas.yaml#/CategoryRequest"
     ProductRequest:
       "$ref": "./components/schemas.yaml#/ProductRequest"
     Brand:

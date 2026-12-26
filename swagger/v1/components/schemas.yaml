@@ -26,8 +26,8 @@ User:
 
 Product:
   type: object
-  required: [id, name, description, status, price, stock_quantity, in_stock, image_url, specifications, brand, category,
-             created_at, updated_at]
+  required: [id, name, slug, description, meta_title, meta_description, status, price, stock_quantity, in_stock,
+             image_url, specifications, brand, category, created_at, updated_at]
   properties:
     id:
       type: integer
@@ -35,9 +35,23 @@ Product:
     name:
       type: string
       example: "iPhone 15 Pro"
+    slug:
+      type: string
+      description: "Opens it in place of the id"
+      example: "iphone-15-pro"
     description:
       type: string
       example: "The most advanced iPhone"
+    meta_title:
+      type: string
+      nullable: true
+      description: "For the title tag. When null, use the name"
+      example: "Buy the iPhone 15 Pro"
+    meta_description:
+      type: string
+      nullable: true
+      description: "For the description meta tag. When null, use the description"
+      example: null
     status:
       type: string
       enum: [draft, active, archived]
@@ -62,9 +76,9 @@ Product:
       additionalProperties: true
       example: {"storage": "256GB"}
     brand:
-      $ref: '#/components/schemas/NamedRef'
+      $ref: '#/components/schemas/SluggedRef'
     category:
-      $ref: '#/components/schemas/NamedRef'
+      $ref: '#/components/schemas/SluggedRef'
     created_at:
       type: string
       format: date-time
@@ -83,13 +97,29 @@ NamedRef:
       type: string
       example: "Apple"
 
+SluggedRef:
+  type: object
+  required: [id, name, slug]
+  properties:
+    id:
+      type: integer
+      example: 1
+    name:
+      type: string
+      example: "Apple"
+    slug:
+      type: string
+      example: "apple"
+
 ProductRequest:
   type: object
   required: [product]
   properties:
     product:
       type: object
-      description: On create every field but specifications and status is required. On update, send only what changes.
+      description: >-
+        On create, name, description, price, stock_quantity, brand_id and category_id are required. On update, send
+        only what changes.
       properties:
         name:
           type: string
@@ -116,10 +146,58 @@ ProductRequest:
           enum: [draft, active, archived]
           default: active
           description: "Customers find and buy active products only"
+        slug:
+          type: string
+          nullable: true
+          maxLength: 120
+          description: >-
+            Lowercase letters, digits and hyphens, with at least one letter. Made from the name on create; a new name
+            keeps it. Send null to make it from the name again
+          example: "iphone-15-pro"
+        meta_title:
+          type: string
+          nullable: true
+          maxLength: 70
+        meta_description:
+          type: string
+          nullable: true
+          maxLength: 160
+
+BrandRequest:
+  type: object
+  required: [brand]
+  properties:
+    brand:
+      type: object
+      description: On create, name and description are required. On update, send only what changes.
+      properties:
+        name:
+          type: string
+          description: 2 to 50 characters
+          example: "Apple"
+        description:
+          type: string
+          description: 10 to 500 characters
+        slug:
+          type: string
+          nullable: true
+          maxLength: 120
+          description: >-
+            Lowercase letters, digits and hyphens, with at least one letter. Made from the name on create; a new name
+            keeps it. Send null to make it from the name again
+          example: "apple"
+        meta_title:
+          type: string
+          nullable: true
+          maxLength: 70
+        meta_description:
+          type: string
+          nullable: true
+          maxLength: 160
 
 Brand:
   type: object
-  required: [id, name, description, products_count, created_at, updated_at]
+  required: [id, name, slug, description, meta_title, meta_description, products_count, created_at, updated_at]
   properties:
     id:
       type: integer
@@ -127,9 +205,23 @@ Brand:
     name:
       type: string
       example: "Apple"
+    slug:
+      type: string
+      description: "Opens it in place of the id"
+      example: "apple"
     description:
       type: string
       example: "Premium smartphones"
+    meta_title:
+      type: string
+      nullable: true
+      description: "For the title tag. When null, use the name"
+      example: "Apple phones"
+    meta_description:
+      type: string
+      nullable: true
+      description: "For the description meta tag. When null, use the description"
+      example: null
     products_count:
       type: integer
       example: 5
@@ -140,9 +232,41 @@ Brand:
       type: string
       format: date-time
 
+CategoryRequest:
+  type: object
+  required: [category]
+  properties:
+    category:
+      type: object
+      description: On create, name and description are required. On update, send only what changes.
+      properties:
+        name:
+          type: string
+          description: 2 to 50 characters
+          example: "Flagship"
+        description:
+          type: string
+          description: 10 to 500 characters
+        slug:
+          type: string
+          nullable: true
+          maxLength: 120
+          description: >-
+            Lowercase letters, digits and hyphens, with at least one letter. Made from the name on create; a new name
+            keeps it. Send null to make it from the name again
+          example: "flagship"
+        meta_title:
+          type: string
+          nullable: true
+          maxLength: 70
+        meta_description:
+          type: string
+          nullable: true
+          maxLength: 160
+
 Category:
   type: object
-  required: [id, name, description, products_count, created_at, updated_at]
+  required: [id, name, slug, description, meta_title, meta_description, products_count, created_at, updated_at]
   properties:
     id:
       type: integer
@@ -150,9 +274,23 @@ Category:
     name:
       type: string
       example: "Flagship"
+    slug:
+      type: string
+      description: "Opens it in place of the id"
+      example: "flagship"
     description:
       type: string
       example: "High-end premium smartphones"
+    meta_title:
+      type: string
+      nullable: true
+      description: "For the title tag. When null, use the name"
+      example: "Flagship phones"
+    meta_description:
+      type: string
+      nullable: true
+      description: "For the description meta tag. When null, use the description"
+      example: null
     products_count:
       type: integer
       example: 6

@@ -7,7 +7,10 @@ class BrandSerializer
     {
       id: @brand.id,
       name: @brand.name,
+      slug: @brand.slug,
       description: @brand.description,
+      meta_title: @brand.meta_title,
+      meta_description: @brand.meta_description,
       logo_url: logo_url,
       products_count: @brand.products_count,
       created_at: @brand.created_at&.iso8601,

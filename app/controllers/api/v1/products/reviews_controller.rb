@@ -104,7 +104,7 @@ module Api
         def set_product
           return if params[:product_id].blank? && action_name == 'index'
 
-          @product = policy_scope(Product).find_by(id: params[:product_id])
+          @product = policy_scope(Product).lookup(params[:product_id])
           render_error('Product not found', :not_found) unless @product
         end
 

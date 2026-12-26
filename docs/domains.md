@@ -68,6 +68,15 @@ A product is `draft`, `active` or `archived`. Customers find and buy active ones
 - `products_count` of a brand or category counts active products, so one that shows 0 can still have products and refuse to be deleted.
 - The Elasticsearch index holds active products only. Admins search with SQL.
 
+## Slugs
+
+Products, brands and categories open by id or by slug: `/products/iphone-15-pro` ([sluggable.rb](../app/models/concerns/sluggable.rb)).
+
+- Find one from a URL with `lookup`, on the scope the user may see: `policy_scope(Product).lookup(params[:id])`.
+- A slug comes from the name on create and stays when the name changes, so links keep working. An admin can set another one. The old one then answers 404: nothing redirects.
+- A slug has at least one letter, so it is never taken for an id. A new route directly under `/products` needs its word in `Product.reserved_slugs`; a spec checks this.
+- `meta_title` and `meta_description` are null until an admin sets them. The shop then shows the name and the description.
+
 ## Stock
 
 - Stock is taken when an item is added to an order, not at confirmation, and given back when the order is cancelled. An order nobody pays [expires](#payments).

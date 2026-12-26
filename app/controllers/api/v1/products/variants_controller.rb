@@ -51,9 +51,8 @@ module Api
         private
 
         def set_product
-          @product = policy_scope(Product).find(params[:product_id])
-        rescue ActiveRecord::RecordNotFound
-          render_error('Product not found', :not_found)
+          @product = policy_scope(Product).lookup(params[:product_id])
+          render_error('Product not found', :not_found) unless @product
         end
 
         def set_variant

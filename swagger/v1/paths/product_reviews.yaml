@@ -458,9 +458,9 @@ reviews_index:
       - name: product_id
         in: path
         required: true
-        description: Product ID
+        description: Product ID or slug
         schema:
-          type: integer
+          type: string
       - {name: page, in: query, required: false, schema: {type: integer}}
       - {name: per_page, in: query, required: false, description: "Default 10", schema: {type: integer}}
       - {name: status, in: query, required: false, description: "Admins only: pending, approved or rejected. Customers always get approved reviews.", schema: {type: string}}
@@ -513,9 +513,9 @@ reviews_index:
       - name: product_id
         in: path
         required: true
-        description: Product ID
+        description: Product ID or slug
         schema:
-          type: integer
+          type: string
     requestBody:
       required: true
       content:

@@ -58,12 +58,12 @@ module Api
       private
 
       def set_brand
-        @brand = Brand.find_by(id: params[:id])
+        @brand = Brand.lookup(params[:id])
         render_error('Brand not found', :not_found) unless @brand
       end
 
       def brand_params
-        params.expect(brand: %i[name description])
+        params.expect(brand: %i[name description slug meta_title meta_description])
       end
     end
   end
