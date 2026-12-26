@@ -14,8 +14,7 @@ module Auth
         user = User.find_by(email: normalized_email)
 
         unless user
-          Rails.logger.warn "Failed login attempt for email: #{normalized_email} " \
-                            "(user not found) from IP: #{ip_address}"
+          Rails.logger.warn "Failed login attempt for an unknown email from IP: #{ip_address}"
           return { success: false, error: 'Invalid email or password' }
         end
 
@@ -34,7 +33,7 @@ module Auth
           }
         end
 
-        Rails.logger.info "Successful login for user: #{user.id} (#{user.email}) from IP: #{ip_address}"
+        Rails.logger.info "Successful login for user: #{user.id} from IP: #{ip_address}"
 
         tokens = generate_tokens(user, device_id: device_id, ip_address: ip_address)
         user_data = UserSerializer.new(user).as_json
@@ -54,7 +53,7 @@ module Auth
         user = User.new(user_params)
 
         if user.save
-          Rails.logger.info "New user registered: #{user.id} (#{user.email}) from IP: #{ip_address}"
+          Rails.logger.info "New user registered: #{user.id} from IP: #{ip_address}"
 
           begin
             EmailVerificationMailer.verification_email(user).deliver_later if user.email_verification_token.present?
@@ -74,8 +73,8 @@ module Auth
             message_detail: user.email_verified? ? nil : 'Please check your email to verify your account'
           }
         else
-          Rails.logger.warn "Registration failed for email: #{user_params[:email]} " \
-                            "from IP: #{ip_address} - Errors: #{user.errors.full_messages.join(', ')}"
+          Rails.logger.warn "Registration failed from IP: #{ip_address} - " \
+                            "Errors: #{user.errors.full_messages.join(', ')}"
 
           {
             success: false,

@@ -132,14 +132,14 @@ module Address
       def external_api_validation(address_params)
         # Placeholder for external API integration
         # This would integrate with Google Maps Geocoding API or SmartyStreets
-        Rails.logger.info "External API validation not implemented yet for address: #{address_params[:street]}"
+        Rails.logger.info 'External API validation not implemented yet'
         { success: false, error: 'External API not configured' }
       end
 
       def external_api_autocomplete(query, country_code: nil)
         # Placeholder for external API integration
         # This would integrate with Google Places API or SmartyStreets
-        Rails.logger.info "External API autocomplete not implemented yet for query: #{query}"
+        Rails.logger.info 'External API autocomplete not implemented yet'
         { success: false, error: 'External API not configured' }
       end
     end

@@ -1,0 +1,53 @@
+// Reads the JSON lines of Rails and Sidekiq (lib/logs/json_formatter.rb) and sends them to Loki.
+
+// Keeps looking for the file: it does not exist before the first start of Rails.
+local.file_match "store_api" {
+	path_targets = [{__path__ = "/var/log/store_api/store_api.jsonl", app = "store-api"}]
+}
+
+loki.source.file "store_api" {
+	targets    = local.file_match.store_api.targets
+	forward_to = [loki.process.store_api.receiver]
+}
+
+loki.process "store_api" {
+	forward_to = [loki.write.local.receiver]
+
+	// The first line of each file, which Ruby writes.
+	stage.drop {
+		expression = "^# Logfile created"
+	}
+
+	// Development only: the same request has one line with all of this as fields.
+	stage.drop {
+		expression = `"message":"(Started [A-Z]+ |Processing by |  Parameters: |Completed \d+ )`
+	}
+
+	stage.json {
+		expressions = {time = "", level = "", source = "", request_id = "", jid = ""}
+	}
+
+	stage.timestamp {
+		source = "time"
+		format = "RFC3339"
+	}
+
+	// Loki stores every combination of labels apart, so only fields with few values are labels.
+	stage.labels {
+		values = {level = "", source = ""}
+	}
+
+	stage.structured_metadata {
+		values = {request_id = "", jid = ""}
+	}
+
+	stage.label_drop {
+		values = ["filename"]
+	}
+}
+
+loki.write "local" {
+	endpoint {
+		url = "http://127.0.0.1:3100/loki/api/v1/push"
+	}
+}
