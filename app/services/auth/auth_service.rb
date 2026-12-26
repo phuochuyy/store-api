@@ -58,7 +58,7 @@ module Auth
           begin
             EmailVerificationMailer.verification_email(user).deliver_later if user.email_verification_token.present?
           rescue StandardError => e
-            Rails.logger.error "Failed to send verification email: #{e.message}"
+            ErrorReport.call(e, 'Failed to send verification email')
           end
 
           tokens = generate_tokens(user, device_id: device_id, ip_address: ip_address)

@@ -21,7 +21,7 @@ module StockAlerts
           notification = Notification.create_stock_alert_notification(admin_user, stock_alert)
           notifications_created << notification
         rescue StandardError => e
-          Rails.logger.error "Failed to create notification for admin #{admin_user.id}: #{e.message}"
+          ErrorReport.call(e, "Failed to create notification for admin #{admin_user.id}")
           errors << "Admin #{admin_user.id}: #{e.message}"
 
         end
@@ -37,7 +37,7 @@ module StockAlerts
           message: "#{notifications_created.size} notifications sent to admin users"
         }
       rescue StandardError => e
-        Rails.logger.error "Stock notification service error: #{e.message}"
+        ErrorReport.call(e, 'Stock notification service error')
         {
           success: false,
           error: 'Failed to send stock alert notifications',
@@ -114,7 +114,7 @@ module StockAlerts
           notification = Notification.create_system_notification(admin_user, title, message, metadata)
           notifications_created << notification
         rescue StandardError => e
-          Rails.logger.error "Failed to create daily summary for admin #{admin_user.id}: #{e.message}"
+          ErrorReport.call(e, "Failed to create daily summary for admin #{admin_user.id}")
           errors << "Admin #{admin_user.id}: #{e.message}"
 
         end

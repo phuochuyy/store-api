@@ -83,6 +83,13 @@
       ],
       "title": "Dashboards",
       "asDropdown": false
+    },
+    {
+      "type": "link",
+      "title": "Errors of this request",
+      "icon": "bug",
+      "url": "http://localhost:8000/store-api/issues?query=request_id:${request_id}",
+      "targetBlank": true
     }
   ],
   "panels": [

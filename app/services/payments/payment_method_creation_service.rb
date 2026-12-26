@@ -22,7 +22,7 @@ module Payments
           }
         end
       rescue StandardError => e
-        Rails.logger.error "Payment method creation error: #{e.message}"
+        ErrorReport.call(e, 'Payment method creation error')
         {
           success: false,
           error: 'Payment method creation failed',
@@ -50,7 +50,7 @@ module Payments
           }
         end
       rescue StandardError => e
-        Rails.logger.error "Payment method update error: #{e.message}"
+        ErrorReport.call(e, 'Payment method update error')
         {
           success: false,
           error: 'Payment method update failed',

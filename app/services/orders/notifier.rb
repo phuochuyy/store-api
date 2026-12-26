@@ -108,8 +108,7 @@ module Orders
         ActiveRecord.after_all_transactions_commit do
           OrderMailer.order_update(order, type, *text).deliver_later
         rescue StandardError => e
-          Rails.logger.error "The #{type} email of order #{order.id} was not queued: #{e.class}: #{e.message}"
-          Sentry.capture_exception(e)
+          ErrorReport.call(e, "The #{type} email of order #{order.id} was not queued")
         end
       end
     end

@@ -26,7 +26,7 @@ module Discounts
       rescue OutOfStockError => e
         { success: false, error: e.message }
       rescue StandardError => e
-        Rails.logger.error "Promotion benefit application error: #{e.message}"
+        ErrorReport.call(e, 'Promotion benefit application error')
         {
           success: false,
           error: 'Failed to apply promotion benefit',

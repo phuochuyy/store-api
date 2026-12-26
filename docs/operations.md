@@ -10,7 +10,7 @@ Rails and Sidekiq run on the machine; what they depend on runs in Docker.
 | Read replica (optional) | `docker compose --profile replica up -d replica` | 5435 |
 | Redis 7 | `docker compose up -d` | 6379 |
 | Elasticsearch 9 (optional) | `docker compose --profile search up -d elasticsearch` | 9200 |
-| Prometheus, Loki, Alloy, Tempo and Grafana (optional) | `docker compose --profile monitoring up -d prometheus loki alloy tempo grafana` | 9090, 3100, 12345, 3200 and 4318, 3001 |
+| Prometheus, Loki, Alloy, Tempo, GlitchTip and Grafana (optional) | `docker compose --profile monitoring up -d prometheus loki alloy tempo glitchtip grafana` | 9090, 3100, 12345, 3200 and 4318, 8000, 3001 |
 | Rails | `bin/dev` | 3000 |
 | Sidekiq | `bundle exec sidekiq` | |
 
@@ -39,7 +39,8 @@ Development needs none of them. `.env.example` and `application.yml.example` are
 | `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | `587`, none, none | The connection always uses STARTTLS |
 | `SMTP_DOMAIN` | `HOST` | The name the app gives itself to the mail server |
 | `MAIL_FROM` | `noreply@store-api.com` | Sender of every email |
-| `SENTRY_DSN`, `APP_VERSION` | none | Error tracking, in production and staging |
+| `SENTRY_DSN` | none | Where to send [errors](#errors). Without it they are only in the log |
+| `APP_VERSION` | `1.0.0` | The release named in errors and traces |
 | `METRICS_TOKEN` | none | The token Prometheus sends for `/metrics`. In production the page does not exist without it |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | none | Where to send [traces](#traces). Without it nothing is recorded |
 | `BLOCKED_IPS` | none | Comma-separated addresses to refuse |
@@ -111,7 +112,7 @@ The first start copies the primary, then follows it. In production, set `DATABAS
 
 ## Logs, traces and errors
 
-To see everything a request did, start the [monitoring services](#services) and open <http://localhost:3001/d/store-api-logs>. Enter the request id, which clients get in the `X-Request-ID` header. The page shows its trace and its log lines, including those of the jobs it started.
+To see everything a request did, start the [monitoring services](#services) and open <http://localhost:3001/d/store-api-logs>. Enter the request id, which clients get in the `X-Request-ID` header. The page shows its trace and its log lines, including those of the jobs it started. *Errors of this request* opens its exceptions in GlitchTip.
 
 ### Logs
 
@@ -136,7 +137,16 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 bundle exec sidekiq
 
 ### Errors
 
-Sentry receives errors. [SentryScrubber](../lib/sentry_scrubber.rb) masks everything named in Rails' `filter_parameters`, at any depth.
+GlitchTip groups the same errors together, with the code and the steps that led to each. Give Rails and Sidekiq this address, then open <http://localhost:8000> and sign in with `admin@example.com` / `admin`:
+
+```bash
+SENTRY_DSN=http://57043a9157043a9157043a9157043a91@localhost:8000/1
+```
+
+- **GlitchTip understands the Sentry client.** To use Sentry or another GlitchTip in production, change the DSN. `docker-compose.prod.yml` starts neither.
+- **An exception that you rescue** to give the client an answer must go to [ErrorReport](../lib/error_report.rb), or only the log knows about it. Leave out what the customer did wrong, such as ordering more than there is.
+- **Personal data** is masked by [SentryScrubber](../lib/sentry_scrubber.rb): everything named in `filter_parameters`, at any depth, and email addresses in messages. The person signed in is only known by id.
+- **Errors are kept for two weeks.** Nothing tells anybody about a new one yet.
 
 ## Metrics
 

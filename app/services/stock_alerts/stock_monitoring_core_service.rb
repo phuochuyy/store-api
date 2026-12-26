@@ -52,7 +52,7 @@ module StockAlerts
         resolved_count = resolve_alerts_for_product(product)
         results[:alerts_resolved] += resolved_count
       rescue StandardError => e
-        Rails.logger.error "Error monitoring product #{product.id}: #{e.message}"
+        ErrorReport.call(e, "Error monitoring product #{product.id}")
         results[:errors] << "Product #{product.id}: #{e.message}"
       end
 

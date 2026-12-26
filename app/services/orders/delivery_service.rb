@@ -35,8 +35,7 @@ module Orders
 
         { success: true, message: 'Order delivered successfully' }
       rescue StandardError => e
-        Rails.logger.error "Order delivery error: #{e.message}"
-        Rails.logger.error e.backtrace.join("\n")
+        ErrorReport.call(e, 'Order delivery error')
 
         { success: false, error: 'Failed to deliver order', details: e.message }
       end

@@ -26,8 +26,7 @@ module Payments
       rescue Error => e
         { success: false, error: e.message }
       rescue StandardError => e
-        Rails.logger.error "Payment processing error: #{e.class}: #{e.message}"
-        Rails.logger.error e.backtrace.join("\n")
+        ErrorReport.call(e, 'Payment processing error')
 
         { success: false, error: 'Payment processing failed' }
       end
@@ -111,7 +110,7 @@ module Payments
       def ask_gateway(gateway, payment)
         gateway.create_payment(payment)
       rescue StandardError => e
-        Rails.logger.error "Payment #{payment.id} got no answer from the gateway: #{e.class}: #{e.message}"
+        ErrorReport.call(e, "Payment #{payment.id} got no answer from the gateway")
         { status: 'failed', error: 'The payment gateway did not answer; try again', unanswered: true }
       end
     end

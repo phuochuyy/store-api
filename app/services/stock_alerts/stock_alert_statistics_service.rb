@@ -20,7 +20,7 @@ module StockAlerts
           recent_alerts: recent_alerts(alerts)
         }
       rescue StandardError => e
-        Rails.logger.error "Stock alert statistics error: #{e.message}"
+        ErrorReport.call(e, 'Stock alert statistics error')
         {
           success: false,
           error: 'Failed to retrieve alert statistics',

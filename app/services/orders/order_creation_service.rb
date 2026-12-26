@@ -2,6 +2,9 @@
 
 module Orders
   class OrderCreationService
+    # The customer asked for something that cannot be ordered.
+    class Refused < StandardError; end
+
     class << self
       # @param order_params [Hash] Order parameters
       # @param order_items_params [Array<Hash>] Order items parameters
@@ -20,6 +23,8 @@ module Orders
         end
       rescue ActiveRecord::RecordInvalid => e
         handle_validation_error(e)
+      rescue Refused, ActiveRecord::RecordNotFound => e
+        failure(e)
       rescue StandardError => e
         handle_general_error(e)
       end
@@ -43,7 +48,7 @@ module Orders
         product = Product.find(item_params[:product_id])
         quantity = item_params[:quantity].to_i
         variant, error = Products::VariantSelectionService.resolve(product, item_params[:product_variant_id])
-        raise StandardError, "#{product.name}: #{error}" if error
+        raise Refused, "#{product.name}: #{error}" if error
 
         # Validate stock availability (check variant stock if variant exists, otherwise product stock)
         validate_stock_availability(product, variant, quantity)
@@ -58,13 +63,13 @@ module Orders
 
           error_message = "Insufficient stock for variant #{variant.name}. " \
                           "Available: #{variant.stock_quantity}, Requested: #{quantity}"
-          raise StandardError, error_message
+          raise Refused, error_message
         else
           return unless product.stock_quantity < quantity
 
           error_message = "Insufficient stock for product #{product.name}. " \
                           "Available: #{product.stock_quantity}, Requested: #{quantity}"
-          raise StandardError, error_message
+          raise Refused, error_message
         end
       end
 
@@ -106,8 +111,11 @@ module Orders
       end
 
       def handle_general_error(exception)
-        Rails.logger.error "Order creation error: #{exception.message}"
-        Rails.logger.error exception.backtrace.join("\n")
+        ErrorReport.call(exception, 'Order creation error')
+        failure(exception)
+      end
+
+      def failure(exception)
         {
           success: false,
           error: 'Failed to create order',

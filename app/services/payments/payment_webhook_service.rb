@@ -56,7 +56,7 @@ module Payments
       rescue JSON::ParserError
         reply(:bad_request, error: 'Invalid JSON')
       rescue Gateways::PaypalWebhookSignature::CertificateUnavailable => e
-        Rails.logger.error "PayPal's certificate could not be read: #{e.message}"
+        ErrorReport.call(e, "PayPal's certificate could not be read")
         reply(:service_unavailable, error: 'The signature could not be checked')
       end
 

@@ -26,7 +26,7 @@ module StockAlerts
         update_result = perform_alert_update(alert, params)
         build_update_response(alert, update_result)
       rescue StandardError => e
-        Rails.logger.error "Stock alert update error: #{e.message}"
+        ErrorReport.call(e, 'Stock alert update error')
         {
           success: false,
           error: 'Failed to update stock alert',
@@ -66,7 +66,7 @@ module StockAlerts
           { success: false, error: "Unknown action: #{action}" }
         end
       rescue StandardError => e
-        Rails.logger.error "Bulk operation error: #{e.message}"
+        ErrorReport.call(e, 'Bulk operation error')
         {
           success: false,
           error: 'Failed to perform bulk operation',

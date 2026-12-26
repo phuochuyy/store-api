@@ -60,8 +60,7 @@ module Orders
       rescue Payments::OrderRefundService::RefundError => e
         { success: false, error: e.message }
       rescue StandardError => e
-        Rails.logger.error "Order cancellation error: #{e.message}"
-        Rails.logger.error e.backtrace.join("\n")
+        ErrorReport.call(e, 'Order cancellation error')
 
         { success: false, error: 'Failed to cancel order', details: e.message }
       end

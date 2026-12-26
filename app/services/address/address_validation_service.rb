@@ -28,7 +28,7 @@ module Address
           suggestions: []
         }
       rescue StandardError => e
-        Rails.logger.error "Address validation error: #{e.message}"
+        ErrorReport.call(e, 'Address validation error')
         {
           success: false,
           error: 'Failed to validate address',
@@ -52,7 +52,7 @@ module Address
           suggestions: []
         }
       rescue StandardError => e
-        Rails.logger.error "Address autocomplete error: #{e.message}"
+        ErrorReport.call(e, 'Address autocomplete error')
         {
           success: false,
           error: 'Failed to get address suggestions',

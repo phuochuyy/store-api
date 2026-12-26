@@ -112,8 +112,7 @@ class JwtBlacklistToken < ApplicationRecord
     Rails.logger.info "Blacklisted #{blacklisted_count} existing tokens for user #{user_id_int}"
     true
   rescue StandardError => e
-    Rails.logger.error "Failed to blacklist user tokens: #{e.message}"
-    Rails.logger.error e.backtrace.join("\n")
+    ErrorReport.call(e, 'Failed to blacklist user tokens')
     false
   end
 

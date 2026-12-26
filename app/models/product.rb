@@ -112,7 +112,7 @@ class Product < ApplicationRecord
       true
     end
   rescue StandardError => e
-    Rails.logger.error "Error reducing stock for product #{id}: #{e.message}"
+    ErrorReport.call(e, "Error reducing stock for product #{id}")
     false
   end
 
@@ -124,7 +124,7 @@ class Product < ApplicationRecord
       true
     end
   rescue StandardError => e
-    Rails.logger.error "Error adding stock for product #{id}: #{e.message}"
+    ErrorReport.call(e, "Error adding stock for product #{id}")
     false
   end
 

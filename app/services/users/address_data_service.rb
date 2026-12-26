@@ -17,7 +17,7 @@ module Users
           total_count: addresses.count
         }
       rescue StandardError => e
-        Rails.logger.error "Get user addresses error: #{e.message}"
+        ErrorReport.call(e, 'Get user addresses error')
         {
           success: false,
           error: 'Failed to retrieve addresses',
@@ -60,7 +60,7 @@ module Users
           message: 'Default address updated successfully'
         }
       rescue StandardError => e
-        Rails.logger.error "Set default address error: #{e.message}"
+        ErrorReport.call(e, 'Set default address error')
         {
           success: false,
           error: 'Failed to set default address',
