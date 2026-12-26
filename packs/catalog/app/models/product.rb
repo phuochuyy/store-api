@@ -128,6 +128,11 @@ class Product < ApplicationRecord
     false
   end
 
+  # For Products::UpdateService, which holds the row lock.
+  def log_stock_edit!(previous_quantity, user)
+    log_stock_movement!(previous_quantity, 'adjusted', reason: 'edited', user: user)
+  end
+
   # Stock alert methods
   def current_stock_alert
     stock_alerts.active_alerts.first
@@ -306,10 +311,13 @@ class Product < ApplicationRecord
   def change_stock!(delta, movement_type, reason:, user:, reference:)
     previous_quantity = stock_quantity
     update!(stock_quantity: previous_quantity + delta)
+    log_stock_movement!(previous_quantity, movement_type, reason: reason, user: user, reference: reference)
+  end
 
+  def log_stock_movement!(previous_quantity, movement_type, reason:, user:, reference: nil)
     stock_movements.create!(
       movement_type: movement_type,
-      quantity: delta,
+      quantity: stock_quantity - previous_quantity,
       previous_quantity: previous_quantity,
       new_quantity: stock_quantity,
       reason: reason,

@@ -2,6 +2,8 @@
 
 module Returns
   class ReturnProcessingService
+    class RestockError < StandardError; end
+
     class << self
       # Create a return request
       # @param order [Order] The order to return
@@ -100,7 +102,7 @@ module Returns
           message: ['Return processed successfully', refund_note].compact.join('; '),
           return_request: return_request
         }
-      rescue Payments::OrderRefundService::RefundError => e
+      rescue Payments::OrderRefundService::RefundError, RestockError => e
         { success: false, error: e.message }
       rescue StandardError => e
         ErrorReport.answer(e, 'Failed to process return')
@@ -147,11 +149,8 @@ module Returns
         product = order_item.product
         variant = order_item.product_variant
 
-        if variant
-          variant.add_stock(return_item.quantity, reason: 'return_processed')
-        else
-          product.add_stock(return_item.quantity, reason: 'return_processed')
-        end
+        restored = (variant || product).add_stock(return_item.quantity, reason: 'return_processed')
+        raise RestockError, "#{product.name} could not be put back in stock" unless restored
       end
 
       def prepare_refund(return_request)

@@ -181,6 +181,12 @@ product_by_id:
                 message:
                   type: string
                   example: "Product updated successfully"
+      '409':
+        description: "The stock is no longer what stock_quantity_was says"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '422':
         description: "Invalid values"
         content:

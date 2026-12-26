@@ -20,7 +20,7 @@ What must stay true after a split:
 |---|---|---|
 | Checkout, a larger quantity, a gift | `reduce_stock` in the transaction | `PUT /reservations/:id`, before the order is saved |
 | Cancellation, expiry, return, a smaller quantity | `add_stock` in the transaction | A [domain event](architecture.md#domain-events) with the lines to give back |
-| An administrator counts or receives stock | Overwrites `stock_quantity` | A request for a difference, such as +5 |
+| An administrator counts or receives stock | Sends `stock_change`, or a new quantity with the one they saw | The same, as a request |
 | Product pages, search, cart, statistics | Read `stock_quantity` | Read a copy in the store, a moment old |
 
 The service owns the quantities, the reservations, the movements and the stock alerts. It knows an item only by its product and variant id.
@@ -89,7 +89,7 @@ Any one of these:
 
 Each step works on its own, in the monolith, and it is fine to stop after any of them.
 
-1. **One owner for quantities.** A table `stock_items` in the `inventory` package, with a row for each product or variant, and one class to take and give back stock. Today the quantities are in `catalog`, variants have no movements, and a return is recorded as `order_cancelled`. This also fixes KI-061 and KI-062 in the [known issues](known-issues.md).
+1. **One owner for quantities.** A table `stock_items` in the `inventory` package, with a row for each product or variant, and one class to take and give back stock. Today the quantities are in `catalog`, variants have no movements, and a return is recorded as `order_cancelled`.
 2. **The copy.** `catalog` and `statistics` read `stock_quantity` as a copy that only `inventory` writes.
 3. **Giving back through events,** still in the same application.
 4. **Reservations:** the two transactions above, with a method call where the request will be. This is the step that changes how checkout fails, so it needs its own load test.

@@ -304,6 +304,20 @@ RSpec.describe 'Returns API', type: :request do
         end
       end
 
+      # KI-062
+      response '422', 'the items cannot be put back in stock' do
+        let(:Authorization) { admin_authorization }
+
+        before { product.update_columns(stock_quantity: 9_999) } # rubocop:disable Rails/SkipsModelValidations -- none
+
+        schema ref('ErrorResponse')
+        run_test! do |response|
+          expect(response.parsed_body['message']).to eq("#{product.name} could not be put back in stock")
+          expect(return_request.reload).to be_approved
+          expect(DomainEvent.where(name: 'return_completed')).to be_empty
+        end
+      end
+
       response '422', 'not approved yet' do
         let(:Authorization) { admin_authorization }
         let(:return_request) { create_return_request(status: 'pending') }
