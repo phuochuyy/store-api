@@ -17,6 +17,6 @@ Sidekiq.configure_client do |config|
   config.redis = { url: ENV.fetch('REDIS_URL', 'redis://localhost:6379/0') }
 end
 
-# Set Active Job adapter
-Rails.application.config.active_job.queue_adapter = :sidekiq
+# Set Active Job adapter. Specs keep their jobs in memory (config/environments/test.rb).
+Rails.application.config.active_job.queue_adapter = :sidekiq unless Rails.env.test?
 

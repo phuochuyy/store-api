@@ -13,11 +13,12 @@ module Orders
         return { success: false, error: 'Order not found' } unless order
         return { success: false, error: 'User not found' } unless shipped_by
 
-        validation_result = validate_order_for_shipping(order)
-        return validation_result unless validation_result[:success]
+        # Locked, so that this cannot overwrite a cancellation made at the same moment.
+        validation_result = nil
+        order.with_lock do
+          validation_result = validate_order_for_shipping(order)
+          next unless validation_result[:success]
 
-        # Perform shipping in transaction
-        ActiveRecord::Base.transaction do
           order.update!(
             status: 'shipped',
             shipped_at: Time.current,
@@ -25,12 +26,13 @@ module Orders
             carrier: carrier
           )
 
-          create_shipping_notification(order, shipped_by, tracking_number, carrier)
+          Notifier.shipped(order, by: shipped_by)
 
           # Log the shipping action
           Rails.logger.info "Order #{order.id} shipped by user #{shipped_by.id}. " \
                             "Tracking: #{tracking_number}, Carrier: #{carrier}"
         end
+        return validation_result unless validation_result[:success]
 
         { success: true, message: 'Order shipped successfully' }
       rescue StandardError => e
@@ -64,46 +66,6 @@ module Orders
         end
 
         { success: true }
-      end
-
-      # @param order [Order] The shipped order
-      # @param shipped_by [User] The user who shipped the order
-      # @param tracking_number [String] Tracking number
-      # @param carrier [String] Carrier name
-      def create_shipping_notification(order, shipped_by, tracking_number, carrier)
-        if order.user
-          Notification.create!(
-            user: order.user,
-            notification_type: 'order_shipped',
-            title: 'Order Shipped',
-            message: "Your order ##{order.id} has been shipped. #{if tracking_number
-                                                                    "Tracking number: #{tracking_number}"
-                                                                  end}",
-            metadata: {
-              order_id: order.id,
-              tracking_number: tracking_number,
-              carrier: carrier,
-              shipped_at: order.shipped_at.iso8601,
-              shipped_by: shipped_by.name
-            }
-          )
-        end
-
-        User.admin.where.not(id: shipped_by.id).find_each do |admin|
-          Notification.create!(
-            user: admin,
-            notification_type: 'order_shipped_admin',
-            title: 'Order Shipped',
-            message: "Order ##{order.id} has been shipped by #{shipped_by.name}",
-            metadata: {
-              order_id: order.id,
-              tracking_number: tracking_number,
-              carrier: carrier,
-              shipped_at: order.shipped_at.iso8601,
-              shipped_by: shipped_by.name
-            }
-          )
-        end
       end
     end
   end

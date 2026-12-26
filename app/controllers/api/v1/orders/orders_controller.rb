@@ -35,7 +35,7 @@ module Api
           attrs[:user_id] = attrs[:user_id].presence || current_user.id
           return render_error('Customer not found', :unprocessable_content) unless User.exists?(id: attrs[:user_id])
 
-          result = ::Orders::OrderCreationService.create_order(attrs, params[:order_items])
+          result = ::Orders::OrderCreationService.create_order(attrs, params[:order_items], notify: true)
 
           if result[:success]
             render_success({ order: order_serializer(result[:order]) }, result[:message], :created)
