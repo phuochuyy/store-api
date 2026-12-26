@@ -123,6 +123,7 @@ Sidekiq runs them; [schedule.yml](../config/schedule.yml) holds the cron schedul
 | `IdempotencyKeyCleanupJob` | 03:00 daily |
 | `ExpireUnpaidOrdersJob` | Every 5 minutes |
 | `RetryPendingRefundsJob` | Every 10 minutes |
+| `AbandonedCartJob` | 10:00 daily |
 | `StockAlertNotificationJob` | When a stock alert is raised |
 
 Emails and search reindexing are jobs too.

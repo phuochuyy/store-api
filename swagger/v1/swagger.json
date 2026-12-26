@@ -14265,6 +14265,10 @@
                       "bio": {
                         "type": "string",
                         "maxLength": 1000
+                      },
+                      "email_notifications_enabled": {
+                        "type": "boolean",
+                        "description": "Allows emails that are not about an order, such as cart reminders. Off by default."
                       }
                     }
                   }
@@ -14388,6 +14392,10 @@
                       "bio": {
                         "type": "string",
                         "maxLength": 1000
+                      },
+                      "email_notifications_enabled": {
+                        "type": "boolean",
+                        "description": "Allows emails that are not about an order, such as cart reminders. Off by default."
                       }
                     }
                   }
@@ -17834,6 +17842,7 @@
               "review_approved",
               "review_rejected",
               "wishlist_reminder",
+              "cart_reminder",
               "price_drop",
               "product_available",
               "password_reset_success",

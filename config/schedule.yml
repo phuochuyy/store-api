@@ -29,6 +29,12 @@ expire_unpaid_orders:
   class: "ExpireUnpaidOrdersJob"
   queue: default
 
+# Remind customers, once, of the cart they left a day ago (daily at 10 AM)
+remind_abandoned_carts:
+  cron: "0 10 * * *"
+  class: "AbandonedCartJob"
+  queue: default
+
 # Example: Send daily reports (daily at 8 AM)
 # daily_reports:
 #   cron: "0 8 * * *"
