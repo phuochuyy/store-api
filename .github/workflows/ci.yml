@@ -89,6 +89,9 @@ jobs:
       - name: Lint code for consistent style
         run: bin/rubocop -f github
 
+      - name: Check the dependencies between the packages
+        run: bin/check-packages
+
       - name: Check that .gitignore does not hide spec files
         run: bin/check-gitignore
 

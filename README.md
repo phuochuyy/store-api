@@ -41,7 +41,8 @@ bundle exec rubocop
 ## Project structure
 
 ```
-app/          controllers, validators, policies, services, serializers, models, jobs
+packs/        the code, one package per domain: controllers, services, models...
+app/          what all packages share
 config/       Rails configuration and routes
 db/           migrations, schema and seeds
 spec/         RSpec tests

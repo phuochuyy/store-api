@@ -1,6 +1,6 @@
 # Architecture
 
-Store API is a JSON API (Rails 8.1, API only) for a phone shop. It is a monolith with one PostgreSQL database. Business logic lives in service objects, grouped by domain in `app/services/<domain>/`.
+Store API is a JSON API (Rails 8.1, API only) for a phone shop. It is a monolith with one PostgreSQL database. Its code is split into [packages](#packages), one for each domain.
 
 ```mermaid
 flowchart LR
@@ -19,18 +19,39 @@ flowchart LR
 
 Every endpoint lives under `/api/v1`, except `/api-docs`, `/health` and the public order tracking at `/track/:tracking_number`.
 
+## Packages
+
+Each [domain](domains.md) is a package in [packs/](../packs/), with an `app/` of its own. The `app/` at the root holds what all of them use, such as the base classes. Class names do not mention the package: `packs/ordering/app/models/order.rb` is `Order`.
+
+An arrow means "may use". The drawing leaves out the shortcuts, such as from `returns` to `ordering`, and that all may use the root:
+
+```mermaid
+flowchart TD
+  returns --> payments --> invoices --> ordering
+  statistics --> ordering
+  ordering --> pricing & shipping & tax & notifications
+  pricing & tax --> catalog
+  inventory --> catalog
+  catalog --> notifications --> accounts
+```
+
+- **[Packwerk](https://github.com/Shopify/packwerk) enforces it,** in CI and with `bin/check-packages`. The `package.yml` of a package lists what it may use, without circles.
+- **`package_todo.yml` lists the exceptions** from before the packages, mostly associations such as `User.has_many :orders`. Don't add to them. After removing one, run `bin/check-packages` and commit the shorter list; CI fails until you do.
+- **When a check fails,** first ask whether the code is in the right package. If it is, let the package that may see the other one make the call, instead of adding a dependency.
+- **It only sees constants and associations.** `order.payments` on an object passed from elsewhere goes unnoticed.
+
 ## Layers
 
 | Layer | Does | Doesn't |
 |---|---|---|
 | **Controller** | Reads params with `params.expect`, authorizes, calls a service, renders | Hold business logic |
-| **Validator** ([app/validators](../app/validators/)) | Checks input: `valid?` and `errors` | Write to the database |
-| **Policy** ([app/policies](../app/policies/)) | Says who may do what, and which records a user may reach | |
-| **Service** ([app/services](../app/services/)) | Runs business logic and transactions; answers `{ success: true, ... }` or `{ success: false, error: }` | Render |
-| **Serializer** ([app/serializers](../app/serializers/)) | Turns a record into a hash | Query: preload what it reads |
+| **Validator** | Checks input: `valid?` and `errors` | Write to the database |
+| **Policy** | Says who may do what, and which records a user may reach | |
+| **Service** | Runs business logic and transactions; answers `{ success: true, ... }` or `{ success: false, error: }` | Render |
+| **Serializer** | Turns a record into a hash | Query: preload what it reads |
 | **Model** | Associations, validations, scopes, and rules about its own data | Reach into other domains. Some callbacks still do; see [coupling](domains.md#coupling) |
 
-The brand endpoints are the simplest example of all of them: [controller](../app/controllers/api/v1/brands_controller.rb), [validator](../app/validators/brand_validator.rb), [policy](../app/policies/brand_policy.rb), [service](../app/services/brands/brand_service.rb), [serializer](../app/serializers/brand_serializer.rb).
+The brand endpoints are the simplest example of all of them: [controller](../packs/catalog/app/controllers/api/v1/brands_controller.rb), [validator](../packs/catalog/app/validators/brand_validator.rb), [policy](../packs/catalog/app/policies/brand_policy.rb), [service](../packs/catalog/app/services/brands/brand_service.rb), [serializer](../packs/catalog/app/serializers/brand_serializer.rb).
 
 ## Responses
 
@@ -64,7 +85,7 @@ With `DATABASE_REPLICA_HOST` set, the catalog, the search and the statistics rea
 
 ## Authentication
 
-- **Tokens:** JWT, HS256. Access tokens last 30 minutes, refresh tokens 7 days ([config.rb](../app/services/auth/jwt/config.rb)).
+- **Tokens:** JWT, HS256. Access tokens last 30 minutes, refresh tokens 7 days ([config.rb](../packs/accounts/app/services/auth/jwt/config.rb)).
 - **Signing out one session** stores the token's SHA-256 in `jwt_blacklist_tokens`, never the token itself, so a leaked table holds nothing usable. Redis caches the revoked tokens.
 - **Signing out every session** raises `users.token_version`, which older tokens no longer match. A password change or reset does the same.
 - **Failing closed:** when neither Redis nor PostgreSQL can say whether a token was revoked, it is refused.
@@ -75,4 +96,4 @@ With `DATABASE_REPLICA_HOST` set, the catalog, the search and the statistics rea
 A client that times out sends its request again. Where that would charge or refund twice, the endpoint requires an `Idempotency-Key` header:
 
 - `POST /checkout` stores the key, the order and the response in one transaction ([idempotency.rb](../app/controllers/concerns/api/idempotency.rb)). The same request with the same key gets the first response again for 24 hours. Errors are not stored, so the key can be reused after one.
-- `POST /payments/:id/refund` keeps the key on the refund itself ([refund_service.rb](../app/services/payments/refund_service.rb)), because a refund the gateway did not answer must survive the request.
+- `POST /payments/:id/refund` keeps the key on the refund itself ([refund_service.rb](../packs/payments/app/services/payments/refund_service.rb)), because a refund the gateway did not answer must survive the request.

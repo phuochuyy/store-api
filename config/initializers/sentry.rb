@@ -7,6 +7,7 @@ Sentry.init do |config|
   config.dsn = ENV.fetch('SENTRY_DSN', nil)
   config.environment = Rails.env
   config.release = ENV.fetch('APP_VERSION', '1.0.0')
+  config.app_dirs_pattern = /(app|config|lib|packs)/ # the lines of a stack trace that are ours
   config.breadcrumbs_logger = [:active_support_logger, :http_logger]
 
   # Mask passwords, tokens, emails... (the app's filter_parameters) in events and breadcrumbs, at

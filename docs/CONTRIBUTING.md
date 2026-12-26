@@ -91,4 +91,4 @@ end
 
 ## Search text
 
-Use [`Search::Like`](../app/services/search/like.rb) rather than writing `ILIKE`. It escapes the wildcards in what the user typed.
+Use [`Search::Like`](../packs/catalog/app/services/search/like.rb) rather than writing `ILIKE`. It escapes the wildcards in what the user typed.

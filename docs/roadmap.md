@@ -9,7 +9,7 @@ The goal is a small but real shop: a customer picks a variant, checks out, pays,
 | **E · Ecommerce features** | **In progress** |
 | 2 · PostgreSQL and search | Done |
 | 3 · Observability | Done |
-| 4 · Towards services | |
+| **4 · Towards services** | **In progress** |
 | 5 · DynamoDB | |
 | 6 · Containers and infrastructure as code | |
 
@@ -52,7 +52,7 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 
 ## Phase 4 · Towards services
 
-1. **Modules first:** packages along the [domains](domains.md), enforced by `packwerk` in CI.
+1. **Modules first.** Done: [packages](architecture.md#packages) along the domains, enforced by `packwerk` in CI.
 2. **Domain events** instead of callbacks and direct calls. Events are written to an outbox table in the same transaction as the data, and a job publishes them.
 3. **Notifications** become the first separate service, because they are the least [coupled](domains.md#coupling). Search comes next.
 4. **Orders and stock** stay together. Only the design for splitting them is written down.

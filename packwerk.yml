@@ -1,0 +1,3 @@
+# Checks that the packages in packs/ only use the ones they declare. See docs/architecture.md, "Packages".
+include: ['{app,config,lib,packs}/**/*.rb']
+exclude: []

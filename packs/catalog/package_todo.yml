@@ -1,0 +1,48 @@
+# This file contains a list of dependencies that are not part of the long term plan for the
+# 'packs/catalog' package.
+# We should generally work to reduce this list over time.
+#
+# You can regenerate this file using the following command:
+#
+# bin/packwerk update-todo
+---
+packs/inventory:
+  "::StockAlert":
+    violations:
+    - dependency
+    files:
+    - packs/catalog/app/models/product.rb
+  "::StockMovement":
+    violations:
+    - dependency
+    files:
+    - packs/catalog/app/models/product.rb
+packs/ordering:
+  "::Cart":
+    violations:
+    - dependency
+    files:
+    - packs/catalog/app/models/product.rb
+  "::CartItem":
+    violations:
+    - dependency
+    files:
+    - packs/catalog/app/models/product.rb
+    - packs/catalog/app/models/product_variant.rb
+  "::Order":
+    violations:
+    - dependency
+    files:
+    - packs/catalog/app/models/product.rb
+  "::OrderItem":
+    violations:
+    - dependency
+    files:
+    - packs/catalog/app/models/product.rb
+    - packs/catalog/app/models/product_variant.rb
+packs/tax:
+  "::TaxRate":
+    violations:
+    - dependency
+    files:
+    - packs/catalog/app/models/category.rb

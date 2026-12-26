@@ -88,6 +88,7 @@ group :development, :test do
   # Code Quality & Security
   gem 'brakeman', require: false
   gem 'bundler-audit', require: false
+  gem 'packwerk', require: false
   gem 'rubocop', require: false
   gem 'rubocop-rails', require: false
   # Development Tools

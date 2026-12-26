@@ -1,0 +1,6 @@
+enforce_dependencies: true
+dependencies:
+  - '.'
+  - 'packs/accounts'
+  - 'packs/catalog'
+  - 'packs/ordering'

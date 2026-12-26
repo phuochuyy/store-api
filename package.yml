@@ -1,0 +1,2 @@
+# What every package uses: base classes, errors, logs. It must not use a package itself.
+enforce_dependencies: true
