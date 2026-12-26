@@ -87,7 +87,9 @@ module Api
 
         return render_error('Discount code is required', :unprocessable_content) if code.blank?
 
-        result = ::Discounts::DiscountService.validate_discount_code(code, order_amount, order_items)
+        result = ::Discounts::DiscountService.validate_discount_code(
+          code, order_amount, order_items, user: current_user
+        )
 
         if result[:valid]
           render_success(result, 'Discount code is valid')

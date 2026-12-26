@@ -19,7 +19,7 @@ module Orders
         refund_note = nil
         ActiveRecord::Base.transaction do
           restore_stock_quantities(order)
-          order.discount&.release_usage!
+          order.release_discount_use!
           refund_note = Payments::OrderRefundService.refund_cancelled_order(order)
 
           order.update!(

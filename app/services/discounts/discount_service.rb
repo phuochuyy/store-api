@@ -42,35 +42,28 @@ module Discounts
         }
       end
 
-      def validate_discount_code(code, order_amount = 0, order_items = [])
-        discount = Discount.available.find_by(code: code.upcase)
-        return { valid: false, error: 'Invalid discount code' } unless discount
+      # @param user [User, nil] The customer asking, for coupons issued to one user
+      def validate_discount_code(code, order_amount = 0, order_items = [], user: nil)
+        redeemable = RedeemableCode.find(code, user: user)
+        return { valid: false, error: RedeemableCode::INVALID } unless redeemable
 
-        unless discount.meets_minimum_amount?(order_amount)
-          return { valid: false, error: "Minimum order amount of $#{discount.minimum_amount} required" }
-        end
-
-        unless discount.applies_to_items?(order_items)
-          return { valid: false, error: 'Discount does not apply to items in your order' }
-        end
-
-        return { valid: false, error: 'Discount usage limit reached' } unless discount.within_usage_limit?
+        refusal = redeemable.refusal(order_amount, order_items)
+        return { valid: false, error: refusal } if refusal
 
         # A free-shipping code takes nothing off the items: the shipping fee is waived instead.
-        discount_amount = discount.calculate_discount(order_amount).to_d
-        if discount_amount <= 0 && discount.discount_type != 'free_shipping'
-          return { valid: false, error: 'No discount applicable' }
-        end
+        discount_amount = redeemable.discount.amount_off(order_amount).to_d
+        no_benefit = discount_amount <= 0 && !redeemable.free_shipping?
+        return { valid: false, error: 'No discount applicable' } if no_benefit
 
         {
           valid: true,
-          discount: DiscountSerializer.new(discount).as_json,
+          discount: DiscountSerializer.new(redeemable.discount).as_json.merge(code: redeemable.code),
           discount_amount: discount_amount,
           final_amount: order_amount - discount_amount
         }
       end
 
-      # Single-use codes for the discount, all created or none. Nothing redeems them yet (KI-040).
+      # Single-use codes for the discount, all created or none.
       def generate_discount_codes(discount, quantity)
         codes = Coupon.transaction do
           Array.new(quantity) { discount.coupons.create!(code: generate_unique_coupon_code, discount_amount: 0).code }

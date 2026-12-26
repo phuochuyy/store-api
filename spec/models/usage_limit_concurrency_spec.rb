@@ -34,6 +34,20 @@ RSpec.describe 'Usage limits under concurrent requests', :concurrency do
     expect(Order.where(discount_id: discount.id).count).to eq(usage_limit)
   end
 
+  it 'never lets two orders hold the same coupon' do
+    discount = create(:discount)
+    coupon = discount.coupons.create!(discount_amount: 0)
+    order_ids = Array.new(threads) { create(:order, :with_items).id }
+
+    results = run_concurrently(order_ids) do |step, value|
+      step == :load ? Order.find(value) : value.apply_discount(coupon.code)[:success]
+    end
+
+    expect(results.count(true)).to eq(1)
+    expect(discount.reload.used_count).to eq(1)
+    expect(coupon.reload.order).to eq(Order.find_by(discount_code: coupon.code))
+  end
+
   it 'never applies a promotion to more orders than usage_limit' do
     promotion = Promotion.create!(name: 'Free shipping', promotion_type: 'shipping_discount', conditions: {},
                                   benefits: { free_shipping: true }, usage_limit: usage_limit)

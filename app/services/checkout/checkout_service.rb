@@ -59,7 +59,7 @@ module Checkout
         )
         raise Error.new(result[:error], Array(result[:details])) unless result[:success]
 
-        result[:order].tap { |order| apply_amounts!(order, quote[:order_attributes]) }
+        result[:order].tap { |order| apply_amounts!(order, quote) }
       end
 
       def order_params(user, cart, address)
@@ -71,11 +71,11 @@ module Checkout
       end
 
       # After the items: the order's total is checked on every item, and must not go below zero.
-      def apply_amounts!(order, attributes)
-        discount = Discount.find_by(id: attributes[:discount_id])
-        raise Error, 'Discount usage limit reached' if discount && !discount.claim_usage!
+      def apply_amounts!(order, quote)
+        code = quote[:redeemable_code]
+        raise Error, Discounts::RedeemableCode::LIMIT_REACHED if code && !code.claim!(order)
 
-        order.update!(attributes)
+        order.update!(quote[:order_attributes])
         order.update_total_amount
       end
     end

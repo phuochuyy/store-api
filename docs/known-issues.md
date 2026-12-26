@@ -17,7 +17,7 @@ Bugs and risks found while reading the code. **Each issue is described only here
 
 When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fixed** line to its details. Don't delete rows, so the history is kept.
 
-**Current status:** 46 issues recorded, 44 fixed, 1 no longer applies, 1 open ([KI-040](#ki-040)).
+**Current status:** 46 issues recorded, 45 fixed, 1 no longer applies, none open.
 
 ## Overview
 
@@ -62,7 +62,7 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 | [KI-037](#ki-037) | High | The whole payment methods API returns 500 | ✅ reproduced | fixed |
 | [KI-038](#ki-038) | High | IDOR: anyone can read another user's addresses, wishlist items and comparisons | ✅ reproduced | fixed |
 | [KI-039](#ki-039) | High | Any customer can list every discount code; the admin discount API is mostly broken | ✅ reproduced | fixed |
-| [KI-040](#ki-040) | Medium | Generated coupon codes cannot be redeemed | ✅ reproduced | open |
+| [KI-040](#ki-040) | Medium | Generated coupon codes cannot be redeemed | ✅ reproduced | fixed |
 | [KI-041](#ki-041) | Medium | Admin updates of products, brands, categories and promotions require every field | ✅ reproduced | fixed |
 | [KI-042](#ki-042) | High | Updating the profile changes nothing; uploading or removing an avatar always fails | ✅ reproduced | fixed |
 | [KI-043](#ki-043) | High | Reviews can never be approved and expose every reviewer's email | ✅ reproduced | fixed |
@@ -531,7 +531,11 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 
 - **Where:** `generate_codes` in [discounts_controller.rb](../app/controllers/api/v1/discounts_controller.rb) creates `Coupon` rows; nothing else reads them.
 - **Reproduce:** generate a code for a discount, then send it to `POST /api/v1/discounts/validate` or `POST /api/v1/orders/:id/apply_discount`: both answer "Invalid discount code", because they only look up `Discount.code`.
-- **Plan:** redeem single-use coupon codes in the checkout of phase E2 (look up `Coupon`, mark it used with the order), or remove coupons if no campaign needs them.
+- **Fixed:** [redeemable_code.rb](../app/services/discounts/redeemable_code.rb) finds both kinds of code, for `validate`, `apply_discount` and the checkout.
+  - A coupon works for one order, and also counts as one use of its discount. Removing it, switching codes or cancelling the order gives both back.
+  - A coupon issued to a user works for that user only.
+  - Answers show the coupon's code, never the discount's own, which could be used many times.
+  - [coupon_codes_spec.rb](../spec/requests/api/v1/coupon_codes_spec.rb), and a concurrency spec in [usage_limit_concurrency_spec.rb](../spec/models/usage_limit_concurrency_spec.rb).
 
 ### KI-041
 **Admin updates of products, brands, categories and promotions require every field** · Medium

@@ -151,7 +151,6 @@ class Order < ApplicationRecord
 
   # Discount (called from OrdersController)
   DISCOUNT_LOCKED_ERROR = 'Discounts can only change while the order is pending and unpaid'.freeze
-  SWITCH_DISCOUNT_ERRORS = { locked: DISCOUNT_LOCKED_ERROR, limit_reached: 'Discount usage limit reached' }.freeze
 
   ITEMS_LOCKED_ERROR = 'Items can only change while the order is pending and unpaid'.freeze
 
@@ -164,25 +163,30 @@ class Order < ApplicationRecord
   def apply_discount(discount_code)
     return { success: false, error: DISCOUNT_LOCKED_ERROR } unless amount_editable?
 
-    discount = Discount.available.find_by(code: discount_code.upcase)
-    refusal = discount_refusal(discount)
+    redeemable = Discounts::RedeemableCode.find(discount_code, user: user, order: self)
+    refusal = discount_refusal(redeemable&.discount)
     return { success: false, error: refusal } if refusal
 
-    calculated_discount = discount.amount_off(subtotal_amount)
+    calculated_discount = redeemable.discount.amount_off(subtotal_amount)
     return { success: false, error: 'No discount applicable' } if calculated_discount <= 0
 
-    outcome = with_lock { switch_discount_to(discount, calculated_discount) }
-    return { success: false, error: SWITCH_DISCOUNT_ERRORS[outcome] } if SWITCH_DISCOUNT_ERRORS.key?(outcome)
+    error = switch_discount_to(redeemable, calculated_discount)
+    return { success: false, error: error } if error
 
-    { success: true, discount_amount: calculated_discount, discount: discount }
+    { success: true, discount_amount: calculated_discount, discount: redeemable.discount }
   end
 
-  # Gives the discount's use back (see Discount#release_usage!).
+  # Gives back what the order's discount code took: one use of the discount, and the coupon if it was one.
+  def release_discount_use!
+    discount&.release_usage!
+    coupons.used.each(&:release!)
+  end
+
   def remove_discount
     removed = with_lock do
       next false unless amount_editable?
 
-      discount&.release_usage!
+      release_discount_use!
       update!(discount: nil, discount_code: nil, discount_amount: 0)
       update_total_amount
       true
@@ -240,30 +244,33 @@ class Order < ApplicationRecord
   end
 
   # Runs under the order's row lock, so two requests on the same order cannot both take a use.
-  # An order holds at most one use of one discount: re-applying the same code takes nothing, and
-  # switching codes gives the previous one back. Returns :locked when the order moved on meanwhile
-  # (see #amount_editable?), and :limit_reached when no use is left.
-  def switch_discount_to(new_discount, amount)
-    return :locked unless amount_editable?
+  # An order holds one code: applying the same one again takes nothing, and switching gives the
+  # previous one back. If the new code has no use left, the rollback keeps the previous one.
+  # Returns an error message, or nil.
+  def switch_discount_to(redeemable, amount)
+    error = Discounts::RedeemableCode::LIMIT_REACHED
+    with_lock(requires_new: true) do
+      next error = DISCOUNT_LOCKED_ERROR unless amount_editable?
 
-    if discount_id != new_discount.id
-      return :limit_reached unless new_discount.claim_usage!
+      unless discount_id == redeemable.discount.id && discount_code == redeemable.code
+        release_discount_use!
+        raise ActiveRecord::Rollback unless redeemable.claim!(self)
+      end
 
-      discount&.release_usage!
+      update!(discount: redeemable.discount, discount_code: redeemable.code, discount_amount: amount)
+      update_total_amount
+      error = nil
     end
-
-    update!(discount: new_discount, discount_code: new_discount.code, discount_amount: amount)
-    update_total_amount
-    :applied
+    error
   end
 
+  # discount_code is the discount's own code or one of its coupons'.
   def discount_code_matches_discount_id
-    return unless discount_id.present? && discount_code.present?
-
+    code = discount_code.upcase
     discount = Discount.find_by(id: discount_id)
     if discount.nil?
       errors.add(:discount_id, 'does not exist')
-    elsif discount.code.upcase != discount_code.upcase
+    elsif discount.code != code && !discount.coupons.exists?(code: code)
       errors.add(:discount_code, 'does not match the selected discount')
     end
   end

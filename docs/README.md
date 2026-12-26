@@ -22,8 +22,8 @@ Internal documentation for understanding the project and where it is heading. Ho
 - **Project:** Rails 8.1 API-only, a single-database monolith (PostgreSQL). Uses Redis, Sidekiq, JWT, and Elasticsearch (optional).
 - **Layers:** controller → validator → policy → service → serializer. Responses always use the `{ success, data, message }` envelope.
 - **Current health:**
-  - 769 tests pass on PostgreSQL. Line coverage was 61.4% (measured as CI measures it); the ratchet threshold is 60%.
-  - **36 issues recorded, 33 fixed and 1 no longer applies.** 2 Low issues are still open, both partly fixed; see [known-issues.md](known-issues.md).
+  - About 1,200 tests pass on PostgreSQL. Coverage is 82% of lines and 62% of branches (measured as CI measures it); the ratchet threshold is 80% and 58%.
+  - **46 issues recorded, 45 fixed and 1 no longer applies.** None is open; see [known-issues.md](known-issues.md).
 - **Direction:** fix bugs → unify the code → ecommerce features (phase E) → PostgreSQL data → observability → modular monolith → first microservice (Notification) → DynamoDB → K8s and IaC on a local machine.
 
 ## Conventions that keep the docs from going stale
