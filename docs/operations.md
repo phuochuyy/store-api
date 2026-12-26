@@ -179,14 +179,14 @@ ansible-playbook shop.yml -e version=<commit> # every new version, and every cha
 [deploy/packer](../deploy/packer/) makes an image of a machine after `machine.yml`, a qcow2 file for KVM and the clouds that accept one. It takes four minutes, and needs Packer, Ansible, and QEMU with KVM:
 
 ```bash
-cd deploy/packer && packer init . && packer build .   # tmp/machine/store-api.qcow2
+cd deploy/packer && packer init . && packer build -only=qemu.machine .   # tmp/machine/store-api.qcow2
 ```
 
 It contains no password, key or secret. cloud-init sets up the user and the keys on the first start. To see whether the image and the playbooks work, `TAG=local bin/machine-check` runs the shop on a virtual machine with it, restarts that, and removes it. [machine.yml](../.github/workflows/machine.yml) does the same in CI when any of this changes.
 
 ### AWS
 
-[deploy/terraform](../deploy/terraform/) makes what the shop keeps in AWS: the DynamoDB table of the revoked tokens, an S3 bucket for uploaded files, and a policy that allows the store to use these two and nothing else. It does not make a server or a database.
+[deploy/terraform](../deploy/terraform/) makes what the shop keeps in AWS: the DynamoDB table of the revoked tokens, an S3 bucket for uploaded files, and a policy that allows the store to use these two and nothing else. It can also make a [server](#a-server-in-aws).
 
 It needs Terraform, the credentials of an account in the environment, and a private bucket for its state, with versioning:
 
@@ -203,7 +203,29 @@ Attach the policy in `policy_arn` to the user or the role that the store runs as
 - **The bucket is private.** The store answers with links that work for five minutes.
 - **Deleted files** can be brought back for 30 days, also when somebody has the keys of the store. Someone who asks for their data to be erased has to wait as long.
 - **To check it without an account,** `bin/aws-check` runs Terraform against [LocalStack](https://github.com/localstack/localstack), then the shop with what it made. It fails when the policy allows more or less than the shop uses. It takes two minutes and needs the images: `TAG=local docker compose -f docker-compose.prod.yml build && TAG=local bin/aws-check`
-- **LocalStack stays at 4.14,** the last version that runs without an account. It accepts every request, whatever the policy says.
+- **LocalStack stays at 4.14,** the last version that runs without an account. It accepts every request, whatever the policy says, and only pretends to start servers.
+
+#### A server in AWS
+
+This makes one machine for the whole shop, with a network and a fixed address. It costs money from the first `apply` on.
+
+1. Make an image of the machine in your account: `cd deploy/packer && packer init . && packer build -only=amazon-ebs.machine .`
+2. Describe the server in `deploy/terraform/terraform.tfvars`, which git ignores, then run `terraform apply` as above:
+
+   ```hcl
+   server = {
+     host     = "shop.example.com"
+     ssh_key  = "ssh-ed25519 AAAA..."
+     ssh_from = ["198.51.100.7/32"] # your own address
+   }
+   ```
+
+3. Let the name of the shop lead to the `address` that Terraform shows.
+4. Run the shop on it with [Ansible](#virtual-machine), without `machine.yml`. In `deploy/terraform`, `terraform output -raw inventory > ../ansible/inventory.yml` writes an inventory to start from.
+
+- **No key of AWS is on the server.** It has a role with the policy above. Every container on it can use that role, not only the store.
+- **The databases are on the disk of the server,** so Terraform refuses to replace or remove it, and a newer image changes nothing. Update it in place; Debian's security updates install themselves.
+- **To remove it for good,** take `prevent_destroy` and `disable_api_termination` out of [server/main.tf](../deploy/terraform/server/main.tf), apply, and then remove `server`. Its disk is deleted with it.
 
 ## Notification service
 

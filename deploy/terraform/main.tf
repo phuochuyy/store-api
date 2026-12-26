@@ -1,4 +1,4 @@
-# What the shop keeps in AWS. docs/operations.md, "AWS", says how to use it.
+# What the shop keeps in AWS, and a server for it when one is asked for. docs/operations.md, "AWS", says how to use it.
 
 terraform {
   required_version = ">= 1.11"
@@ -35,6 +35,25 @@ variable "name" {
   validation {
     condition     = can(regex("^[a-z0-9][a-z0-9-]{1,39}$", var.name))
     error_message = "Only small letters, digits and hyphens, at most 40: it becomes part of the name of a bucket."
+  }
+}
+
+variable "server" {
+  description = "Without it, no server is made: the shop runs somewhere else."
+  type = object({
+    host          = string       # the name that customers type
+    ssh_key       = string       # the public key of whoever runs Ansible
+    ssh_from      = list(string) # the addresses that may use SSH, such as 198.51.100.7/32
+    instance_type = optional(string, "t3.medium")
+    disk_size     = optional(number, 40)
+  })
+  default = null
+
+  validation {
+    condition = var.server == null ? true : alltrue([
+      for range in var.server.ssh_from : can(cidrhost(range, 0)) && !endswith(range, "/0")
+    ])
+    error_message = "ssh_from needs ranges such as 198.51.100.7/32, and not the whole internet."
   }
 }
 
@@ -125,13 +144,50 @@ resource "aws_iam_policy" "store" {
   policy = data.aws_iam_policy_document.store.json
 }
 
+module "server" {
+  source = "./server"
+  count  = var.server == null ? 0 : 1
+
+  name          = var.name
+  policy_arn    = aws_iam_policy.store.arn
+  ssh_key       = var.server.ssh_key
+  ssh_from      = var.server.ssh_from
+  instance_type = var.server.instance_type
+  disk_size     = var.server.disk_size
+}
+
+locals {
+  environment = {
+    AWS_REGION                = data.aws_region.current.region
+    AWS_ENDPOINT_URL_DYNAMODB = "https://dynamodb.${data.aws_region.current.region}.amazonaws.com"
+    REVOKED_TOKENS_TABLE      = aws_dynamodb_table.revoked_tokens.name
+    UPLOADS_BUCKET            = aws_s3_bucket.uploads.bucket
+  }
+}
+
 output "environment" {
   description = "Variables for the store"
-  value = {
-    AWS_REGION           = data.aws_region.current.region
-    REVOKED_TOKENS_TABLE = aws_dynamodb_table.revoked_tokens.name
-    UPLOADS_BUCKET       = aws_s3_bucket.uploads.bucket
-  }
+  value       = local.environment
+}
+
+output "address" {
+  description = "Where the name of the shop has to lead"
+  value       = one(module.server[*].address)
+}
+
+output "inventory" {
+  description = "A start for deploy/ansible/inventory.yml"
+  value = var.server == null ? null : yamlencode({
+    shop = {
+      hosts = { (one(module.server[*].address)) = { ansible_user = "admin" } }
+      vars = {
+        # Without keys, the store uses the role of the machine.
+        shop_settings = merge(local.environment, {
+          HOST = var.server.host, AWS_ACCESS_KEY_ID = "", AWS_SECRET_ACCESS_KEY = ""
+        })
+      }
+    }
+  })
 }
 
 output "policy_arn" {
