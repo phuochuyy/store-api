@@ -17,8 +17,9 @@
 #
 class ProductVariant < ApplicationRecord
   belongs_to :product
+  # A variant that was ordered is deactivated instead: its orders need it for restocking.
+  has_many :order_items, dependent: :restrict_with_error
   has_many :variant_options, dependent: :destroy
-  has_many :order_items, dependent: :nullify
   # A cart line for a deleted variant cannot fall back to the bare product, which has its own price and stock.
   has_many :cart_items, dependent: :destroy
 

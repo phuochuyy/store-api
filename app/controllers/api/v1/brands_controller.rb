@@ -49,8 +49,10 @@ module Api
       end
 
       def destroy
-        ::Brands::BrandService.delete_brand(@brand.id)
-        render_success(nil, 'Brand deleted successfully')
+        result = ::Brands::BrandService.delete_brand(@brand.id)
+        return render_success(nil, 'Brand deleted successfully') if result[:success]
+
+        render_error('Brand could not be deleted', :unprocessable_content, result[:errors])
       end
 
       private

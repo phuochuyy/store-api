@@ -5,7 +5,7 @@
 | Domain | Models | Services | Good to know |
 |---|---|---|---|
 | **Auth, users** | `User`, `UserAddress`, `JwtBlacklistToken`, `PasswordResetToken` | `auth/`, `users/`, `address/` | See [authentication](architecture.md#authentication) |
-| **Catalog** | `Product`, `ProductVariant`, `VariantOption`, `Brand`, `Category` | `products/`, `brands/`, `search/` | Deleting a brand or category **also deletes its products** |
+| **Catalog** | `Product`, `ProductVariant`, `VariantOption`, `Brand`, `Category` | `products/`, `brands/`, `search/` | A brand or category with products cannot be deleted, nor a product or variant that was ordered. Deactivate the variant instead |
 | **Engagement** | `ProductReview`, `ProductReviewVote`, `ProductWishlist`, `ProductComparison` | In the controllers | A review is hidden until an admin approves it. `verified_purchase` is set from delivered orders, never from the request |
 | **Inventory** | `StockMovement`, `StockAlert` | `stock_alerts/` | Movements and alerts exist for products, not for variants |
 | **Cart, checkout** | `Cart`, `CartItem`, `IdempotencyKey` | `carts/`, `checkout/` | |

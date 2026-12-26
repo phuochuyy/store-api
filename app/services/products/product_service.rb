@@ -60,13 +60,9 @@ module Products
 
       def delete_product(id)
         product = Product.find(id)
-        if product.order_items.exists?
-          return { success: false,
-                   error: 'Cannot delete product with existing order items' }
-        end
+        return { success: true } if product.destroy
 
-        product.destroy
-        { success: true }
+        { success: false, error: 'Cannot delete product with existing order items' }
       end
 
       private
