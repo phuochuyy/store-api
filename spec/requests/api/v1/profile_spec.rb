@@ -56,6 +56,30 @@ RSpec.describe 'User profile API', type: :request do
         end
       end
 
+      response '200', 'emails turned on, then off' do
+        let(:body) { { profile: { email_notifications_enabled: true } } }
+
+        before { user.update!(preferences: { 'theme' => 'dark', 'notifications' => { 'push' => true } }) }
+
+        schema envelope({ profile: ref('UserProfile') })
+        run_test! do |response|
+          preferences = response.parsed_body.dig('data', 'profile', 'preferences')
+          expect(preferences).to include('email_notifications_enabled' => true, 'push_notifications_enabled' => true)
+          expect(user.reload.preferences['theme']).to eq('dark')
+
+          patch '/api/v1/users/profile', params: { profile: { email_notifications_enabled: false } }.to_json,
+                                         headers: auth_headers(user)
+          expect(user.reload).not_to be_email_notifications_enabled
+        end
+      end
+
+      response '422', 'an email setting that is neither true nor false' do
+        let(:body) { { profile: { email_notifications_enabled: 'maybe' } } }
+
+        schema ref('ErrorResponse')
+        run_test! { expect(user.reload).not_to be_email_notifications_enabled }
+      end
+
       response '422', 'a phone with letters' do
         let(:body) { { profile: { phone: 'call me' } } }
 

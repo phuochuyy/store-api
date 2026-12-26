@@ -9,6 +9,7 @@
 #  total_amount :decimal(10, 2)   default(0.0)
 #  created_at   :datetime         not null
 #  updated_at   :datetime         not null
+#  reminded_at  :datetime
 #
 
 class Cart < ApplicationRecord
@@ -29,6 +30,13 @@ class Cart < ApplicationRecord
   scope :active, -> { where(status: 'active') }
   scope :for_user, ->(user) { where(user: user) }
   scope :for_session, ->(session_id) { where(session_id: session_id) }
+
+  # Carts of signed-in customers whose last change, to the cart or one of its items, was in that period.
+  # Changing an item touches the cart only when the total changes.
+  scope :left_during, lambda { |period|
+    active.where.not(user_id: nil).joins(:cart_items).group(:id)
+          .having('GREATEST(carts.updated_at, MAX(cart_items.updated_at)) BETWEEN ? AND ?', period.begin, period.end)
+  }
 
   def total_items
     cart_items.sum(:quantity)

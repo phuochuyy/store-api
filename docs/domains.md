@@ -152,10 +152,12 @@ stateDiagram-v2
 | Order shipped, delivered or cancelled | Email and in-app | In-app, except who did it. Not when the order expired |
 | Refund failed | | In-app |
 | Return approved, rejected or completed | Email and in-app | |
+| Cart left for a day | In-app, and email if they turned it on | |
 
-- [notifier.rb](../app/services/orders/notifier.rb) sends all of these; the words are in [en.yml](../config/locales/en.yml), under `order_updates`.
+- [notifier.rb](../app/services/orders/notifier.rb) sends all of these except the cart reminder; the words are in [en.yml](../config/locales/en.yml), under `order_updates`.
 - In-app notifications are saved in the transaction of the change. Emails are queued once it has committed, and one that cannot be queued is reported to Sentry without failing the change.
 - Emails go to the order's address (`customer_email`), so an order without an account gets them too.
+- A cart gets one reminder ([reminder_service.rb](../app/services/carts/reminder_service.rb)). It is not about an order, so the email needs `email_notifications_enabled`, off by default, in the profile.
 
 ## Coupling
 

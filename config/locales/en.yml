@@ -55,6 +55,10 @@ en:
       title: "Return completed for order #%{id}"
       message: "We received the items you returned from order #%{id}, and your return is complete."
 
+  cart_reminder:
+    title: "You left something in your cart"
+    message: "The items in your cart are still available, but we cannot hold them for you."
+
   validators:
     discount:
       code_format_message: "can only contain uppercase letters, numbers, and underscores"

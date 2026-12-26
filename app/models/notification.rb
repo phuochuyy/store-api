@@ -58,6 +58,7 @@ class Notification < ApplicationRecord
     review_approved: 'review_approved',
     review_rejected: 'review_rejected',
     wishlist_reminder: 'wishlist_reminder',
+    cart_reminder: 'cart_reminder',
     price_drop: 'price_drop',
     product_available: 'product_available',
     password_reset_success: 'password_reset_success',

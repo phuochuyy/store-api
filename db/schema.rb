@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -71,6 +71,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000002) do
     t.decimal "total_amount", precision: 10, scale: 2, default: "0.0"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "reminded_at"
     t.index ["created_at"], name: "index_carts_on_created_at"
     t.index ["session_id"], name: "index_carts_on_session_id"
     t.index ["status", "created_at"], name: "index_carts_on_status_and_created_at"

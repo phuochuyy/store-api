@@ -26,6 +26,12 @@ class CartItem < ApplicationRecord
   }
   validate :variant_belongs_to_product, if: -> { product_variant.present? }
 
+  scope :for_sale, lambda {
+    lines = joins(:product).left_joins(:product_variant)
+    lines.where(product_variant_id: nil, products: { stock_quantity: 1.. })
+         .or(lines.where(product_variants: { is_active: true, stock_quantity: 1.. }))
+  }
+
   before_validation :set_unit_price_from_variant_or_product, if: -> { unit_price.nil? }
   after_create :update_cart_total
   after_update :update_cart_total

@@ -74,6 +74,9 @@ users_profile:
                   bio:
                     type: string
                     maxLength: 1000
+                  email_notifications_enabled:
+                    type: boolean
+                    description: "Allows emails that are not about an order, such as cart reminders. Off by default."
     responses:
       '200':
         description: "Profile updated"
@@ -148,6 +151,9 @@ users_profile:
                   bio:
                     type: string
                     maxLength: 1000
+                  email_notifications_enabled:
+                    type: boolean
+                    description: "Allows emails that are not about an order, such as cart reminders. Off by default."
     responses:
       '200':
         description: "Profile updated"
