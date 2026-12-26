@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -194,20 +194,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000001) do
     t.datetime "created_at", null: false
     t.index ["order_id"], name: "index_invoices_on_order_id", unique: true
     t.index ["payment_id"], name: "index_invoices_on_payment_id", unique: true
-  end
-
-  create_table "jwt_blacklist_tokens", force: :cascade do |t|
-    t.datetime "expires_at", null: false
-    t.bigint "user_id"
-    t.string "token_type", default: "access"
-    t.text "reason"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.string "token_digest", limit: 64, null: false
-    t.index ["expires_at"], name: "index_jwt_blacklist_tokens_on_expires_at"
-    t.index ["token_digest"], name: "index_jwt_blacklist_tokens_on_token_digest", unique: true
-    t.index ["token_type"], name: "index_jwt_blacklist_tokens_on_token_type"
-    t.index ["user_id"], name: "index_jwt_blacklist_tokens_on_user_id"
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -714,7 +700,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000001) do
   add_foreign_key "idempotency_keys", "users", on_delete: :cascade
   add_foreign_key "invoices", "orders"
   add_foreign_key "invoices", "payments"
-  add_foreign_key "jwt_blacklist_tokens", "users", on_delete: :nullify
   add_foreign_key "order_events", "orders"
   add_foreign_key "order_events", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "order_items", "orders"

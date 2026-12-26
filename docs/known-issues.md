@@ -91,3 +91,6 @@ The cause and the fix are described in the pull request, or in the history of th
 | KI-060 | Medium | Guests see products, but get 401 for their variants and reviews, and for brands and categories | #138 |
 | KI-061 | Medium | An administrator who changes a stock overwrites what was sold since they opened the page | #143 |
 | KI-062 | Low | A return is completed even when its items could not be put back in stock | #143 |
+| KI-063 | Medium | A refresh token that was used works again when a `=` is added to it | #144 |
+| KI-064 | Medium | Several requests at once with the same refresh token all get new tokens | #144 |
+| KI-065 | Low | Exchanging a refresh token succeeds even when it could not be revoked, so it works again | #144 |

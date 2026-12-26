@@ -144,6 +144,16 @@ RSpec.describe 'Authentication API', type: :request do
         run_test!
       end
 
+      response '503', 'tokens cannot be checked' do
+        before do
+          tokens
+          turn_off_dynamodb
+        end
+
+        schema ref('ErrorResponse')
+        run_test!
+      end
+
       response '400', 'no refresh token' do
         let(:body) { {} }
 

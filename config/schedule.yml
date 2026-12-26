@@ -5,12 +5,6 @@
 # Example: "0 0 * * *" = every day at midnight
 # Example: "*/5 * * * *" = every 5 minutes
 
-# Cleanup expired JWT blacklist tokens (daily at 2 AM)
-cleanup_jwt_blacklist:
-  cron: "0 2 * * *"
-  class: "JwtCleanupJob"
-  queue: default
-
 # Delete idempotency keys past their 24 hours (daily at 3 AM)
 cleanup_idempotency_keys:
   cron: "0 3 * * *"

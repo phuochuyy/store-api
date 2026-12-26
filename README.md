@@ -13,16 +13,17 @@ An e-commerce REST API built with Ruby on Rails 8: products, cart, orders, payme
 
 ## Tech stack
 
-Ruby 3.4, Rails 8.1 (API only), PostgreSQL, Redis, Sidekiq, Elasticsearch (optional), RSpec, Docker Compose.
+Ruby 3.4, Rails 8.1 (API only), PostgreSQL, DynamoDB, Redis, Sidekiq, Elasticsearch (optional), RSpec, Docker Compose.
 
 ## Getting started
 
 Prerequisites: Ruby 3.4.13, Docker.
 
 ```bash
-docker compose up -d          # PostgreSQL and Redis
+docker compose up -d          # PostgreSQL, Redis and DynamoDB Local
 bundle install
 bin/rails db:prepare          # creates, migrates and seeds the database
+bin/rails revoked_tokens:create_table
 bin/dev                       # http://localhost:3000
 ```
 

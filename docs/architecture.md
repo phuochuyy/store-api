@@ -7,6 +7,7 @@ flowchart LR
   C[Client] -->|HTTP + Bearer JWT| RA[Rack::Attack<br/>rate limit]
   RA --> CT[Controller]
   CT -->|before_action| AU[Authentication<br/>JWT → current_user]
+  AU --> D[(DynamoDB<br/>revoked tokens)]
   CT -->|before_action| AZ[Policy<br/>authorize! / policy_scope]
   CT --> V[Validator]
   CT --> S[Service]
@@ -134,9 +135,10 @@ With `DATABASE_REPLICA_HOST` set, the catalog, the search and the statistics rea
 ## Authentication
 
 - **Tokens:** JWT, HS256. Access tokens last 30 minutes, refresh tokens 7 days ([config.rb](../packs/accounts/app/services/auth/jwt/config.rb)).
-- **Signing out one session** stores the token's SHA-256 in `jwt_blacklist_tokens`, never the token itself, so a leaked table holds nothing usable. Redis caches the revoked tokens.
-- **Signing out every session** raises `users.token_version`, which older tokens no longer match. A password change or reset does the same.
-- **Failing closed:** when neither Redis nor PostgreSQL can say whether a token was revoked, it is refused.
+- **Signing out** ends every session of the user: it raises `users.token_version`, which older tokens no longer match. A password change or reset does the same.
+- **A refresh token works once.** Exchanging it revokes it, together with the access token sent along.
+- **Revoked tokens** are in DynamoDB ([revoked_tokens.rb](../packs/accounts/app/services/auth/jwt/revoked_tokens.rb)), which only ever has to find one by its id. It deletes them once they have expired. Everything about orders and payments stays in PostgreSQL, because it changes several tables at once.
+- **When DynamoDB does not answer,** nobody knows whether a token was revoked, so it is not accepted. The answer is 503, not 401, so that clients keep their tokens and try again. Guests notice nothing, and whoever is signed in sees the products as a guest.
 - **Roles:** `admin` and `customer`.
 
 ## Idempotency
