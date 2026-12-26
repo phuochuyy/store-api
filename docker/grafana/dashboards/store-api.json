@@ -1042,5 +1042,15 @@
         "uid": "prometheus"
       }
     }
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "store-api"
+      ],
+      "title": "Dashboards",
+      "asDropdown": false
+    }
   ]
 }

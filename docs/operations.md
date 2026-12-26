@@ -10,7 +10,7 @@ Rails and Sidekiq run on the machine; what they depend on runs in Docker.
 | Read replica (optional) | `docker compose --profile replica up -d replica` | 5435 |
 | Redis 7 | `docker compose up -d` | 6379 |
 | Elasticsearch 9 (optional) | `docker compose --profile search up -d elasticsearch` | 9200 |
-| Prometheus and Grafana (optional) | `docker compose --profile monitoring up -d prometheus grafana` | 9090, 3001 |
+| Prometheus, Loki, Alloy and Grafana (optional) | `docker compose --profile monitoring up -d prometheus loki alloy grafana` | 9090, 3100, 12345, 3001 |
 | Rails | `bin/dev` | 3000 |
 | Sidekiq | `bundle exec sidekiq` | |
 
@@ -110,18 +110,23 @@ The first start copies the primary, then follows it. In production, set `DATABAS
 
 ## Logs and errors
 
-- Logs are JSON, one line per request, with `request_id` and `user_id` ([lograge.rb](../config/initializers/lograge.rb)). Clients get the id in the `X-Request-ID` header.
+To see everything a request did, start the [monitoring services](#services) and open <http://localhost:3001/d/store-api-logs>. Enter the request id, which clients get in the `X-Request-ID` header. The lines of the jobs that the request started have the same id.
+
+- **Each line is a JSON object** ([lib/logs](../lib/logs/)). Production writes them to STDOUT. Development writes them to `log/store_api.jsonl`, next to the usual `log/development.log`.
+- **Alloy sends the file to Loki,** which keeps two weeks. `docker-compose.prod.yml` starts neither: in production, have your own collector read the output of the containers.
+- **Never log personal data or tokens.** Email addresses are masked as a safety net; names, street addresses and phone numbers are not.
+- **`request_id` is not a label in Loki,** because each value of a label is stored apart. Filter after the labels: `{app="store-api"} | request_id="…"`.
 - Sentry receives errors. [SentryScrubber](../lib/sentry_scrubber.rb) masks everything named in Rails' `filter_parameters`, at any depth.
 - There are no traces yet.
 
 ## Metrics
 
-Start Prometheus and Grafana, then open the dashboard on <http://localhost:3001>. No sign-in is needed to look. They read `/metrics` from Rails on port 3000, on Linux without further settings. Docker Desktop needs host networking turned on.
+Start the [monitoring services](#services), then open the dashboard on <http://localhost:3001>. No sign-in is needed to look. Prometheus reads `/metrics` from Rails on port 3000, on Linux without further settings. Docker Desktop needs host networking turned on.
 
 - **What is counted** is in [lib/metrics](../lib/metrics/): requests by action and status, time in the database, refused requests, orders and payments, jobs, web threads and database connections.
 - **Requests are counted in the memory of each web process.** With several Puma workers, each scrape would only see one of them. Orders and payments are counted in Redis, because many of them change in Sidekiq.
 - **Alerts** are in [alerts.yml](../docker/prometheus/alerts.yml) and show on <http://localhost:9090/alerts>. Nothing sends them to anybody yet.
-- **To change the dashboard,** edit it in Grafana (`admin` / `admin`), export its JSON and save it as [store-api.json](../docker/grafana/dashboards/store-api.json).
+- **To change the dashboard,** edit it in Grafana (`admin` / `admin`), export its JSON and save it over its file in [dashboards](../docker/grafana/dashboards/).
 - **Labels must have few values.** Never use an id, an email or a path as one: Prometheus stores each value apart.
 - **In production,** set `METRICS_TOKEN` and give it to your own Prometheus. `docker-compose.prod.yml` does not start one.
 
