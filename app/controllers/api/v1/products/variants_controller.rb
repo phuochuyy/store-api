@@ -4,6 +4,7 @@ module Api
   module V1
     module Products
       class VariantsController < Api::V1::BaseController
+        reads_from_replica only: %i[index show]
         before_action :set_product
         before_action :set_variant, only: %i[show update destroy]
 

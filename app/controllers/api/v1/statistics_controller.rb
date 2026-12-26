@@ -5,6 +5,7 @@ module Api
       LOW_STOCK_BELOW = 10
 
       before_action -> { authorize!(action_name, :statistics) }
+      reads_from_replica admins: true
 
       def dashboard
         stats = {

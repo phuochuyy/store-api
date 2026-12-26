@@ -7,6 +7,8 @@ services:
     image: postgres:15
     container_name: store_api_db
     restart: unless-stopped
+    # wal_keep_size: how far behind a replica can fall and still catch up.
+    command: postgres -c hba_file=/etc/postgresql/pg_hba.conf -c wal_keep_size=512MB
     environment:
       POSTGRES_DB: store_api_development
       POSTGRES_USER: store_api
@@ -15,6 +17,35 @@ services:
       - "5433:5432"  # Host 5433 to avoid conflict with other Postgres on 5432
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U store_api -d store_api_development"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - store_api_network
+
+  # Optional copy of the database to read from (DATABASE_REPLICA_HOST=127.0.0.1 DATABASE_REPLICA_PORT=5435).
+  # Not started by default:  docker compose --profile replica up -d replica
+  replica:
+    image: postgres:15
+    profiles: ["replica"]
+    container_name: store_api_replica
+    restart: unless-stopped
+    user: postgres
+    command: /start-replica.sh
+    environment:
+      PRIMARY_HOST: db
+      PGUSER: store_api
+      PGPASSWORD: userpw
+    ports:
+      - "5435:5432"
+    volumes:
+      - ./docker/postgres/start-replica.sh:/start-replica.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U store_api -d store_api_development"]
       interval: 10s
