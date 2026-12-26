@@ -6,12 +6,15 @@ services:
     image: postgres:15
     container_name: store_api_db_prod
     restart: always
+    # wal_keep_size: how far behind the replica can fall and still catch up.
+    command: postgres -c hba_file=/etc/postgresql/pg_hba.conf -c wal_keep_size=1GB
     environment:
       POSTGRES_DB: store_api_production
       POSTGRES_USER: ${DATABASE_USER:-store_api}
       POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
     volumes:
       - postgres_prod_data:/var/lib/postgresql/data
+      - ./docker/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-store_api} -d store_api_production"]
       interval: 10s
@@ -20,6 +23,33 @@ services:
     networks:
       - store_api_prod_network
     # No ports exposed in production for security
+
+  # Optional copy of the database to read from. With DATABASE_REPLICA_HOST=replica in the environment:
+  #   docker compose -f docker-compose.prod.yml --profile replica up -d
+  replica:
+    image: postgres:15
+    profiles: ["replica"]
+    container_name: store_api_replica_prod
+    restart: always
+    user: postgres
+    command: /start-replica.sh
+    environment:
+      PRIMARY_HOST: db
+      PGUSER: ${DATABASE_USER:-store_api}
+      PGPASSWORD: ${DATABASE_PASSWORD}
+    volumes:
+      - postgres_replica_prod_data:/var/lib/postgresql/data
+      - ./docker/postgres/start-replica.sh:/start-replica.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-store_api} -d store_api_production"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - store_api_prod_network
 
   redis:
     image: redis:7-alpine
@@ -53,6 +83,8 @@ services:
       - DATABASE_USERNAME=${DATABASE_USER:-store_api}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - DATABASE_NAME=store_api_production
+      - DATABASE_REPLICA_HOST=${DATABASE_REPLICA_HOST:-}
+      - DATABASE_REPLICA_PORT=5432
       - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
       - SECRET_KEY_BASE=${SECRET_KEY_BASE}
       - RAILS_MASTER_KEY=${RAILS_MASTER_KEY}
@@ -79,6 +111,8 @@ services:
 
 volumes:
   postgres_prod_data:
+    driver: local
+  postgres_replica_prod_data:
     driver: local
   redis_prod_data:
     driver: local

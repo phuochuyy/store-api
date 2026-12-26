@@ -11,6 +11,7 @@ flowchart LR
   CT --> V[Validator]
   CT --> S[Service]
   S --> M[(Models / PostgreSQL)]
+  M -.-> R[(Read replica<br/>optional)]
   CT --> SE[Serializer]
   S -.->|perform_later| J[Sidekiq jobs]
   S -.-> ES[(Elasticsearch<br/>optional)]
@@ -50,6 +51,14 @@ Every v1 controller inherits from `Api::V1::BaseController`, which requires a si
 - **Records:** load customer-owned records through `policy_scope(Order)`. Admins reach every record, customers only their own.
 - **Private records:** carts, wishlists, comparisons, addresses and notifications belong to their owner alone, admins included. Load them through `current_user`'s association.
 - **Another user's record answers 404, not 403,** so the response does not confirm that it exists.
+
+## Reading from the replica
+
+With `DATABASE_REPLICA_HOST` set, the catalog, the search and the statistics read from a copy of the database ([read_replica.rb](../app/services/database/read_replica.rb)). An action opts in with `reads_from_replica`.
+
+- **The copy is a moment behind,** so carts, orders, payments and tokens are always read from the primary, and admins get the catalog from there, to see what they just saved.
+- **When it is down, or more than 5 seconds behind,** reads go to the primary. This is checked every 5 seconds. Requests that are using the replica when it goes down fail.
+- **An action that reads from the replica cannot write,** also when there is no replica: it raises `ActiveRecord::ReadOnlyError`, so the specs catch it.
 
 ## Authentication
 

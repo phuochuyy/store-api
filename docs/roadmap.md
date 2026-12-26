@@ -7,7 +7,7 @@ The goal is a small but real shop: a customer picks a variant, checks out, pays,
 | 0 · Critical bug fixes | Done |
 | 1 · One way to do each thing; Swagger checked by CI | Done |
 | **E · Ecommerce features** | **In progress** |
-| **2 · PostgreSQL and search** | **In progress** |
+| 2 · PostgreSQL and search | Done |
 | 3 · Observability | |
 | 4 · Towards services | |
 | 5 · DynamoDB | |
@@ -37,7 +37,7 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 
 ## Phase 2 · PostgreSQL and search
 
-- A read replica in Compose, with Rails sending reads to it.
+- Done: a [read replica](architecture.md#reading-from-the-replica) in Compose, which serves the catalog, the search and the statistics.
 - Done: [facets and suggestions](domains.md#search-and-facets) in the product search.
 
 ## Phase 3 · Observability

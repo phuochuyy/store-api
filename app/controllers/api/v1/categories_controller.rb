@@ -1,6 +1,7 @@
 module Api
   module V1
     class CategoriesController < Api::V1::BaseController
+      reads_from_replica only: %i[index show tree]
       before_action :set_category, only: %i[show update destroy]
 
       before_action -> { authorize!(action_name, @category || Category) }, only: %i[create update destroy]
