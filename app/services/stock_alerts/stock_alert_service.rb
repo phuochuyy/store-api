@@ -26,12 +26,7 @@ module StockAlerts
         update_result = perform_alert_update(alert, params)
         build_update_response(alert, update_result)
       rescue StandardError => e
-        ErrorReport.call(e, 'Stock alert update error')
-        {
-          success: false,
-          error: 'Failed to update stock alert',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to update stock alert')
       end
 
       # @param filters [Hash] Filter parameters
@@ -66,12 +61,7 @@ module StockAlerts
           { success: false, error: "Unknown action: #{action}" }
         end
       rescue StandardError => e
-        ErrorReport.call(e, 'Bulk operation error')
-        {
-          success: false,
-          error: 'Failed to perform bulk operation',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to perform bulk operation')
       end
 
       private

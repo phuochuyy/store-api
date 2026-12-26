@@ -19,13 +19,10 @@ module StockAlerts
           alerts: alerts.map { |alert| alert_serializer(alert) },
           pagination: pagination_meta(alerts)
         }
+      rescue Date::Error
+        { success: false, error: 'start_date and end_date must be dates (YYYY-MM-DD)' }
       rescue StandardError => e
-        ErrorReport.call(e, 'Stock alert query error')
-        {
-          success: false,
-          error: 'Failed to retrieve stock alerts',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to retrieve stock alerts')
       end
 
       private

@@ -35,14 +35,14 @@ class StockAlert < ApplicationRecord
     out_of_stock: 'out_of_stock',
     critical_stock: 'critical_stock',
     reorder_point: 'reorder_point'
-  }
+  }, validate: { allow_nil: true } # its presence is checked above
 
   enum :status, {
     active: 'active',
     resolved: 'resolved',
     dismissed: 'dismissed',
     expired: 'expired'
-  }
+  }, validate: { allow_nil: true }
 
   scope :recent, -> { order(triggered_at: :desc) }
   scope :active_alerts, -> { where(status: 'active') }

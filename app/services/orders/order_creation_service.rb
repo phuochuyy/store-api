@@ -21,12 +21,10 @@ module Orders
 
           build_success_response(order)
         end
-      rescue ActiveRecord::RecordInvalid => e
-        handle_validation_error(e)
-      rescue Refused, ActiveRecord::RecordNotFound => e
-        failure(e)
+      rescue Refused => e
+        { success: false, error: 'Failed to create order', details: e.message }
       rescue StandardError => e
-        handle_general_error(e)
+        ErrorReport.answer(e, 'Failed to create order')
       end
 
       private
@@ -86,10 +84,10 @@ module Orders
       def reduce_stock(product, variant, quantity, order)
         if variant
           result = variant.reduce_stock(quantity, reason: 'order_created')
-          raise StandardError, "Failed to reduce stock for variant #{variant.name}" unless result
+          raise Refused, "Failed to reduce stock for variant #{variant.name}" unless result
         else
           result = product.reduce_stock(quantity, reason: 'order_created', reference: order)
-          raise StandardError, "Failed to reduce stock for product #{product.name}" unless result
+          raise Refused, "Failed to reduce stock for product #{product.name}" unless result
         end
       end
 
@@ -98,28 +96,6 @@ module Orders
           success: true,
           order: order,
           message: 'Order created successfully'
-        }
-      end
-
-      def handle_validation_error(exception)
-        Rails.logger.error "Order creation validation error: #{exception.message}"
-        {
-          success: false,
-          error: 'Failed to create order',
-          details: exception.record.errors.full_messages
-        }
-      end
-
-      def handle_general_error(exception)
-        ErrorReport.call(exception, 'Order creation error')
-        failure(exception)
-      end
-
-      def failure(exception)
-        {
-          success: false,
-          error: 'Failed to create order',
-          details: exception.message
         }
       end
     end

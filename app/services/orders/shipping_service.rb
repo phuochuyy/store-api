@@ -36,9 +36,7 @@ module Orders
 
         { success: true, message: 'Order shipped successfully' }
       rescue StandardError => e
-        ErrorReport.call(e, 'Order shipping error')
-
-        { success: false, error: 'Failed to ship order', details: e.message }
+        ErrorReport.answer(e, 'Failed to ship order')
       end
 
       private

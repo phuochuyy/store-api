@@ -23,12 +23,7 @@ module StockAlerts
           message: 'Stock alert created successfully'
         }
       rescue StandardError => e
-        ErrorReport.call(e, 'Stock alert creation error')
-        {
-          success: false,
-          error: 'Failed to create stock alert',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to create stock alert')
       end
 
       private

@@ -60,9 +60,7 @@ module Orders
       rescue Payments::OrderRefundService::RefundError => e
         { success: false, error: e.message }
       rescue StandardError => e
-        ErrorReport.call(e, 'Order cancellation error')
-
-        { success: false, error: 'Failed to cancel order', details: e.message }
+        ErrorReport.answer(e, 'Failed to cancel order')
       end
 
       # @param order [Order] The order to validate

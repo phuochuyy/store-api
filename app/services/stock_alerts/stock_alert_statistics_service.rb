@@ -20,12 +20,7 @@ module StockAlerts
           recent_alerts: recent_alerts(alerts)
         }
       rescue StandardError => e
-        ErrorReport.call(e, 'Stock alert statistics error')
-        {
-          success: false,
-          error: 'Failed to retrieve alert statistics',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to retrieve alert statistics')
       end
 
       private
