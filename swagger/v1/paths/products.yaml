@@ -105,9 +105,9 @@ product_by_id:
       - name: id
         in: path
         required: true
-        description: Product ID
+        description: Product ID or slug
         schema:
-          type: integer
+          type: string
     responses:
       '200':
         description: "Product retrieved"
@@ -151,9 +151,9 @@ product_by_id:
       - name: id
         in: path
         required: true
-        description: Product ID
+        description: Product ID or slug
         schema:
-          type: integer
+          type: string
     requestBody:
       required: true
       content:
@@ -217,9 +217,9 @@ product_by_id:
       - name: id
         in: path
         required: true
-        description: Product ID
+        description: Product ID or slug
         schema:
-          type: integer
+          type: string
     requestBody:
       required: true
       content:
@@ -283,9 +283,9 @@ product_by_id:
       - name: id
         in: path
         required: true
-        description: Product ID
+        description: Product ID or slug
         schema:
-          type: integer
+          type: string
     responses:
       '200':
         description: "Product deleted"
@@ -383,9 +383,9 @@ upload_image:
       - name: id
         in: path
         required: true
-        description: Product ID
+        description: Product ID or slug
         schema:
-          type: integer
+          type: string
     requestBody:
       required: true
       content:
@@ -451,9 +451,9 @@ remove_image:
       - name: id
         in: path
         required: true
-        description: Product ID
+        description: Product ID or slug
         schema:
-          type: integer
+          type: string
     responses:
       '200':
         description: "Image removed"
@@ -508,9 +508,9 @@ products_add_to_wishlist:
       - name: id
         in: path
         required: true
-        description: Product ID
+        description: Product ID or slug
         schema:
-          type: integer
+          type: string
     responses:
       '200':
         description: "Added"
@@ -569,9 +569,9 @@ products_remove_from_wishlist:
       - name: id
         in: path
         required: true
-        description: Product ID
+        description: Product ID or slug
         schema:
-          type: integer
+          type: string
     responses:
       '200':
         description: "Removed"

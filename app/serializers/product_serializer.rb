@@ -7,7 +7,10 @@ class ProductSerializer
     {
       id: @product.id,
       name: @product.name,
+      slug: @product.slug,
       description: @product.description,
+      meta_title: @product.meta_title,
+      meta_description: @product.meta_description,
       status: @product.status,
       price: @product.price,
       stock_quantity: @product.stock_quantity,
@@ -46,7 +49,8 @@ class ProductSerializer
 
     {
       id: @product.brand.id,
-      name: @product.brand.name
+      name: @product.brand.name,
+      slug: @product.brand.slug
     }
   end
 
@@ -55,7 +59,8 @@ class ProductSerializer
 
     {
       id: @product.category.id,
-      name: @product.category.name
+      name: @product.category.name,
+      slug: @product.category.slug
     }
   end
 end

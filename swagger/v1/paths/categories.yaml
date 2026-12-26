@@ -63,16 +63,7 @@ categories:
       content:
         application/json:
           schema:
-            type: object
-            required:
-              - name
-            properties:
-              name:
-                type: string
-                example: "Flagship"
-              description:
-                type: string
-                example: "High-end premium smartphones"
+            $ref: '../components/schemas.yaml#/CategoryRequest'
     responses:
       '201':
         description: Category created successfully
@@ -109,7 +100,7 @@ category_by_id:
   get:
     tags:
       - Categories
-    summary: Get category by ID
+    summary: Get category by ID or slug
     description: Get detailed information about a specific category
     security:
       - bearerAuth: []
@@ -117,10 +108,10 @@ category_by_id:
       - name: id
         in: path
         required: true
-        description: Category ID
+        description: Category ID or slug
         schema:
-          type: integer
-          example: 1
+          type: string
+          example: "flagship"
     responses:
       '200':
         description: Category retrieved successfully
@@ -162,23 +153,16 @@ category_by_id:
       - name: id
         in: path
         required: true
-        description: Category ID
+        description: Category ID or slug
         schema:
-          type: integer
-          example: 1
+          type: string
+          example: "flagship"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              name:
-                type: string
-                example: "Premium"
-              description:
-                type: string
-                example: "Updated description"
+            $ref: '../components/schemas.yaml#/CategoryRequest'
     responses:
       '200':
         description: Category updated successfully
@@ -216,10 +200,10 @@ category_by_id:
       - name: id
         in: path
         required: true
-        description: Category ID
+        description: Category ID or slug
         schema:
-          type: integer
-          example: 1
+          type: string
+          example: "flagship"
     responses:
       '200':
         description: Category deleted successfully
@@ -257,23 +241,16 @@ category_by_id:
     - name: id
       in: path
       required: true
-      description: Category ID
+      description: Category ID or slug
       schema:
-        type: integer
-        example: 1
+        type: string
+        example: "flagship"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              name:
-                type: string
-                example: Premium
-              description:
-                type: string
-                example: Updated description
+            $ref: '../components/schemas.yaml#/CategoryRequest'
     responses:
       '200':
         description: Category updated successfully

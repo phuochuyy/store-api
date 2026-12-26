@@ -1047,9 +1047,9 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Product ID",
+            "description": "Product ID or slug",
             "schema": {
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
@@ -1125,9 +1125,9 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Product ID",
+            "description": "Product ID or slug",
             "schema": {
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
@@ -1236,9 +1236,9 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Product ID",
+            "description": "Product ID or slug",
             "schema": {
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
@@ -1347,9 +1347,9 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Product ID",
+            "description": "Product ID or slug",
             "schema": {
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
@@ -1579,9 +1579,9 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Product ID",
+            "description": "Product ID or slug",
             "schema": {
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
@@ -1693,9 +1693,9 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Product ID",
+            "description": "Product ID or slug",
             "schema": {
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
@@ -1868,20 +1868,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "name"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "example": "Apple"
-                  },
-                  "description": {
-                    "type": "string",
-                    "example": "Premium smartphones"
-                  }
-                }
+                "$ref": "#/components/schemas/BrandRequest"
               }
             }
           }
@@ -1943,7 +1930,7 @@
         "tags": [
           "Brands"
         ],
-        "summary": "Get brand by ID",
+        "summary": "Get brand by ID or slug",
         "description": "Get detailed information about a specific brand",
         "security": [
           {
@@ -1955,10 +1942,10 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Brand ID",
+            "description": "Brand ID or slug",
             "schema": {
-              "type": "integer",
-              "example": 1
+              "type": "string",
+              "example": "apple"
             }
           }
         ],
@@ -2019,10 +2006,10 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Brand ID",
+            "description": "Brand ID or slug",
             "schema": {
-              "type": "integer",
-              "example": 1
+              "type": "string",
+              "example": "apple"
             }
           }
         ],
@@ -2031,17 +2018,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "example": "Apple Inc."
-                  },
-                  "description": {
-                    "type": "string",
-                    "example": "Updated description"
-                  }
-                }
+                "$ref": "#/components/schemas/BrandRequest"
               }
             }
           }
@@ -2103,10 +2080,10 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Brand ID",
+            "description": "Brand ID or slug",
             "schema": {
-              "type": "integer",
-              "example": 1
+              "type": "string",
+              "example": "apple"
             }
           }
         ],
@@ -2169,10 +2146,10 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Brand ID",
+            "description": "Brand ID or slug",
             "schema": {
-              "type": "integer",
-              "example": 1
+              "type": "string",
+              "example": "apple"
             }
           }
         ],
@@ -2181,17 +2158,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "example": "Apple Inc."
-                  },
-                  "description": {
-                    "type": "string",
-                    "example": "Updated description"
-                  }
-                }
+                "$ref": "#/components/schemas/BrandRequest"
               }
             }
           }
@@ -2335,20 +2302,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "name"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "example": "Flagship"
-                  },
-                  "description": {
-                    "type": "string",
-                    "example": "High-end premium smartphones"
-                  }
-                }
+                "$ref": "#/components/schemas/CategoryRequest"
               }
             }
           }
@@ -2410,7 +2364,7 @@
         "tags": [
           "Categories"
         ],
-        "summary": "Get category by ID",
+        "summary": "Get category by ID or slug",
         "description": "Get detailed information about a specific category",
         "security": [
           {
@@ -2422,10 +2376,10 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Category ID",
+            "description": "Category ID or slug",
             "schema": {
-              "type": "integer",
-              "example": 1
+              "type": "string",
+              "example": "flagship"
             }
           }
         ],
@@ -2492,10 +2446,10 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Category ID",
+            "description": "Category ID or slug",
             "schema": {
-              "type": "integer",
-              "example": 1
+              "type": "string",
+              "example": "flagship"
             }
           }
         ],
@@ -2504,17 +2458,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "example": "Premium"
-                  },
-                  "description": {
-                    "type": "string",
-                    "example": "Updated description"
-                  }
-                }
+                "$ref": "#/components/schemas/CategoryRequest"
               }
             }
           }
@@ -2576,10 +2520,10 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Category ID",
+            "description": "Category ID or slug",
             "schema": {
-              "type": "integer",
-              "example": 1
+              "type": "string",
+              "example": "flagship"
             }
           }
         ],
@@ -2642,10 +2586,10 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Category ID",
+            "description": "Category ID or slug",
             "schema": {
-              "type": "integer",
-              "example": 1
+              "type": "string",
+              "example": "flagship"
             }
           }
         ],
@@ -2654,17 +2598,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "example": "Premium"
-                  },
-                  "description": {
-                    "type": "string",
-                    "example": "Updated description"
-                  }
-                }
+                "$ref": "#/components/schemas/CategoryRequest"
               }
             }
           }
@@ -10293,9 +10227,9 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer"
+              "type": "string"
             },
-            "description": "Product ID"
+            "description": "Product ID or slug"
           }
         ],
         "responses": {
@@ -10364,9 +10298,9 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer"
+              "type": "string"
             },
-            "description": "Product ID"
+            "description": "Product ID or slug"
           }
         ],
         "requestBody": {
@@ -10517,9 +10451,9 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer"
+              "type": "string"
             },
-            "description": "Product ID"
+            "description": "Product ID or slug"
           },
           {
             "name": "id",
@@ -10594,9 +10528,9 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer"
+              "type": "string"
             },
-            "description": "Product ID"
+            "description": "Product ID or slug"
           },
           {
             "name": "id",
@@ -10747,9 +10681,9 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer"
+              "type": "string"
             },
-            "description": "Product ID"
+            "description": "Product ID or slug"
           },
           {
             "name": "id",
@@ -10845,9 +10779,9 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer"
+              "type": "string"
             },
-            "description": "Product ID"
+            "description": "Product ID or slug"
           },
           {
             "name": "id",
@@ -16018,9 +15952,9 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Product ID",
+            "description": "Product ID or slug",
             "schema": {
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
@@ -16123,9 +16057,9 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Product ID",
+            "description": "Product ID or slug",
             "schema": {
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
@@ -16194,9 +16128,9 @@
             "name": "product_id",
             "in": "path",
             "required": true,
-            "description": "Product ID",
+            "description": "Product ID or slug",
             "schema": {
-              "type": "integer"
+              "type": "string"
             }
           },
           {
@@ -16308,9 +16242,9 @@
             "name": "product_id",
             "in": "path",
             "required": true,
-            "description": "Product ID",
+            "description": "Product ID or slug",
             "schema": {
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
@@ -17284,7 +17218,10 @@
         "required": [
           "id",
           "name",
+          "slug",
           "description",
+          "meta_title",
+          "meta_description",
           "status",
           "price",
           "stock_quantity",
@@ -17305,9 +17242,26 @@
             "type": "string",
             "example": "iPhone 15 Pro"
           },
+          "slug": {
+            "type": "string",
+            "description": "Opens it in place of the id",
+            "example": "iphone-15-pro"
+          },
           "description": {
             "type": "string",
             "example": "The most advanced iPhone"
+          },
+          "meta_title": {
+            "type": "string",
+            "nullable": true,
+            "description": "For the title tag. When null, use the name",
+            "example": "Buy the iPhone 15 Pro"
+          },
+          "meta_description": {
+            "type": "string",
+            "nullable": true,
+            "description": "For the description meta tag. When null, use the description",
+            "example": null
           },
           "status": {
             "type": "string",
@@ -17345,10 +17299,10 @@
             }
           },
           "brand": {
-            "$ref": "#/components/schemas/NamedRef"
+            "$ref": "#/components/schemas/SluggedRef"
           },
           "category": {
-            "$ref": "#/components/schemas/NamedRef"
+            "$ref": "#/components/schemas/SluggedRef"
           },
           "created_at": {
             "type": "string",
@@ -17377,6 +17331,108 @@
           }
         }
       },
+      "SluggedRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Apple"
+          },
+          "slug": {
+            "type": "string",
+            "example": "apple"
+          }
+        }
+      },
+      "BrandRequest": {
+        "type": "object",
+        "required": [
+          "brand"
+        ],
+        "properties": {
+          "brand": {
+            "type": "object",
+            "description": "On create, name and description are required. On update, send only what changes.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "2 to 50 characters",
+                "example": "Apple"
+              },
+              "description": {
+                "type": "string",
+                "description": "10 to 500 characters"
+              },
+              "slug": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 120,
+                "description": "Lowercase letters, digits and hyphens, with at least one letter. Made from the name on create; a new name keeps it. Send null to make it from the name again",
+                "example": "apple"
+              },
+              "meta_title": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 70
+              },
+              "meta_description": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 160
+              }
+            }
+          }
+        }
+      },
+      "CategoryRequest": {
+        "type": "object",
+        "required": [
+          "category"
+        ],
+        "properties": {
+          "category": {
+            "type": "object",
+            "description": "On create, name and description are required. On update, send only what changes.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "2 to 50 characters",
+                "example": "Flagship"
+              },
+              "description": {
+                "type": "string",
+                "description": "10 to 500 characters"
+              },
+              "slug": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 120,
+                "description": "Lowercase letters, digits and hyphens, with at least one letter. Made from the name on create; a new name keeps it. Send null to make it from the name again",
+                "example": "flagship"
+              },
+              "meta_title": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 70
+              },
+              "meta_description": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 160
+              }
+            }
+          }
+        }
+      },
       "ProductRequest": {
         "type": "object",
         "required": [
@@ -17385,7 +17441,7 @@
         "properties": {
           "product": {
             "type": "object",
-            "description": "On create every field but specifications and status is required. On update, send only what changes.",
+            "description": "On create, name, description, price, stock_quantity, brand_id and category_id are required. On update, send only what changes.",
             "properties": {
               "name": {
                 "type": "string",
@@ -17423,6 +17479,23 @@
                 ],
                 "default": "active",
                 "description": "Customers find and buy active products only"
+              },
+              "slug": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 120,
+                "description": "Lowercase letters, digits and hyphens, with at least one letter. Made from the name on create; a new name keeps it. Send null to make it from the name again",
+                "example": "iphone-15-pro"
+              },
+              "meta_title": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 70
+              },
+              "meta_description": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 160
               }
             }
           }
@@ -17433,7 +17506,10 @@
         "required": [
           "id",
           "name",
+          "slug",
           "description",
+          "meta_title",
+          "meta_description",
           "products_count",
           "created_at",
           "updated_at"
@@ -17447,9 +17523,26 @@
             "type": "string",
             "example": "Apple"
           },
+          "slug": {
+            "type": "string",
+            "description": "Opens it in place of the id",
+            "example": "apple"
+          },
           "description": {
             "type": "string",
             "example": "Premium smartphones"
+          },
+          "meta_title": {
+            "type": "string",
+            "nullable": true,
+            "description": "For the title tag. When null, use the name",
+            "example": "Apple phones"
+          },
+          "meta_description": {
+            "type": "string",
+            "nullable": true,
+            "description": "For the description meta tag. When null, use the description",
+            "example": null
           },
           "products_count": {
             "type": "integer",
@@ -17470,7 +17563,10 @@
         "required": [
           "id",
           "name",
+          "slug",
           "description",
+          "meta_title",
+          "meta_description",
           "products_count",
           "created_at",
           "updated_at"
@@ -17484,9 +17580,26 @@
             "type": "string",
             "example": "Flagship"
           },
+          "slug": {
+            "type": "string",
+            "description": "Opens it in place of the id",
+            "example": "flagship"
+          },
           "description": {
             "type": "string",
             "example": "High-end premium smartphones"
+          },
+          "meta_title": {
+            "type": "string",
+            "nullable": true,
+            "description": "For the title tag. When null, use the name",
+            "example": "Flagship phones"
+          },
+          "meta_description": {
+            "type": "string",
+            "nullable": true,
+            "description": "For the description meta tag. When null, use the description",
+            "example": null
           },
           "products_count": {
             "type": "integer",

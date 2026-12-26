@@ -11,8 +11,8 @@ product_variants:
         in: path
         required: true
         schema:
-          type: integer
-        description: Product ID
+          type: string
+        description: Product ID or slug
     responses:
       '200':
         description: Variants retrieved successfully
@@ -56,8 +56,8 @@ product_variants:
         in: path
         required: true
         schema:
-          type: integer
-        description: Product ID
+          type: string
+        description: Product ID or slug
     requestBody:
       required: true
       content:
@@ -154,8 +154,8 @@ product_variant_by_id:
         in: path
         required: true
         schema:
-          type: integer
-        description: Product ID
+          type: string
+        description: Product ID or slug
       - name: id
         in: path
         required: true
@@ -203,8 +203,8 @@ product_variant_by_id:
         in: path
         required: true
         schema:
-          type: integer
-        description: Product ID
+          type: string
+        description: Product ID or slug
       - name: id
         in: path
         required: true
@@ -300,8 +300,8 @@ product_variant_by_id:
         in: path
         required: true
         schema:
-          type: integer
-        description: Product ID
+          type: string
+        description: Product ID or slug
       - name: id
         in: path
         required: true
@@ -362,8 +362,8 @@ product_variant_by_id:
       in: path
       required: true
       schema:
-        type: integer
-      description: Product ID
+        type: string
+      description: Product ID or slug
     - name: id
       in: path
       required: true
