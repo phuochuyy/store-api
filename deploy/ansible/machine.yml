@@ -1,0 +1,51 @@
+# Prepares a machine with Debian 13 for the shop. deploy/packer makes an image of the result. It holds no secrets.
+- name: Prepare the machine
+  hosts: all
+  become: true
+  tasks:
+    - name: Check that this is Debian 13
+      ansible.builtin.assert:
+        that: ansible_facts.distribution == 'Debian' and ansible_facts.distribution_major_version == '13'
+        fail_msg: This playbook is only for Debian 13.
+
+    # They are Debian's own packages, so the updates below include them.
+    - name: Install Docker and automatic security updates
+      ansible.builtin.apt:
+        name: [docker.io, docker-cli, docker-compose, unattended-upgrades]
+        install_recommends: false
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Turn on the automatic updates
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        mode: "0644"
+
+    # Without a limit, the logs fill the disk. With live-restore, an update of Docker does not stop the shop.
+    - name: Configure Docker
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        content: |
+          { "log-driver": "local", "live-restore": true }
+        mode: "0644"
+      notify: Restart Docker
+
+    # The first file that mentions a setting wins, and cloud-init writes 50-cloud-init.conf.
+    - name: Allow no passwords over SSH
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-no-passwords.conf
+        content: |
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+        mode: "0644"
+      notify: Reload SSH
+
+  handlers:
+    - name: Restart Docker
+      ansible.builtin.service: { name: docker, state: restarted }
+
+    - name: Reload SSH
+      ansible.builtin.service: { name: ssh, state: reloaded }

@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Starts a virtual machine from the image that deploy/packer made, runs the shop on it with deploy/ansible, from the
+# images store-api:$TAG on this machine, and uses it as a customer would. The virtual machine is removed at the end.
+#
+#   TAG=local bin/machine-check
+#
+# It needs Docker, QEMU with KVM, and Ansible.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+tag=${TAG:-local}
+image=$PWD/tmp/machine/store-api.qcow2
+[ -f "$image" ] || { echo 'Make the image first: cd deploy/packer && packer init . && packer build .'; exit 1; }
+work=$(mktemp -d)
+finish() {
+  status=$?
+  [ $status -eq 0 ] || tail -n 30 "$work/console.log" 2>/dev/null || true
+  kill "$(cat "$work/qemu.pid" 2>/dev/null)" "${server:-}" 2>/dev/null || true
+  rm -rf "$work"
+}
+trap finish EXIT
+
+echo '- The machine starts'
+ssh-keygen -q -t ed25519 -N '' -f "$work/key"
+mkdir "$work/seed"
+echo 'instance-id: check' >"$work/seed/meta-data"
+printf '#cloud-config\nssh_authorized_keys: ["%s"]\n' "$(cat "$work/key.pub")" >"$work/seed/user-data"
+python3 -u -m http.server 0 --bind 127.0.0.1 --directory "$work/seed" >"$work/seed.log" 2>&1 &
+server=$!
+until port=$(grep -oP 'port \K\d+' "$work/seed.log"); do sleep 0.2; done
+qemu-img create -q -f qcow2 -b "$image" -F qcow2 "$work/disk.qcow2"
+# 10.0.2.2 is this machine, as the virtual one sees it.
+qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -display none -daemonize -pidfile "$work/qemu.pid" \
+  -serial "file:$work/console.log" -drive "file=$work/disk.qcow2,if=virtio" \
+  -nic user,model=virtio,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8443-:443 \
+  -smbios "type=1,serial=ds=nocloud;s=http://10.0.2.2:$port/"
+options=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=2)
+machine() { ssh "${options[@]}" -i "$work/key" -p 2222 debian@127.0.0.1 "$@"; }
+wait_for_machine() { timeout 90 bash -c "until $(declare -p options work | tr '\n' ';') $(declare -f machine); machine true 2>/dev/null; do sleep 1; done"; }
+wait_for_machine
+
+# shellcheck disable=SC2016
+shop_name='"A\B" ${HOME} $5 #1' # hard to write in a file for Docker Compose
+cat >"$work/inventory.yml" <<YAML
+shop:
+  hosts:
+    check: { ansible_host: 127.0.0.1, ansible_port: 2222, ansible_user: debian }
+  vars:
+    ansible_ssh_private_key_file: $work/key
+    ansible_ssh_common_args: ${options[*]}
+    shop_settings: { HOST: localhost, SHOP_NAME: '$shop_name' }
+YAML
+playbook() {
+  ANSIBLE_CONFIG=deploy/ansible/ansible.cfg ansible-playbook -i "$work/inventory.yml" "deploy/ansible/$1.yml" \
+    -e "version=$tag" "${@:2}"
+}
+
+echo '- The shop is installed'
+# Copied from here, so that the check does not depend on a registry
+mapfile -t images < <(DATABASE_PASSWORD=- REDIS_PASSWORD=- SECRET_KEY_BASE=- NOTIFICATIONS_TOKEN=- TAG=$tag \
+  docker compose -f docker-compose.prod.yml --profile https config --images | sort -u)
+for name in "${images[@]}"; do docker image inspect "$name" >/dev/null 2>&1 || docker pull -q "$name"; done
+docker save "${images[@]}" | machine sudo docker load >/dev/null
+playbook shop
+bin/check-shop https://localhost:8443 --insecure
+[ "$(machine sudo docker exec store-api-web-1 printenv SHOP_NAME)" = "$shop_name" ]
+
+echo '- Doing it all again changes nothing'
+for file in machine shop; do playbook $file | tee "$work/again.log" | grep changed=0 || { cat "$work/again.log"; exit 1; }; done
+
+echo '- It comes back after a restart'
+before=$(machine cat /proc/sys/kernel/random/boot_id)
+machine sudo reboot || true
+until now=$(machine cat /proc/sys/kernel/random/boot_id 2>/dev/null) && [ "$now" != "$before" ]; do sleep 1; done
+timeout 120 bash -c 'until curl -fsk --max-time 5 https://localhost:8443/health/all; do sleep 1; done' >/dev/null
+bin/check-shop https://localhost:8443 --insecure

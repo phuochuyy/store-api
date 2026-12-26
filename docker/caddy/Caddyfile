@@ -1,0 +1,7 @@
+# HTTPS for the shop. Caddy gets the certificate for this name itself, and tells the shop who really asks.
+{$HOST} {
+	reverse_proxy web:3000 {
+		# While a new version starts, requests wait instead of failing.
+		lb_try_duration 60s
+	}
+}

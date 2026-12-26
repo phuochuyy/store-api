@@ -185,6 +185,25 @@ services:
       start_period: 60s
       start_interval: 2s
 
+  # Optional HTTPS, with a certificate that it gets itself. HOST has to lead to this machine. With RAILS_PORT set to
+  # 127.0.0.1:3000 in the environment, so that nobody gets past it:
+  #   docker compose -f docker-compose.prod.yml --profile https up -d
+  proxy:
+    image: caddy:2.11-alpine
+    profiles: ["https"]
+    restart: always
+    environment:
+      HOST: ${HOST:-localhost}
+    # Not over IPv6: Docker would hide the address of the customer there, and all would share one rate limit.
+    ports:
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_prod_data:/data
+    networks:
+      - store_api_prod_network
+
   sidekiq:
     <<: *store
     command: bundle exec sidekiq
@@ -221,6 +240,8 @@ volumes:
   postgres_replica_prod_data:
     driver: local
   redis_prod_data:
+    driver: local
+  caddy_prod_data:
     driver: local
   dynamodb_prod_data:
     driver: local
