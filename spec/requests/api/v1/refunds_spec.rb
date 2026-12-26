@@ -3,6 +3,8 @@ require 'rails_helper'
 # Money goes back when an admin refunds a payment, when a paid order is cancelled, and when a return
 # is completed.
 RSpec.describe 'Refunds', type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:customer) { create(:user) }
   let(:admin) { create(:user, :admin) }
   let(:product) { create(:product, price: 100.00, stock_quantity: 5) }
@@ -61,7 +63,7 @@ RSpec.describe 'Refunds', type: :request do
 
     it 'keeps a refund the gateway declined, and lets the money be refunded again' do
       allow_any_instance_of(Payments::Gateways::FakeGateway)
-        .to receive(:refund).and_return({ success: false, error: 'Card closed' })
+        .to receive(:refund).and_return({ status: 'failed', error: 'Card closed' })
       refund(payment, 200, key: 'a')
 
       expect(response).to have_http_status(:unprocessable_content)
@@ -118,16 +120,34 @@ RSpec.describe 'Refunds', type: :request do
       expect(order.reload).to have_attributes(status: 'cancelled', payment_status: 'refunded')
     end
 
-    it 'does not cancel when the gateway declines the refund' do
+    it 'cancels when the gateway declines the refund, and leaves the refund to an administrator' do
       payment = pay('stripe')
       allow_any_instance_of(Payments::Gateways::FakeGateway)
-        .to receive(:refund).and_return({ success: false, error: 'Card closed' })
+        .to receive(:refund).and_return({ status: 'failed', error: 'Card closed' })
       cancel
 
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['message']).to eq('Refund failed: Card closed')
-      expect(payment.reload.status).to eq('completed')
-      expect(order.reload).to have_attributes(status: 'pending', payment_status: 'paid')
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['message']).to include('must be sent again by an administrator')
+      expect(response.body).not_to include('Card closed')
+      expect(payment.reload).to have_attributes(status: 'completed', refundable_amount: 200)
+      expect(order.reload).to have_attributes(status: 'cancelled', payment_status: 'paid')
+    end
+
+    it 'cancels when the gateway does not answer, and the refund is sent again later' do
+      payment = pay('stripe')
+      gateway = Payments::Gateways::FakeGateway
+      allow_any_instance_of(gateway).to receive(:refund).and_raise(Timeout::Error)
+      cancel
+      expect(response.parsed_body['message']).to include('the refund is on its way')
+      expect(order.reload).to have_attributes(status: 'cancelled', payment_status: 'paid')
+
+      allow_any_instance_of(gateway).to receive(:refund).and_call_original
+      RetryPendingRefundsJob.perform_now
+      expect(payment.reload.status).to eq('completed') # too recent: the request may still be sending it
+
+      travel(6.minutes) { RetryPendingRefundsJob.perform_now }
+      expect(payment.reload.status).to eq('refunded')
+      expect(order.reload.payment_status).to eq('refunded')
     end
 
     it 'cancels a cash on delivery payment that was never collected' do

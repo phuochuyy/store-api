@@ -12,7 +12,7 @@ module Api
           result = ::Payments::PaymentWebhookService.receive(
             gateway: params[:gateway],
             raw_body: request.raw_post,
-            signature: request.headers['X-Webhook-Signature']
+            headers: request.headers
           )
           return render_success(result[:body], 'Webhook received') if result[:status] == :ok
 

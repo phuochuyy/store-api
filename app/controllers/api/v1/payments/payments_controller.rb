@@ -110,23 +110,24 @@ module Api
         def process_payment_creation(payment_method)
           result = ::Payments::PaymentProcessingCoreService.process_payment(
             order: @order,
-            payment_method: payment_method,
-            payment_data: payment_params[:payment_data] || {}
+            payment_method: payment_method
           )
 
           if result[:success]
-            data = build_payment_creation_data(result[:payment])
+            data = build_payment_creation_data(result)
             render_success(data, result[:message] || 'Payment processed successfully', :created)
           else
-            render_error(result[:error], :unprocessable_content, result[:details])
+            render_error(result[:error], :unprocessable_content)
           end
         end
 
-        def build_payment_creation_data(payment)
+        # client_secret: what the browser needs to pay. It is neither stored nor shown again elsewhere.
+        def build_payment_creation_data(result)
           {
-            payment: payment_serializer(payment),
-            order: order_serializer(@order)
-          }
+            payment: payment_serializer(result[:payment]),
+            order: order_serializer(@order),
+            client_secret: result[:client_secret]
+          }.compact
         end
 
         def build_payments_query
@@ -182,11 +183,9 @@ module Api
           @order = policy_scope(Order).find_by(id: params[:order_id])
         end
 
+        # Card details are not accepted: they go from the browser to the gateway.
         def payment_params
-          params.expect(
-            payment: [:payment_method_id,
-                      { payment_data: {} }]
-          )
+          params.expect(payment: [:payment_method_id])
         end
 
         # Annotations only. status and transaction_id come from the gateway (create) or the

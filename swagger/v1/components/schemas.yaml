@@ -872,7 +872,7 @@ Refund:
     status:
       type: string
       enum: [pending, succeeded, failed]
-      description: "`pending`: the gateway has not answered yet; the amount is held"
+      description: "`pending`: the gateway has not finished it yet; the amount is held"
       example: "succeeded"
     processed_at:
       type: string

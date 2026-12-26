@@ -169,8 +169,7 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
       {
         order_id: order.id,
         payment: {
-          payment_method_id: payment_method.id,
-          payment_data: {}
+          payment_method_id: payment_method.id
         }
       }
     end
@@ -215,8 +214,7 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
         {
           order_id: unpaid_order.id,
           payment: {
-            payment_method_id: payment_method.id,
-            payment_data: {}
+            payment_method_id: payment_method.id
           }
         }
       end
@@ -258,8 +256,7 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
         {
           order_id: order.id,
           payment: {
-            payment_method_id: payment_method.id,
-            payment_data: {}
+            payment_method_id: payment_method.id
           }
         }
       end
@@ -288,8 +285,7 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
         {
           order_id: order.id,
           payment: {
-            payment_method_id: inactive_payment_method.id,
-            payment_data: {}
+            payment_method_id: inactive_payment_method.id
           }
         }
       end
@@ -313,13 +309,10 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
       it 'returns error when payment_method_id is missing' do
         post :create, params: {
           order_id: order.id,
-          payment: {
-            payment_data: {}
-          }
+          payment: { amount: 200.00 }
         }
 
-        # Controller returns 404 when payment_method not found; or 422/500 for validation
-        expect([404, 422, 500]).to include(response.status)
+        expect(response).to have_http_status(:bad_request)
       end
 
       it 'returns error when payment hash is missing' do
@@ -523,7 +516,7 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
 
       it 'returns error when refund processing fails' do
         allow_any_instance_of(Payments::Gateways::FakeGateway)
-          .to receive(:refund).and_return({ success: false, error: 'Refund processing failed' })
+          .to receive(:refund).and_return({ status: 'failed', error: 'Refund processing failed' })
 
         post :refund, params: {
           id: payment.id,

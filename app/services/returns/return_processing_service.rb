@@ -66,9 +66,12 @@ module Returns
       # @return [Hash] Result with success status
       def process_return(return_request, processed_by: nil)
         return { success: false, error: 'Return request not found' } unless return_request
-        return { success: false, error: 'Return request must be approved' } unless return_request.approved?
 
-        ActiveRecord::Base.transaction do
+        settlement = nil
+        # Locked, so that two requests sent together cannot restock the items twice.
+        return_request.with_lock do
+          next unless return_request.approved?
+
           return_request.update!(status: 'processing')
 
           # Restore stock for returned items
@@ -77,17 +80,19 @@ module Returns
           end
 
           # Refund the returned items when the return asks for money back
-          refund_note = process_refund(return_request) if return_request.return_type == 'refund'
+          settlement = prepare_refund(return_request)
 
           # Mark as completed
           return_request.complete!
-
-          {
-            success: true,
-            message: ['Return processed successfully', refund_note].compact.join('; '),
-            return_request: return_request
-          }
         end
+        return { success: false, error: 'Return request must be approved' } unless settlement
+
+        refund_note = Payments::OrderRefundService.finish(settlement)
+        {
+          success: true,
+          message: ['Return processed successfully', refund_note].compact.join('; '),
+          return_request: return_request
+        }
       rescue Payments::OrderRefundService::RefundError => e
         { success: false, error: e.message }
       rescue StandardError => e
@@ -143,9 +148,10 @@ module Returns
         end
       end
 
-      # @return [String, nil] a note when the money must be refunded by hand
-      def process_refund(return_request)
-        Payments::OrderRefundService.refund_return(return_request)
+      def prepare_refund(return_request)
+        return Payments::OrderRefundService::Settlement.new unless return_request.return_type == 'refund'
+
+        Payments::OrderRefundService.prepare_return(return_request)
       end
     end
   end

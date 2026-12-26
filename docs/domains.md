@@ -10,7 +10,7 @@
 | **Inventory** | `StockMovement`, `StockAlert` | `stock_alerts/` | Movements and alerts exist for products, not for variants |
 | **Cart, checkout** | `Cart`, `CartItem`, `IdempotencyKey` | `carts/`, `checkout/` | |
 | **Orders** | `Order`, `OrderItem` | `orders/` | |
-| **Payments** | `Payment`, `Refund`, `PaymentMethod`, `PaymentWebhookEvent` | `payments/` | **The online gateways are simulated** |
+| **Payments** | `Payment`, `Refund`, `PaymentMethod`, `PaymentWebhookEvent` | `payments/` | **PayPal and wallet are simulated** |
 | **Pricing** | `Discount`, `Coupon`, `Promotion` | `discounts/` | |
 | **Shipping, tax** | `ShippingZone`, `ShippingMethod`, `ShippingZoneMethod`, `TaxRate` | `shipping/`, `tax/` | An item takes its most specific tax rate: category, then region, then country |
 | **Returns** | `ReturnRequest`, `ReturnItem` | `returns/` | |
@@ -74,7 +74,7 @@ Placing an order creates no payment and sends no notification.
 - A code is a discount's own code, or a single-use coupon of one ([redeemable_code.rb](../app/services/discounts/redeemable_code.rb)). Answers show the code the customer typed, never the discount's own code behind a coupon.
 - Usage limits are taken with one conditional `UPDATE`, so concurrent orders cannot exceed them. Removing the code or cancelling the order gives the use back.
 - Free shipping is stored as a discount equal to the shipping cost. Removing the code then restores the cost.
-- Codes, promotions and items can change only while the order is pending and unpaid (`Order#amount_editable?`).
+- Codes, promotions and items can change only while the order is pending and unpaid, with no online payment under way (`Order#amount_editable?`).
 
 ## Order status
 
@@ -104,20 +104,26 @@ stateDiagram-v2
   paid --> partially_refunded
   paid --> refunded
   partially_refunded --> refunded
+  refunded --> paid: the refund failed after all
 ```
 
 ## Payments
 
-- **Online** (`stripe`, `paypal`, `wallet`): [gateways.rb](../app/services/payments/gateways.rb) picks an adapter. All three use `FakeGateway`, which accepts everything at once without moving money.
+- **Online** (`stripe`, `paypal`, `wallet`): [gateways.rb](../app/services/payments/gateways.rb) picks an adapter. `stripe` uses Stripe once `STRIPE_SECRET_KEY` is set. The others use `FakeGateway`, which accepts everything at once without moving money and is refused in production.
+- **Stripe:** `POST /payments` creates a PaymentIntent and answers its `client_secret`. The browser pays with it, so card numbers never reach this app. The payment stays `processing` until a webhook reports the outcome. After a decline the customer can try another card on the same payment.
+- **One online payment at a time:** asking again answers the same payment, and choosing another method cancels it at the gateway first. The order's amount is locked meanwhile.
+- **Money that comes too late** (the order was cancelled or paid another way) is refunded by itself.
 - **Offline** (`cash_on_delivery`, `bank_transfer`): the payment stays `pending` until an admin confirms the money arrived.
 - **Webhooks** must be signed. An event is applied at most once, and a failure never undoes a completed payment. Without a configured secret every event is refused.
 
 ## Refunds
 
 - An online payment can be refunded in parts, until its amount is used up. Each refund is a row in `refunds`.
-- If the gateway does not answer, the refund stays `pending` and its amount is held. The same key sends it again.
+- Until the gateway gives a final answer the refund stays `pending` and its amount is held. `RetryPendingRefundsJob` asks again every 10 minutes.
+- A refund can still fail after it went through, when the bank returns the money. The payment and the order go back, and the amount can be refunded again.
+- Refunds made in the Stripe dashboard are not recorded here.
 - Cancelling an order refunds what is left of its online payments. Completing a return refunds the returned items on the order's latest payment.
-- If the gateway declines, the cancellation or return is rolled back. The gateway is called inside the database transaction, which is safe only while the gateways are simulated. This has to change with the first real one.
+- A cancellation or return records its refunds in its own transaction and calls the gateway after the commit, because a rollback cannot take money back. If the gateway declines, the order stays cancelled and an admin sends the refund again.
 - Offline money is returned by hand, then recorded with `record_manual_refund`.
 
 ## Returns

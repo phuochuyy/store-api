@@ -12,15 +12,16 @@ module Orders
         return { success: false, error: 'Order not found' } unless order
         return { success: false, error: 'User not found' } unless cancelled_by
 
-        validation_result = validate_order_for_cancellation(order)
-        return validation_result unless validation_result[:success]
+        # Stock and the discount's use go back with the cancellation, or none do. The order is locked, so
+        # that two requests sent together cannot give them back twice.
+        validation_result = settlement = nil
+        order.with_lock do
+          validation_result = validate_order_for_cancellation(order)
+          next unless validation_result[:success]
 
-        # Stock, the discount's use and the payment all go back with the cancellation, or none do.
-        refund_note = nil
-        ActiveRecord::Base.transaction do
           restore_stock_quantities(order)
           order.release_discount_use!
-          refund_note = Payments::OrderRefundService.refund_cancelled_order(order)
+          settlement = Payments::OrderRefundService.prepare_cancellation(order)
 
           order.update!(
             status: 'cancelled',
@@ -34,6 +35,10 @@ module Orders
           Rails.logger.info "Order #{order.id} cancelled by user #{cancelled_by.id}. Reason: #{reason}"
         end
 
+        return validation_result unless settlement
+
+        refund_note = Payments::OrderRefundService.finish(settlement)
+        order.reload
         { success: true, message: ['Order cancelled successfully', refund_note].compact.join('; ') }
       rescue Payments::OrderRefundService::RefundError => e
         { success: false, error: e.message }

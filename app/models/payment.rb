@@ -23,6 +23,7 @@ class Payment < ApplicationRecord
   # Associations
   belongs_to :order
   belongs_to :payment_method
+  delegate :offline?, to: :payment_method
   has_many :refunds, dependent: :destroy
 
   # Validations
@@ -46,6 +47,12 @@ class Payment < ApplicationRecord
   scope :failed, -> { where(status: %w[failed cancelled]) }
   # The customer's money arrived, and not all of it went back.
   scope :collected, -> { where(status: %w[completed partially_refunded]) }
+  # Online payments the customer may still be able to pay. After a decline Stripe accepts another card
+  # for the same payment, so a failed one stays open once the gateway knows it.
+  scope :open_online, lambda {
+    where(status: %w[pending processing]).or(where(status: 'failed').where.not(transaction_id: nil))
+                                         .where(payment_method: PaymentMethod.online)
+  }
   scope :by_status, ->(status) { where(status: status) }
   scope :by_payment_method, ->(method) { where(payment_method: method) }
 
@@ -69,6 +76,11 @@ class Payment < ApplicationRecord
     %w[failed cancelled].include?(status)
   end
 
+  # See the scope open_online.
+  def open?
+    !offline? && (pending? || processing? || (status == 'failed' && transaction_id.present?))
+  end
+
   # Sums over the loaded association, so a list of payments can preload it.
   def refunded_amount
     refunds.select(&:succeeded?).sum(BigDecimal(0), &:amount)
@@ -89,7 +101,7 @@ class Payment < ApplicationRecord
   # Follows the refunds that went through; the caller holds the order's lock.
   def update_refund_status!
     refunds.reset
-    update!(status: refunded_amount >= amount ? 'refunded' : 'partially_refunded')
+    update!(status: status_after_refunds)
   end
 
   def mark_as_processing!
@@ -142,6 +154,13 @@ class Payment < ApplicationRecord
 
   private
 
+  # Back to completed when the only refund failed after all.
+  def status_after_refunds
+    return 'completed' if refunded_amount.zero?
+
+    refunded_amount >= amount ? 'refunded' : 'partially_refunded'
+  end
+
   def set_defaults
     self.currency ||= 'USD'
     self.status ||= 'pending'
@@ -162,12 +181,13 @@ class Payment < ApplicationRecord
 
   # The order payment status this payment's new status leads to, or nil to leave it as is. A
   # cancelled payment was withdrawn rather than declined (for instance when its order is
-  # cancelled), so it leaves the order's payment status alone.
+  # cancelled), so it leaves the order's payment status alone. So does the refund of a payment the
+  # order did not need, because another one paid for it.
   def order_payment_status_after_change
     case status
-    when 'completed' then 'paid' if order.unpaid? || order.payment_failed?
+    when 'completed' then 'paid'
     when 'failed' then 'payment_failed' if order.unpaid?
-    when 'refunded', 'partially_refunded' then status
+    when 'refunded', 'partially_refunded' then status unless order.payments.collected.where.not(id: id).exists?
     end
   end
 end

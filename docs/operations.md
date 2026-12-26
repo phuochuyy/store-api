@@ -26,10 +26,31 @@ Development needs none of them. `.env.example` and `application.yml.example` are
 | `JWT_SECRET_KEY` | `secret_key_base` | Signs the tokens |
 | `REQUIRE_EMAIL_VERIFICATION` | `false` | `true` refuses sign-in until the email is verified |
 | `SEARCH_BACKEND`, `ELASTICSEARCH_URL` | `sql`, none | `elasticsearch` turns on Elasticsearch |
+| `STRIPE_SECRET_KEY` | none | Turns on real Stripe payments. Without it they are simulated, and refused in production |
 | `STRIPE_WEBHOOK_SECRET`, `PAYPAL_WEBHOOK_SECRET` | none | Without its secret, a gateway's webhooks answer 503 |
 | `SENTRY_DSN`, `APP_VERSION` | none | Error tracking, in production and staging |
 | `BLOCKED_IPS` | none | Comma-separated addresses to refuse |
 | `SEED_DEMO_DATA` | none | `true` lets the demo seed run in production. **It deletes all existing data** and creates an admin with a known password |
+
+## Stripe in test mode
+
+You need a Stripe account and the [Stripe CLI](https://docs.stripe.com/stripe-cli).
+
+1. Set `STRIPE_SECRET_KEY` to the test key (`sk_test_…`) in `config/application.yml`, which git ignores.
+2. Forward the events, and set `STRIPE_WEBHOOK_SECRET` to the secret (`whsec_…`) it prints:
+
+   ```bash
+   stripe listen --forward-to localhost:3000/api/v1/payments/webhooks/stripe
+   ```
+
+3. Restart the server, place an order and call `POST /api/v1/payments` with a `stripe` payment method.
+4. Pay without a browser, with the `transaction_id` from the answer. `pm_card_visa_chargeDeclined` is declined instead:
+
+   ```bash
+   stripe payment_intents confirm pi_… -d payment_method=pm_card_visa -d return_url=http://localhost:3000
+   ```
+
+The order's `payment_status` becomes `paid` once the event arrives. A deployed server needs a webhook endpoint in the Stripe dashboard for `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`, `refund.updated`, `refund.failed` and `charge.dispute.created`.
 
 ## Production
 
@@ -40,7 +61,8 @@ docker compose -f docker-compose.prod.yml up -d
 It starts PostgreSQL, Redis and the web server, and migrates the database on start. It is not ready for real traffic:
 
 - The [Dockerfile](../Dockerfile) builds a development image that runs as root.
-- There is no Sidekiq worker, so jobs and emails are queued and never run.
+- There is no Sidekiq worker, so jobs and emails are queued and never run. A refund the gateway did not finish is not retried.
+- PayPal and `wallet` payments are refused, because they are only simulated.
 - No SMTP server is configured.
 
 ## Health checks
@@ -60,7 +82,7 @@ Defined in [rack_attack.rb](../config/initializers/rack_attack.rb), and off in t
 
 | Requests | Limit |
 |---|---|
-| All, per IP | 60 per minute |
+| All except payment webhooks, per IP | 60 per minute |
 | Sign-in, per IP and per email | 5 per 20 seconds |
 | Sign-up, per IP | 3 per hour |
 | Password reset, per IP | 5 per hour |
@@ -81,6 +103,7 @@ Sidekiq runs them; [schedule.yml](../config/schedule.yml) holds the cron schedul
 |---|---|
 | `JwtCleanupJob` | 02:00 daily |
 | `IdempotencyKeyCleanupJob` | 03:00 daily |
+| `RetryPendingRefundsJob` | Every 10 minutes |
 | `StockAlertNotificationJob` | When a stock alert is raised |
 
 Emails and search reindexing are jobs too.

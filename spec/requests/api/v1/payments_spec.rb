@@ -2,6 +2,7 @@ require 'swagger_helper'
 
 RSpec.describe 'Payments API (checkout)', type: :request do
   extend ContractSchemas
+  include StripeHelpers
 
   let(:customer) { create(:user) }
   let(:admin) { create(:user, :admin) }
@@ -42,6 +43,19 @@ RSpec.describe 'Payments API (checkout)', type: :request do
           expect(payment).to have_attributes(status: 'completed', amount: 100.00)
           expect(payment.transaction_id).to be_present
           expect(order.reload).to have_attributes(payment_status: 'paid', status: 'pending')
+        end
+      end
+
+      response '201', 'payment started with Stripe; the customer pays with the client_secret' do
+        before do
+          use_stripe
+          stripe_answers(:post, '/payment_intents', intent)
+        end
+
+        schema envelope({ payment: ref('Payment'), order: ref('Order'), client_secret: { type: :string } })
+        run_test! do
+          expect(order.payments.sole).to have_attributes(status: 'processing', transaction_id: 'pi_1')
+          expect(order.reload.payment_status).to eq('unpaid')
         end
       end
 

@@ -8,16 +8,20 @@ module Payments
         @gateway_type = gateway_type
       end
 
-      def create_payment(_payment, _payment_data = {})
+      def create_payment(_payment)
         {
-          success: true,
+          status: 'completed',
           transaction_id: "#{@gateway_type}_#{SecureRandom.hex(8)}",
           gateway_response: { status: 'succeeded' }.to_json
         }
       end
 
+      def cancel_payment(_payment)
+        { status: 'cancelled' }
+      end
+
       def refund(_refund)
-        { success: true, gateway_refund_id: "#{@gateway_type}_refund_#{SecureRandom.hex(8)}" }
+        { status: 'succeeded', gateway_refund_id: "#{@gateway_type}_refund_#{SecureRandom.hex(8)}" }
       end
     end
   end

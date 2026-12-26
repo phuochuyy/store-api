@@ -150,14 +150,16 @@ class Order < ApplicationRecord
   end
 
   # Discount (called from OrdersController)
-  DISCOUNT_LOCKED_ERROR = 'Discounts can only change while the order is pending and unpaid'.freeze
+  DISCOUNT_LOCKED_ERROR =
+    'Discounts can only change while the order is pending and unpaid, with no payment under way'.freeze
 
-  ITEMS_LOCKED_ERROR = 'Items can only change while the order is pending and unpaid'.freeze
+  ITEMS_LOCKED_ERROR = 'Items can only change while the order is pending and unpaid, with no payment under way'.freeze
 
   # Discounts, promotions and items all change what the customer owes, so they can only change
   # while the order is still being placed: pending, and not paid yet (or after a failed payment).
+  # The amount of an online payment is fixed once it has started, so the customer could pay the old total.
   def amount_editable?
-    pending? && (unpaid? || payment_failed?)
+    pending? && (unpaid? || payment_failed?) && payments.open_online.none?
   end
 
   def apply_discount(discount_code)

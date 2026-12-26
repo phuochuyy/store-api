@@ -1,9 +1,10 @@
 require 'swagger_helper'
 
 # Gateways report payment outcomes to POST /api/v1/payments/webhooks/:gateway. Events are signed
-# with a per-gateway secret (HMAC-SHA256 of the raw body) and applied at most once.
+# with a per-gateway secret and applied at most once. See stripe_payments_spec.rb for whole payments.
 RSpec.describe 'Payment webhooks', type: :request do
   extend ContractSchemas
+  include StripeHelpers
 
   let(:secret) { 'whsec_test' }
   let(:order) { create(:order, :with_items, total_amount: 200.00) }
@@ -19,14 +20,18 @@ RSpec.describe 'Payment webhooks', type: :request do
   end
 
   def stripe_event(type, id: 'evt_1', transaction_id: payment.transaction_id)
-    { id: id, type: type, data: { object: { id: transaction_id } } }
+    { id: id, type: type, data: { object: { id: transaction_id, payment_intent: transaction_id } } }
   end
 
   def deliver(gateway, event, signing_secret: secret)
     body = event.to_json
-    signature = OpenSSL::HMAC.hexdigest('SHA256', signing_secret, body)
-    headers = { 'Content-Type' => 'application/json', 'X-Webhook-Signature' => "sha256=#{signature}" }
-    post "/api/v1/payments/webhooks/#{gateway}", params: body, headers: headers
+    signature = if gateway == 'stripe'
+                  { 'Stripe-Signature' => stripe_signature(body, secret: signing_secret) }
+                else
+                  { 'X-Webhook-Signature' => "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', signing_secret, body)}" }
+                end
+    post "/api/v1/payments/webhooks/#{gateway}",
+         params: body, headers: { 'Content-Type' => 'application/json', **signature }
   end
 
   it 'a succeeded event completes a pending payment and marks the order paid' do
@@ -105,11 +110,11 @@ RSpec.describe 'Payment webhooks', type: :request do
   describe 'contract' do
     let(:event) { stripe_event('payment_intent.succeeded') }
     let(:gateway) { 'stripe' }
-    let(:'X-Webhook-Signature') { "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', secret, event.to_json)}" }
+    let(:'Stripe-Signature') { stripe_signature(event.to_json, secret: secret) }
 
     path '/api/v1/payments/webhooks/{gateway}' do
       parameter name: :gateway, in: :path, type: :string
-      parameter name: :'X-Webhook-Signature', in: :header, type: :string, required: false
+      parameter name: :'Stripe-Signature', in: :header, type: :string, required: false
       parameter name: :event, in: :body, schema: { type: :object }
 
       post 'Receive a signed payment gateway event' do
@@ -139,7 +144,7 @@ RSpec.describe 'Payment webhooks', type: :request do
         end
 
         response '401', 'wrong signature' do
-          let(:'X-Webhook-Signature') { 'sha256=0' }
+          let(:'Stripe-Signature') { 't=1,v1=0' }
 
           schema ref('ErrorResponse')
           run_test! do
