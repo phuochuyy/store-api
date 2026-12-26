@@ -9,6 +9,14 @@ module Api
       before_action :authenticate_user!
     end
 
+    class_methods do
+      # Opens these actions to people who are not signed in. current_user is nil for them, and only for them.
+      def allow_guests(only:)
+        skip_before_action :authenticate_user!, only: only
+        before_action :identify_user, only: only
+      end
+    end
+
     private
 
     # Extract token from header, call TokenValidationService.authenticate; render 401 if missing/invalid; set @current_user.
@@ -22,7 +30,7 @@ module Api
       @current_user = Current.user = result[:user]
     end
 
-    # For public actions: who is asking, when they send a valid token. Anybody else is a guest.
+    # Who is asking, when they send a valid token. Anybody else is a guest.
     def identify_user
       token = extract_token
       result = Auth::TokenValidationService.authenticate(token) if token

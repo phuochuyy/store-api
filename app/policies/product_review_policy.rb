@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Customers see approved reviews of products on sale, and their own; admins see and moderate every review. Only the
-# author changes a review; the author or an admin deletes it.
+# Everybody sees approved reviews of products on sale; customers also their own; admins see and moderate every
+# review. Only the author changes a review; the author or an admin deletes it.
 class ProductReviewPolicy < BasePolicy
   admin_actions :moderate
 
@@ -25,7 +25,8 @@ class ProductReviewPolicy < BasePolicy
     def resolve
       return scope.all if user&.admin?
 
-      scope.where(status: 'approved', product: Product.active).or(scope.where(user: user))
+      approved = scope.where(status: 'approved', product: Product.active)
+      user ? approved.or(scope.where(user: user)) : approved
     end
   end
 end

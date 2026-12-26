@@ -50,13 +50,6 @@ RSpec.describe 'Product reviews API', type: :request do
           expect(response.parsed_body.dig('data', 'reviews').pluck('id')).to eq([pending.id])
         end
       end
-
-      response '401', 'no token' do
-        let(:Authorization) { nil }
-
-        schema ref('ErrorResponse')
-        run_test!
-      end
     end
   end
 

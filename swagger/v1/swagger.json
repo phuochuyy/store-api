@@ -1876,11 +1876,7 @@
         ],
         "summary": "List brands",
         "description": "Get a paginated list of brands",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [
           {
             "name": "page",
@@ -1934,16 +1930,6 @@
                       "example": "Brands retrieved successfully"
                     }
                   }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -2030,11 +2016,7 @@
         ],
         "summary": "Get brand by ID or slug",
         "description": "Get detailed information about a specific brand",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [
           {
             "name": "id",
@@ -2310,11 +2292,7 @@
         ],
         "summary": "List categories",
         "description": "By name, whatever their level. The tree endpoint has them all at once",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [
           {
             "name": "page",
@@ -2368,16 +2346,6 @@
                       "example": "Categories retrieved successfully"
                     }
                   }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -2464,11 +2432,7 @@
         ],
         "summary": "Get the category tree",
         "description": "Every category, by name, each with the ones below it",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "responses": {
           "200": {
             "description": "Category tree retrieved",
@@ -2508,16 +2472,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -2529,11 +2483,7 @@
         ],
         "summary": "Get category by ID or slug",
         "description": "With the categories above and below it, and up to 10 products in it or below it",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [
           {
             "name": "id",
@@ -10417,11 +10367,7 @@
         ],
         "summary": "List product variants",
         "description": "Get all variants for a specific product",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [
           {
             "name": "product_id",
@@ -10456,16 +10402,6 @@
                       "example": "Variants retrieved successfully"
                     }
                   }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -10641,11 +10577,7 @@
         ],
         "summary": "Get product variant",
         "description": "Get a specific variant by ID",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [
           {
             "name": "product_id",
@@ -10686,16 +10618,6 @@
                       "example": "Variant retrieved successfully"
                     }
                   }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12848,11 +12770,7 @@
         ],
         "summary": "List reviews",
         "description": "Newest first, across every product.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [
           {
             "name": "page",
@@ -12924,16 +12842,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -12945,11 +12853,7 @@
         ],
         "summary": "Get a review",
         "description": "Approved reviews, one's own reviews, and any review for admins.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [
           {
             "name": "id",
@@ -12994,16 +12898,6 @@
                       "example": "Review retrieved successfully"
                     }
                   }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -16319,11 +16213,7 @@
         ],
         "summary": "List reviews of a product",
         "description": "Newest first.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [
           {
             "name": "product_id",
@@ -16401,16 +16291,6 @@
                       "example": "Reviews retrieved successfully"
                     }
                   }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }

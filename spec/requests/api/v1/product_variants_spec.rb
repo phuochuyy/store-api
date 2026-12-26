@@ -52,13 +52,6 @@ RSpec.describe 'Product variants API', type: :request do
         end
       end
 
-      response '401', 'missing token' do
-        let(:Authorization) { nil }
-
-        schema ref('ErrorResponse')
-        run_test!
-      end
-
       response '404', 'unknown product' do
         let(:product_id) { 0 }
 

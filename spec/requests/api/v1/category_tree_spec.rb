@@ -37,13 +37,6 @@ RSpec.describe 'Category tree', type: :request do
             .to eq([['Clothing', 2, [['Shirts', 1, [['Tees', 1, []]]]]], ['Shoes', 1, []]])
         end
       end
-
-      response '401', 'no token' do
-        let(:Authorization) { nil }
-
-        schema ref('ErrorResponse')
-        run_test!
-      end
     end
   end
 

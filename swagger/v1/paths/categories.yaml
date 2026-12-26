@@ -4,8 +4,7 @@ categories:
       - Categories
     summary: List categories
     description: By name, whatever their level. The tree endpoint has them all at once
-    security:
-      - bearerAuth: []
+    security: []
     parameters:
       - name: page
         in: query
@@ -44,12 +43,6 @@ categories:
                 message:
                   type: string
                   example: "Categories retrieved successfully"
-      '401':
-        description: Unauthorized
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
 
   post:
     tags:
@@ -102,8 +95,7 @@ category_tree:
       - Categories
     summary: Get the category tree
     description: Every category, by name, each with the ones below it
-    security:
-      - bearerAuth: []
+    security: []
     responses:
       '200':
         description: Category tree retrieved
@@ -127,12 +119,6 @@ category_tree:
                 message:
                   type: string
                   example: "Category tree retrieved successfully"
-      '401':
-        description: Unauthorized
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 category_by_id:
   get:
@@ -140,8 +126,7 @@ category_by_id:
       - Categories
     summary: Get category by ID or slug
     description: With the categories above and below it, and up to 10 products in it or below it
-    security:
-      - bearerAuth: []
+    security: []
     parameters:
       - name: id
         in: path

@@ -3,9 +3,10 @@
 module Api
   module V1
     module Products
-      # Customers read approved reviews and their own, write one review per product, and mark other
-      # people's reviews as helpful. A new or edited review waits for an admin to approve it.
+      # Everybody reads approved reviews. Customers also read their own, write one review per product, and mark
+      # other people's reviews as helpful. A new or edited review waits for an admin to approve it.
       class ReviewsController < Api::V1::BaseController
+        allow_guests only: %i[index show]
         before_action :set_product, only: %i[index create]
         before_action -> { authorize!(:moderate, ProductReview) }, only: %i[moderate]
         before_action :set_review, only: %i[show update destroy helpful remove_helpful moderate]
@@ -96,7 +97,7 @@ module Api
         def reviews_query
           reviews = ProductReview.where(product: @product || policy_scope(Product))
           reviews = reviews.includes(:user, :product).recent
-          return reviews.where(status: params[:status]) if current_user.admin? && params[:status].present?
+          return reviews.where(status: params[:status]) if current_user&.admin? && params[:status].present?
 
           reviews.approved
         end

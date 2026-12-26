@@ -40,13 +40,6 @@ RSpec.describe 'Brands API', type: :request do
           expect(data['pagination']).to include('total_count' => 2, 'has_next_page' => false, 'has_prev_page' => true)
         end
       end
-
-      response '401', 'no token' do
-        let(:Authorization) { nil }
-
-        schema ref('ErrorResponse')
-        run_test!
-      end
     end
 
     post 'Create a brand (admin)' do

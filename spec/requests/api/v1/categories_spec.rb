@@ -28,13 +28,6 @@ RSpec.describe 'Categories API', type: :request do
           expect(categories.pluck('name', 'products_count')).to eq([['Phones', 3], ['Tablets', 0]])
         end
       end
-
-      response '401', 'no token' do
-        let(:Authorization) { nil }
-
-        schema ref('ErrorResponse')
-        run_test!
-      end
     end
 
     post 'Create a category (admin)' do
