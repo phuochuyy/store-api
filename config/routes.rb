@@ -232,6 +232,9 @@ Rails.application.routes.draw do
   # Health checks (OkComputer)
   mount OkComputer::Engine, at: '/health'
 
+  # For Prometheus
+  get 'metrics', to: 'metrics#show'
+
   # Root route - health check
   root 'api/v1/health#index'
 end

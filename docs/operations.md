@@ -10,6 +10,7 @@ Rails and Sidekiq run on the machine; what they depend on runs in Docker.
 | Read replica (optional) | `docker compose --profile replica up -d replica` | 5435 |
 | Redis 7 | `docker compose up -d` | 6379 |
 | Elasticsearch 9 (optional) | `docker compose --profile search up -d elasticsearch` | 9200 |
+| Prometheus and Grafana (optional) | `docker compose --profile monitoring up -d prometheus grafana` | 9090, 3001 |
 | Rails | `bin/dev` | 3000 |
 | Sidekiq | `bundle exec sidekiq` | |
 
@@ -39,6 +40,7 @@ Development needs none of them. `.env.example` and `application.yml.example` are
 | `SMTP_DOMAIN` | `HOST` | The name the app gives itself to the mail server |
 | `MAIL_FROM` | `noreply@store-api.com` | Sender of every email |
 | `SENTRY_DSN`, `APP_VERSION` | none | Error tracking, in production and staging |
+| `METRICS_TOKEN` | none | The token Prometheus sends for `/metrics`. In production the page does not exist without it |
 | `BLOCKED_IPS` | none | Comma-separated addresses to refuse |
 | `SEED_DEMO_DATA` | none | `true` lets the demo seed run in production. **It deletes all existing data** and creates an admin with a known password |
 
@@ -110,7 +112,18 @@ The first start copies the primary, then follows it. In production, set `DATABAS
 
 - Logs are JSON, one line per request, with `request_id` and `user_id` ([lograge.rb](../config/initializers/lograge.rb)). Clients get the id in the `X-Request-ID` header.
 - Sentry receives errors. [SentryScrubber](../lib/sentry_scrubber.rb) masks everything named in Rails' `filter_parameters`, at any depth.
-- There are no metrics or traces yet.
+- There are no traces yet.
+
+## Metrics
+
+Start Prometheus and Grafana, then open the dashboard on <http://localhost:3001>. No sign-in is needed to look. They read `/metrics` from Rails on port 3000, on Linux without further settings. Docker Desktop needs host networking turned on.
+
+- **What is counted** is in [lib/metrics](../lib/metrics/): requests by action and status, time in the database, refused requests, orders and payments, jobs, web threads and database connections.
+- **Requests are counted in the memory of each web process.** With several Puma workers, each scrape would only see one of them. Orders and payments are counted in Redis, because many of them change in Sidekiq.
+- **Alerts** are in [alerts.yml](../docker/prometheus/alerts.yml) and show on <http://localhost:9090/alerts>. Nothing sends them to anybody yet.
+- **To change the dashboard,** edit it in Grafana (`admin` / `admin`), export its JSON and save it as [store-api.json](../docker/grafana/dashboards/store-api.json).
+- **Labels must have few values.** Never use an id, an email or a path as one: Prometheus stores each value apart.
+- **In production,** set `METRICS_TOKEN` and give it to your own Prometheus. `docker-compose.prod.yml` does not start one.
 
 ## Rate limits
 
@@ -118,7 +131,7 @@ Defined in [rack_attack.rb](../config/initializers/rack_attack.rb), and off in t
 
 | Requests | Limit |
 |---|---|
-| All except payment webhooks and search suggestions, per IP | 60 per minute |
+| All except payment webhooks, search suggestions, health checks and metrics, per IP | 60 per minute |
 | Search suggestions, per IP | 180 per minute |
 | Sign-in, per IP and per email | 5 per 20 seconds |
 | Sign-up, per IP | 3 per hour |

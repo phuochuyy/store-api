@@ -33,7 +33,7 @@ class Rack::Attack
 
   # Throttle all requests by IP (60 requests per minute)
   throttle('req/ip', limit: 60, period: 1.minute) do |req|
-    req.ip unless req.path.start_with?('/api/v1/health', webhooks, suggestions)
+    req.ip unless req.path.start_with?('/api/v1/health', '/metrics', webhooks, suggestions)
   end
 
   # Throttle search suggestions by IP (180 requests per minute, one for each letter typed)
