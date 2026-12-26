@@ -20,7 +20,9 @@ module Api
       def show
         data = {
           category: category_serializer(@category),
-          products: @category.products.limit(10).map { |product| product_serializer(product) }
+          products: policy_scope(Product).where(category: @category).limit(10).map do |product|
+            product_serializer(product)
+          end
         }
 
         render_success(data, 'Category retrieved successfully')

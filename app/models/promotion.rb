@@ -195,7 +195,7 @@ class Promotion < ApplicationRecord
     benefits_data = benefits.is_a?(String) ? JSON.parse(benefits) : benefits
     return [] if benefits_data['gift_product_id'].blank?
 
-    gift_product = Product.find_by(id: benefits_data['gift_product_id'])
+    gift_product = Product.active.find_by(id: benefits_data['gift_product_id'])
     return [] unless gift_product
 
     [{

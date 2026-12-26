@@ -21,7 +21,7 @@ module Carts
         quantity = Integer(quantity, exception: false)
         return failure('Quantity must be a positive whole number') unless quantity&.positive?
 
-        product = Product.find(product_id)
+        product = Product.active.find(product_id)
         variant, error = Products::VariantSelectionService.resolve(product, product_variant_id)
         return failure(error) if error
 

@@ -22,6 +22,13 @@ module Api
       @current_user = Current.user = result[:user]
     end
 
+    # For public actions: who is asking, when they send a valid token. Anybody else is a guest.
+    def identify_user
+      token = extract_token
+      result = Auth::TokenValidationService.authenticate(token) if token
+      @current_user = Current.user = result[:user] if result&.dig(:success)
+    end
+
     def current_user
       @current_user
     end

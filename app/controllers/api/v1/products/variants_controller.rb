@@ -51,7 +51,7 @@ module Api
         private
 
         def set_product
-          @product = Product.find(params[:product_id])
+          @product = policy_scope(Product).find(params[:product_id])
         rescue ActiveRecord::RecordNotFound
           render_error('Product not found', :not_found)
         end

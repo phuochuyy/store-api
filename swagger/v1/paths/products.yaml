@@ -14,6 +14,7 @@ products:
       - {name: min_price, in: query, required: false, schema: {type: number}}
       - {name: max_price, in: query, required: false, schema: {type: number}}
       - {name: in_stock, in: query, required: false, schema: {type: boolean}}
+      - {name: status, in: query, required: false, description: "Admins only; ignored for others, who only find active products", schema: {type: string, enum: [draft, active, archived]}}
     responses:
       '200':
         description: "Products retrieved"
@@ -343,6 +344,7 @@ search:
       - {name: min_price, in: query, required: false, schema: {type: number}}
       - {name: max_price, in: query, required: false, schema: {type: number}}
       - {name: in_stock, in: query, required: false, schema: {type: boolean}}
+      - {name: status, in: query, required: false, description: "Admins only; ignored for others, who only find active products", schema: {type: string, enum: [draft, active, archived]}}
     responses:
       '200':
         description: "Search results"

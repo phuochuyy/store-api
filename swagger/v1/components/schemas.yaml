@@ -26,7 +26,7 @@ User:
 
 Product:
   type: object
-  required: [id, name, description, price, stock_quantity, in_stock, image_url, specifications, brand, category,
+  required: [id, name, description, status, price, stock_quantity, in_stock, image_url, specifications, brand, category,
              created_at, updated_at]
   properties:
     id:
@@ -38,6 +38,10 @@ Product:
     description:
       type: string
       example: "The most advanced iPhone"
+    status:
+      type: string
+      enum: [draft, active, archived]
+      description: "Customers only find active products. One in their cart can have another status since"
     price:
       type: string
       format: decimal
@@ -85,7 +89,7 @@ ProductRequest:
   properties:
     product:
       type: object
-      description: On create every field but specifications is required. On update, send only what changes.
+      description: On create every field but specifications and status is required. On update, send only what changes.
       properties:
         name:
           type: string
@@ -107,6 +111,11 @@ ProductRequest:
           type: string
           description: A JSON object
           example: "{\"storage\": \"256GB\"}"
+        status:
+          type: string
+          enum: [draft, active, archived]
+          default: active
+          description: "Customers find and buy active products only"
 
 Brand:
   type: object
@@ -1664,7 +1673,7 @@ CheckoutWarning:
       type: integer
     code:
       type: string
-      enum: [price_changed, insufficient_stock, variant_required, variant_unavailable]
+      enum: [price_changed, insufficient_stock, variant_required, variant_unavailable, product_unavailable]
     message:
       type: string
     blocking:

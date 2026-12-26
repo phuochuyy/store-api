@@ -7,9 +7,10 @@ module Products
 
     extend Common::Pagination
 
+    # viewer is the signed-in user, or nil for a guest: only admins see drafts and archived products.
     class << self
-      def list_products(filters: {}, pagination: {})
-        products = Product.with_listing_associations
+      def list_products(filters: {}, pagination: {}, viewer: nil)
+        products = visible_to(viewer)
         products = apply_filters(products, filters)
         products = paginate(products, **pagination)
 
@@ -19,17 +20,19 @@ module Products
         }
       end
 
-      def find_product(id)
-        product = Product.with_listing_associations.find(id)
+      def find_product(id, viewer: nil)
+        product = visible_to(viewer).find(id)
         {
           product: ProductSerializer.new(product).as_json,
-          related_products: get_related_products(product)
+          related_products: get_related_products(product, viewer)
         }
       end
 
-      def search_products(filters: {}, pagination: {})
-        products = search_with_elasticsearch(filters, pagination) if Search::Backend.elasticsearch?
-        products ||= paginate(apply_search_filters(Product.with_listing_associations, filters), **pagination)
+      # Admins search with SQL: the Elasticsearch index only holds active products.
+      def search_products(filters: {}, pagination: {}, viewer: nil)
+        in_index = Search::Backend.elasticsearch? && !viewer&.admin?
+        products = search_with_elasticsearch(filters, pagination) if in_index
+        products ||= paginate(apply_search_filters(visible_to(viewer), filters), **pagination)
 
         {
           products: products.map { |product| ProductSerializer.new(product).as_json },
@@ -67,8 +70,17 @@ module Products
 
       private
 
+      def visible_to(viewer)
+        ProductPolicy::Scope.new(viewer, Product).resolve.with_listing_associations
+      end
+
+      def apply_status_filter(products, status)
+        status.blank? ? products : products.where(status: status)
+      end
+
       def apply_filters(products, filters)
         products = apply_search_filter(products, filters[:search])
+        products = apply_status_filter(products, filters[:status])
         products = apply_brand_filter(products, filters[:brand_id])
         products = apply_category_filter(products, filters[:category_id])
         products = apply_price_filters(products, filters[:min_price], filters[:max_price])
@@ -112,6 +124,7 @@ module Products
 
       def apply_search_filters(products, filters)
         products = apply_full_text_search(products, filters[:search])
+        products = apply_status_filter(products, filters[:status])
         products = apply_brand_filter(products, filters[:brand_id])
         products = apply_category_filter(products, filters[:category_id])
         products = apply_price_filters(products, filters[:min_price], filters[:max_price])
@@ -135,6 +148,7 @@ module Products
           fields: ELASTICSEARCH_FIELDS,
           where: elasticsearch_where(filters),
           includes: Product::LISTING_INCLUDES,
+          scope_results: ->(products) { products.merge(Product.active) }, # the index may lag behind
           **pagination_options(**pagination)
         )
         results.to_a # run the query here so connection errors are rescued below
@@ -157,11 +171,11 @@ module Products
         { gte: filters[:min_price].presence&.to_f, lte: filters[:max_price].presence&.to_f }.compact.presence
       end
 
-      def get_related_products(product)
-        Product.with_listing_associations.where(category: product.category)
-               .where.not(id: product.id)
-               .limit(4)
-               .map { |p| ProductSerializer.new(p).as_json }
+      def get_related_products(product, viewer)
+        visible_to(viewer).where(category: product.category)
+                          .where.not(id: product.id)
+                          .limit(4)
+                          .map { |p| ProductSerializer.new(p).as_json }
       end
     end
   end

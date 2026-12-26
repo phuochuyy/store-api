@@ -146,12 +146,13 @@ module Discounts
         free_items = promotion.benefits['free_items'] || []
         applicable_items = get_applicable_items(order, promotion)
 
-        calculated_free_items = free_items.map do |free_item|
-          {
-            product_id: free_item['product_id'],
-            quantity: free_item['quantity'] || 1,
-            product_name: Product.find(free_item['product_id']).name
-          }
+        # A gift that is not on sale any more is left out.
+        products = Product.active.where(id: free_items.pluck('product_id')).index_by(&:id)
+        calculated_free_items = free_items.filter_map do |free_item|
+          product = products[free_item['product_id'].to_i]
+          next unless product
+
+          { product_id: product.id, quantity: free_item['quantity'] || 1, product_name: product.name }
         end
 
         {

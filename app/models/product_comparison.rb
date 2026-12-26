@@ -20,13 +20,13 @@ class ProductComparison < ApplicationRecord
     legacy_product_ids
   end
 
-  # The compared products, in order.
+  # The compared products that are still on sale, in order.
   def ordered_products
     items = ordered_items
-    return items.map(&:product) if items.any?
+    return items.map(&:product).select(&:active?) if items.any?
 
     ids = legacy_product_ids
-    Product.with_listing_associations.where(id: ids).index_by(&:id).values_at(*ids).compact
+    Product.active.with_listing_associations.where(id: ids).index_by(&:id).values_at(*ids).compact
   end
 
   # Replaces the compared products. On a saved comparison the old items are deleted at once, so

@@ -175,7 +175,9 @@ module Checkout
       end
 
       def availability_warning(line, product_has_variants)
-        if line.variant && !line.variant.is_active
+        if !line.product.active?
+          warning(line, 'product_unavailable', 'This product is no longer available')
+        elsif line.variant && !line.variant.is_active
           warning(line, 'variant_unavailable', 'This variant is no longer available')
         elsif line.variant.nil? && product_has_variants
           warning(line, 'variant_required', 'Select a variant for this product')

@@ -21,6 +21,10 @@
 class Product < ApplicationRecord
   belongs_to :brand
   belongs_to :category
+  # Only active products are shown to customers (ProductPolicy::Scope) and can be bought
+  # (Products::VariantSelectionService). A product that was ordered cannot be deleted, only archived.
+  enum :status, { draft: 'draft', active: 'active', archived: 'archived' }, default: :active, validate: true
+
   has_many :order_items, dependent: :restrict_with_error # first, so that nothing else is deleted
   has_many :orders, through: :order_items
   has_many :cart_items, dependent: :destroy
@@ -46,7 +50,12 @@ class Product < ApplicationRecord
   LISTING_INCLUDES = [:brand, :category, { image_attachment: :blob }].freeze
   scope :with_listing_associations, -> { includes(*LISTING_INCLUDES) }
 
-  scope :search_import, -> { includes(:brand, :category) }
+  scope :search_import, -> { active.includes(:brand, :category) }
+
+  # Elasticsearch holds what customers may find. A product that is no longer active leaves the index.
+  def should_index?
+    active?
+  end
 
   def search_data
     {
