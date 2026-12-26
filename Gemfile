@@ -50,6 +50,9 @@ gem 'kaminari'
 gem 'elasticsearch', '~> 9.6'
 gem 'searchkick', '~> 6.2'
 
+# Payments
+gem 'stripe', '~> 22.0'
+
 group :development, :test do
   # Testing
   gem 'bullet'
@@ -58,6 +61,7 @@ group :development, :test do
   gem 'rspec-rails'
   gem 'shoulda-matchers'
   gem 'simplecov', require: false
+  gem 'webmock', require: false
 
   # Debugging
   gem 'debug', platforms: %i[mri windows], require: 'debug/prelude'

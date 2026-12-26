@@ -8832,7 +8832,7 @@
           "Payments"
         ],
         "summary": "Create payment",
-        "description": "Pay for an order. Online gateways (stripe, paypal, wallet) settle at once: the payment is completed and the order paid. Offline methods (cash_on_delivery, bank_transfer) are paid outside the app: the payment stays pending and the order unpaid until an admin confirms the money arrived with POST /api/v1/payments/{id}/confirm.",
+        "description": "Pay for an order.\n\n**stripe**: the payment is `processing` and the answer has a `client_secret`. The browser pays with it (Stripe.js), and the order is paid once Stripe's webhook arrives. Asking again answers the same payment, also after a declined card. Without a Stripe key the payment is simulated.\n\n**paypal, wallet**: simulated. The payment is completed and the order paid at once.\n\n**cash_on_delivery, bank_transfer**: paid outside the app. The payment stays pending and the order unpaid until an admin confirms the money arrived with POST /api/v1/payments/{id}/confirm.\n\nChoosing another method cancels the online payment under way.",
         "security": [
           {
             "bearerAuth": []
@@ -8846,25 +8846,24 @@
                 "type": "object",
                 "required": [
                   "order_id",
-                  "payment_method_id",
-                  "amount"
+                  "payment"
                 ],
                 "properties": {
                   "order_id": {
                     "type": "integer",
                     "example": 1
                   },
-                  "payment_method_id": {
-                    "type": "integer",
-                    "example": 1
-                  },
-                  "amount": {
-                    "type": "number",
-                    "example": 199.99
-                  },
-                  "payment_reference": {
-                    "type": "string",
-                    "example": "PAY_123456789"
+                  "payment": {
+                    "type": "object",
+                    "required": [
+                      "payment_method_id"
+                    ],
+                    "properties": {
+                      "payment_method_id": {
+                        "type": "integer",
+                        "example": 1
+                      }
+                    }
                   }
                 }
               }
@@ -8873,7 +8872,7 @@
         },
         "responses": {
           "201": {
-            "description": "Payment created successfully",
+            "description": "Payment started, completed, or awaiting confirmation",
             "content": {
               "application/json": {
                 "schema": {
@@ -8888,12 +8887,20 @@
                       "properties": {
                         "payment": {
                           "$ref": "#/components/schemas/Payment"
+                        },
+                        "order": {
+                          "$ref": "#/components/schemas/Order"
+                        },
+                        "client_secret": {
+                          "type": "string",
+                          "description": "Only when the customer still has to pay. Do not store or log it.",
+                          "example": "pi_3Q_secret_x"
                         }
                       }
                     },
                     "message": {
                       "type": "string",
-                      "example": "Payment created successfully"
+                      "example": "Payment started"
                     }
                   }
                 }
@@ -8902,6 +8909,26 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Order or payment method not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The order cannot be paid, a payment is already being processed, or the gateway refused or did not answer",
             "content": {
               "application/json": {
                 "schema": {
@@ -9264,7 +9291,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
-            "description": "A unique value per refund, such as a UUID. Sending the same refund again with the same key answers the first one and gives no more money back. If the gateway did not answer, the same key sends the refund again. After a refund the gateway declined, use a new key.",
+            "description": "A unique value per refund, such as a UUID. Sending the same refund again with the same key answers the first one and gives no more money back. If the gateway did not answer, the refund is sent again within minutes; the same key sends it at once. After a refund the gateway declined, use a new key.",
             "schema": {
               "type": "string",
               "maxLength": 255
@@ -9304,7 +9331,7 @@
         },
         "responses": {
           "200": {
-            "description": "Refunded",
+            "description": "Refunded, or accepted by a gateway that needs more time (the refund is `pending`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16541,7 +16568,7 @@
           "Payments"
         ],
         "summary": "Receive a signed payment gateway event",
-        "description": "Called by Stripe or PayPal, without a user token. X-Webhook-Signature is sha256=<HMAC-SHA256 of the raw body with the gateway's secret>. Each event id is applied once.",
+        "description": "Called by Stripe or PayPal, without a user token. Stripe signs its events in Stripe-Signature, which must be less than five minutes old. PayPal is simulated: X-Webhook-Signature is sha256=<HMAC-SHA256 of the raw body with the gateway's secret>. An event is applied at most once.",
         "security": [],
         "parameters": [
           {
@@ -16557,9 +16584,19 @@
             }
           },
           {
+            "name": "Stripe-Signature",
+            "in": "header",
+            "required": false,
+            "description": "Required for stripe",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "X-Webhook-Signature",
             "in": "header",
-            "required": true,
+            "required": false,
+            "description": "Required for paypal",
             "schema": {
               "type": "string"
             }
@@ -18262,7 +18299,7 @@
               "succeeded",
               "failed"
             ],
-            "description": "`pending`: the gateway has not answered yet; the amount is held",
+            "description": "`pending`: the gateway has not finished it yet; the amount is held",
             "example": "succeeded"
           },
           "processed_at": {
