@@ -34,11 +34,7 @@ module Api
     # Who is asking, when they send a valid token. Anybody else is a guest, also while tokens cannot be checked:
     # the shop stays open.
     def identify_user
-      token = extract_token
-      result = Auth::TokenValidationService.authenticate(token) if token
-      @current_user = Current.user = result[:user] if result&.dig(:success)
-    rescue Auth::Jwt::RevokedTokens::Unavailable => e
-      ErrorReport.call(e, 'Tokens cannot be checked')
+      @current_user = Current.user = Auth::TokenValidationService.identify(extract_token)
     end
 
     def cannot_authenticate(exception)
