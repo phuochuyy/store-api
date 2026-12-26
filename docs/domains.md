@@ -105,6 +105,7 @@ A category with others below it cannot be deleted. `GET /categories/tree` return
 
 - Stock is taken when an item is added to an order, not at confirmation, and given back when the order is cancelled. An order nobody pays [expires](#payments).
 - Change it only through `reduce_stock` and `add_stock`, on the product or the variant. They lock the row, so concurrent orders cannot oversell.
+- Administrators send `stock_change`, such as 5 or -2. A new `stock_quantity` needs `stock_quantity_was`, the number they saw, and is refused when something was sold since ([update_service.rb](../packs/catalog/app/services/products/update_service.rb)).
 - A product with active variants must be bought as one of them, in a cart and in an order ([variant_selection_service.rb](../packs/catalog/app/services/products/variant_selection_service.rb)).
 - Promotion gifts take stock too. A gift is its own order line, priced at 0.
 

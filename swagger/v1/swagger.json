@@ -1182,6 +1182,16 @@
               }
             }
           },
+          "409": {
+            "description": "The stock is no longer what stock_quantity_was says",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Invalid values",
             "content": {
@@ -10758,6 +10768,16 @@
                       "stock_quantity": {
                         "type": "integer"
                       },
+                      "stock_change": {
+                        "type": "integer",
+                        "description": "On update only: how many units to add, or to remove when negative",
+                        "example": 5
+                      },
+                      "stock_quantity_was": {
+                        "type": "integer",
+                        "description": "On update, needed with a new stock_quantity: the stock you saw. If it changed since, the answer is 409 and nothing is saved",
+                        "example": 45
+                      },
                       "is_active": {
                         "type": "boolean"
                       },
@@ -10811,6 +10831,26 @@
                       "example": "Variant updated successfully"
                     }
                   }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The stock is no longer what stock_quantity_was says",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -17789,6 +17829,16 @@
               "stock_quantity": {
                 "type": "integer",
                 "example": 50
+              },
+              "stock_change": {
+                "type": "integer",
+                "description": "On update only: how many units to add, or to remove when negative",
+                "example": 5
+              },
+              "stock_quantity_was": {
+                "type": "integer",
+                "description": "On update, needed with a new stock_quantity: the stock you saw. If it changed since, the answer is 409 and nothing is saved",
+                "example": 45
               },
               "brand_id": {
                 "type": "integer"

@@ -55,18 +55,19 @@ module Api
         end
 
         def update
-          validator = ProductValidator.for(@product, product_params)
+          fields = product_params(:stock_change, :stock_quantity_was)
+          validator = ProductValidator.for(@product, fields.except(:stock_change, :stock_quantity_was))
 
           unless validator.valid?
             return render_error('Validation failed', :unprocessable_content, validator.errors.full_messages)
           end
 
-          result = ::Products::ProductService.update_product(@product.id, product_params)
+          result = ::Products::ProductService.update_product(@product.id, fields, by: current_user)
 
           if result[:success]
             render_success(result.except(:success), 'Product updated successfully')
           else
-            render_error(result[:error], :unprocessable_content)
+            render_error(result[:error], result[:status])
           end
         end
 
@@ -131,9 +132,9 @@ module Api
           render_error('Product not found', :not_found) unless @product
         end
 
-        def product_params
+        def product_params(*more)
           params.expect(product: %i[name description price stock_quantity brand_id category_id
-                                    specifications status slug meta_title meta_description])
+                                    specifications status slug meta_title meta_description] + more)
         end
 
         def extract_filters

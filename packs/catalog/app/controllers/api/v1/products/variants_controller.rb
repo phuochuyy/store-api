@@ -34,10 +34,12 @@ module Api
 
         # PATCH /api/v1/products/:product_id/variants/:id
         def update
-          if @variant.update(variant_params)
+          result = ::Products::UpdateService.call(@variant, variant_params(:stock_change, :stock_quantity_was),
+                                                  by: current_user)
+          if result[:success]
             render_success(variant_serializer(@variant), 'Variant updated successfully')
           else
-            render_error('Failed to update variant', :unprocessable_content, @variant.errors.full_messages)
+            render_error('Failed to update variant', result[:status], result[:errors])
           end
         end
 
@@ -64,8 +66,8 @@ module Api
           render_error('Variant not found', :not_found) unless @variant
         end
 
-        def variant_params
-          params.require(:variant).permit(:name, :sku, :price, :stock_quantity, :is_active, :position,
+        def variant_params(*more)
+          params.require(:variant).permit(:name, :sku, :price, :stock_quantity, :is_active, :position, *more,
                                           variant_options_attributes: %i[id option_type option_value _destroy])
         end
 

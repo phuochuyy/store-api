@@ -53,14 +53,12 @@ module Products
         end
       end
 
-      def update_product(id, params)
+      def update_product(id, params, by:)
         product = Product.find(id)
+        result = UpdateService.call(product, params, by: by)
+        return { **result, error: result[:errors].join(', ') } unless result[:success]
 
-        if product.update(params)
-          { success: true, product: ProductSerializer.new(product).as_json }
-        else
-          { success: false, error: product.errors.full_messages.join(', ') }
-        end
+        { success: true, product: ProductSerializer.new(product).as_json }
       end
 
       def delete_product(id)
