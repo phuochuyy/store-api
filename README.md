@@ -46,12 +46,12 @@ config/       Rails configuration and routes
 db/           migrations, schema and seeds
 spec/         RSpec tests
 swagger/      OpenAPI documentation
-docs/         architecture, data model, operations, known issues, roadmap
+docs/         guides, architecture, business rules, roadmap
 ```
 
 ## Documentation
 
-- [Documentation index](docs/README.md)
-- [Architecture](docs/onboarding/01-architecture.md)
-- [Infrastructure, Elasticsearch search and production setup](docs/onboarding/04-infra-and-ops.md)
-- [API documentation](swagger/README.md)
+- [Contributing](docs/CONTRIBUTING.md): add an endpoint, write specs, open a PR
+- [Operations](docs/operations.md): configuration, production, search, health checks
+- [Architecture](docs/architecture.md) and [business rules](docs/domains.md)
+- [Roadmap](docs/roadmap.md)

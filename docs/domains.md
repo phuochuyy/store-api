@@ -1,0 +1,150 @@
+# Domains and business rules
+
+## Where things live
+
+| Domain | Models | Services | Good to know |
+|---|---|---|---|
+| **Auth, users** | `User`, `UserAddress`, `JwtBlacklistToken`, `PasswordResetToken` | `auth/`, `users/`, `address/` | See [authentication](architecture.md#authentication) |
+| **Catalog** | `Product`, `ProductVariant`, `VariantOption`, `Brand`, `Category` | `products/`, `brands/`, `search/` | Deleting a brand or category **also deletes its products** |
+| **Engagement** | `ProductReview`, `ProductReviewVote`, `ProductWishlist`, `ProductComparison` | In the controllers | A review is hidden until an admin approves it. `verified_purchase` is set from delivered orders, never from the request |
+| **Inventory** | `StockMovement`, `StockAlert` | `stock_alerts/` | Movements and alerts exist for products, not for variants |
+| **Cart, checkout** | `Cart`, `CartItem`, `IdempotencyKey` | `carts/`, `checkout/` | |
+| **Orders** | `Order`, `OrderItem` | `orders/` | |
+| **Payments** | `Payment`, `Refund`, `PaymentMethod`, `PaymentWebhookEvent` | `payments/` | **The online gateways are simulated** |
+| **Pricing** | `Discount`, `Coupon`, `Promotion` | `discounts/` | |
+| **Shipping, tax** | `ShippingZone`, `ShippingMethod`, `ShippingZoneMethod`, `TaxRate` | `shipping/`, `tax/` | An item takes its most specific tax rate: category, then region, then country |
+| **Returns** | `ReturnRequest`, `ReturnItem` | `returns/` | |
+| **Notifications** | `Notification` | None: each domain creates its own | In-app only. The only emails are account verification and password reset |
+| **Statistics** | None | None | Queries are in the [controller](../app/controllers/api/v1/statistics_controller.rb). Revenue leaves out cancelled orders |
+
+## Data model
+
+The tables around an order. [schema.rb](../db/schema.rb) has the rest.
+
+```mermaid
+erDiagram
+  users ||--o{ carts : has
+  users |o--o{ orders : places
+  carts ||--o{ cart_items : contains
+  carts |o--o| orders : becomes
+  products ||--o{ product_variants : has
+  products ||--o{ cart_items : "in"
+  products ||--o{ order_items : "in"
+  product_variants |o--o{ cart_items : "in"
+  product_variants |o--o{ order_items : "in"
+  orders ||--o{ order_items : contains
+  orders ||--o{ payments : "paid by"
+  payment_methods ||--o{ payments : via
+  payments ||--o{ refunds : "refunded by"
+  discounts |o--o{ orders : "applied to"
+  discounts ||--o{ coupons : issues
+  orders |o--o{ coupons : redeems
+  orders ||--o{ return_requests : has
+  return_requests ||--o{ return_items : contains
+```
+
+These rules are enforced by a database index, so they hold under concurrent requests:
+
+- A cart becomes one order at most (`orders.cart_id`).
+- A cart has one line per product and variant. The index uses `NULLS NOT DISTINCT`, so a product without variants has one line too.
+- An idempotency key is used once per user, and once per payment for refunds.
+- A gateway event is applied once (`payment_webhook_events`).
+- A customer reviews a product once, and votes once per review.
+
+## Stock
+
+- Stock is taken when an item is added to an order, not at confirmation, and given back when the order is cancelled. It is held until then; [expiry](roadmap.md) is planned.
+- Change it only through `reduce_stock` and `add_stock`, on the product or the variant. They lock the row, so concurrent orders cannot oversell.
+- A product with active variants must be bought as one of them, in a cart and in an order ([variant_selection_service.rb](../app/services/products/variant_selection_service.rb)).
+- Promotion gifts take stock too. A gift is its own order line, priced at 0.
+
+## Placing an order
+
+1. `POST /checkout/preview` prices the cart and writes nothing ([quote_service.rb](../app/services/checkout/quote_service.rb)).
+2. `POST /checkout` places the order from the same quote, in one transaction ([checkout_service.rb](../app/services/checkout/checkout_service.rb)). It locks the cart, then the products and variants by id, so two checkouts cannot deadlock. The address is copied onto the order. A cart that was ordered can no longer change.
+
+Total = subtotal − discount + shipping + tax. Tax is computed on the price before the discount.
+
+`POST /orders` is for admins, to enter an order by hand for a customer (`order.user_id`). Such an order has no shipping cost, tax, address or discount.
+
+Placing an order creates no payment and sends no notification.
+
+## Discounts
+
+- A code is a discount's own code, or a single-use coupon of one ([redeemable_code.rb](../app/services/discounts/redeemable_code.rb)). Answers show the code the customer typed, never the discount's own code behind a coupon.
+- Usage limits are taken with one conditional `UPDATE`, so concurrent orders cannot exceed them. Removing the code or cancelling the order gives the use back.
+- Free shipping is stored as a discount equal to the shipping cost. Removing the code then restores the cost.
+- Codes, promotions and items can change only while the order is pending and unpaid (`Order#amount_editable?`).
+
+## Order status
+
+Fulfilment and payment are two separate columns: an order can be paid before it ships or after it arrives. Neither moves the other, and clients cannot set them directly.
+
+**`status`** changes through the confirm, ship, deliver and cancel actions.
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending
+  pending --> confirmed
+  confirmed --> shipped
+  shipped --> delivered
+  pending --> cancelled
+  confirmed --> cancelled
+  shipped --> cancelled
+```
+
+**`payment_status`** follows the order's payments, through a callback in [payment.rb](../app/models/payment.rb).
+
+```mermaid
+stateDiagram-v2
+  [*] --> unpaid
+  unpaid --> paid
+  unpaid --> payment_failed
+  payment_failed --> paid
+  paid --> partially_refunded
+  paid --> refunded
+  partially_refunded --> refunded
+```
+
+## Payments
+
+- **Online** (`stripe`, `paypal`, `wallet`): [gateways.rb](../app/services/payments/gateways.rb) picks an adapter. All three use `FakeGateway`, which accepts everything at once without moving money.
+- **Offline** (`cash_on_delivery`, `bank_transfer`): the payment stays `pending` until an admin confirms the money arrived.
+- **Webhooks** must be signed. An event is applied at most once, and a failure never undoes a completed payment. Without a configured secret every event is refused.
+
+## Refunds
+
+- An online payment can be refunded in parts, until its amount is used up. Each refund is a row in `refunds`.
+- If the gateway does not answer, the refund stays `pending` and its amount is held. The same key sends it again.
+- Cancelling an order refunds what is left of its online payments. Completing a return refunds the returned items on the order's latest payment.
+- If the gateway declines, the cancellation or return is rolled back. The gateway is called inside the database transaction, which is safe only while the gateways are simulated. This has to change with the first real one.
+- Offline money is returned by hand, then recorded with `record_manual_refund`.
+
+## Returns
+
+A customer can return delivered items for 30 days. The refund depends on the condition of the item ([return_item.rb](../app/models/return_item.rb)). Quantities in the order's other open or completed returns count, so an item cannot be returned twice.
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending
+  pending --> approved
+  pending --> rejected
+  pending --> cancelled
+  approved --> cancelled
+  approved --> processing
+  processing --> completed: restock and refund
+```
+
+## Coupling
+
+What ties the domains together today, and would have to change to split the monolith.
+
+| Connection | How | To split it |
+|---|---|---|
+| Order → stock | Same transaction, row locks | Hard: needs a saga or a stock reservation |
+| Checkout → cart, shipping, tax, discount | Same transaction | Hard, for the same reason |
+| Payment → order | Model callback | Medium: a domain event |
+| Cancellation and returns → payment | Direct call | Medium: a domain event |
+| Stock → alerts | Model callback | Medium |
+| Every domain → notifications | Direct `Notification.create!` | Easy: the first candidate |
+| Product → search index | Background job | Easy: already asynchronous |
