@@ -89,6 +89,14 @@ To follow this in new code, use `Product.in_category(ids)`, not `where(category_
 
 A category with others below it cannot be deleted. `GET /categories/tree` returns the whole tree, for a menu.
 
+## Search and facets
+
+`GET /products/search?facets=true` also returns the brands, categories and prices of what was found, with counts, for the filters of a shop page ([facets.rb](../app/services/products/facets.rb)).
+
+- A facet leaves its own filter out: with a brand chosen, the other brands are still there to choose. A count is what that filter then finds.
+- SQL and Elasticsearch must give the same facets. `facets_spec.rb` runs the same examples on both, so a new filter needs its facet, its SQL and its aggregation.
+- `brand_id` and `category_id` take several ids, separated by commas.
+
 ## Stock
 
 - Stock is taken when an item is added to an order, not at confirmation, and given back when the order is cancelled. An order nobody pays [expires](#payments).

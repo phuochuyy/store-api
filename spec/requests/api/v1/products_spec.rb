@@ -113,6 +113,22 @@ RSpec.describe 'Products API', type: :request do
           expect(response.parsed_body.dig('data', 'products').pluck('name')).to eq(['Phone case'])
         end
       end
+
+      response '200', 'with facets, for several brands' do
+        parameter name: :facets, in: :query, type: :boolean, required: false
+        parameter name: :brand_id, in: :query, type: :string, required: false
+        let(:search) { nil }
+        let(:facets) { true }
+        let(:brand_id) { Product.pluck(:brand_id).join(',') }
+
+        schema envelope({ products: { type: :array, items: ref('Product') }, pagination: ref('Pagination'),
+                          facets: ref('ProductFacets') })
+        run_test! do |response|
+          data = response.parsed_body['data']
+          expect(data['facets']['brands'].sum { |brand| brand['count'] }).to eq(data['products'].size)
+          expect(data['facets']['price']['ranges'].first).to include('min_price' => '0.0', 'max_price' => '99.99')
+        end
+      end
     end
   end
 

@@ -846,18 +846,21 @@
             "name": "brand_id",
             "in": "query",
             "required": false,
+            "description": "One id, or several separated by commas",
             "schema": {
-              "type": "integer"
-            }
+              "type": "string"
+            },
+            "example": "1,2"
           },
           {
             "name": "category_id",
             "in": "query",
             "required": false,
-            "description": "The categories below it are included",
+            "description": "One id, or several separated by commas. The categories below them are included",
             "schema": {
-              "type": "integer"
-            }
+              "type": "string"
+            },
+            "example": "1,2"
           },
           {
             "name": "min_price",
@@ -1465,18 +1468,21 @@
             "name": "brand_id",
             "in": "query",
             "required": false,
+            "description": "One id, or several separated by commas",
             "schema": {
-              "type": "integer"
-            }
+              "type": "string"
+            },
+            "example": "1,2"
           },
           {
             "name": "category_id",
             "in": "query",
             "required": false,
-            "description": "The categories below it are included",
+            "description": "One id, or several separated by commas. The categories below them are included",
             "schema": {
-              "type": "integer"
-            }
+              "type": "string"
+            },
+            "example": "1,2"
           },
           {
             "name": "min_price",
@@ -1515,6 +1521,16 @@
                 "archived"
               ]
             }
+          },
+          {
+            "name": "facets",
+            "in": "query",
+            "required": false,
+            "description": "Add the facets of what was found",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -1549,6 +1565,9 @@
                         },
                         "pagination": {
                           "$ref": "#/components/schemas/Pagination"
+                        },
+                        "facets": {
+                          "$ref": "#/components/schemas/ProductFacets"
                         }
                       }
                     },
@@ -17561,6 +17580,141 @@
                 "maxLength": 160
               }
             }
+          }
+        }
+      },
+      "ProductFacets": {
+        "type": "object",
+        "description": "With `facets=true`: how many of the products found each filter would leave. A facet ignores its own filter, so with a brand chosen the others are still there to choose.",
+        "required": [
+          "brands",
+          "categories",
+          "price",
+          "in_stock"
+        ],
+        "properties": {
+          "brands": {
+            "type": "array",
+            "description": "The most common first",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "slug",
+                "count"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string",
+                  "example": "Apple"
+                },
+                "slug": {
+                  "type": "string",
+                  "example": "apple"
+                },
+                "count": {
+                  "type": "integer",
+                  "example": 4
+                }
+              }
+            }
+          },
+          "categories": {
+            "type": "array",
+            "description": "The most common first. A product counts for its category and for those above it",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "parent_id",
+                "name",
+                "slug",
+                "count"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "parent_id": {
+                  "type": "integer",
+                  "nullable": true
+                },
+                "name": {
+                  "type": "string",
+                  "example": "Flagship"
+                },
+                "slug": {
+                  "type": "string",
+                  "example": "flagship"
+                },
+                "count": {
+                  "type": "integer",
+                  "example": 6
+                }
+              }
+            }
+          },
+          "price": {
+            "type": "object",
+            "required": [
+              "min",
+              "max",
+              "ranges"
+            ],
+            "properties": {
+              "min": {
+                "type": "string",
+                "format": "decimal",
+                "nullable": true,
+                "description": "Null when nothing was found",
+                "example": "199.0"
+              },
+              "max": {
+                "type": "string",
+                "format": "decimal",
+                "nullable": true,
+                "example": "1299.0"
+              },
+              "ranges": {
+                "type": "array",
+                "description": "Every range, those with no product included. The limits can be sent back as filters",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "min_price",
+                    "max_price",
+                    "count"
+                  ],
+                  "properties": {
+                    "min_price": {
+                      "type": "string",
+                      "format": "decimal",
+                      "example": "100.0"
+                    },
+                    "max_price": {
+                      "type": "string",
+                      "format": "decimal",
+                      "nullable": true,
+                      "description": "Null in the last range",
+                      "example": "249.99"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "example": 3
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "in_stock": {
+            "type": "integer",
+            "description": "Products in stock",
+            "example": 12
           }
         }
       },

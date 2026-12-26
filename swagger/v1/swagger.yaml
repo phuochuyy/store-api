@@ -358,6 +358,8 @@ components:
       "$ref": "./components/schemas.yaml#/CategoryTree"
     CategoryRequest:
       "$ref": "./components/schemas.yaml#/CategoryRequest"
+    ProductFacets:
+      "$ref": "./components/schemas.yaml#/ProductFacets"
     ProductRequest:
       "$ref": "./components/schemas.yaml#/ProductRequest"
     Brand:
