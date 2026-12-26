@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000005) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -107,6 +107,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000004) do
     t.index ["user_id"], name: "index_coupons_on_user_id"
   end
 
+  create_table "credit_notes", force: :cascade do |t|
+    t.bigint "invoice_id", null: false
+    t.bigint "refund_id", null: false
+    t.decimal "amount", precision: 10, scale: 2, null: false
+    t.decimal "tax_amount", precision: 10, scale: 2, null: false
+    t.datetime "voided_at"
+    t.datetime "created_at", null: false
+    t.index ["invoice_id"], name: "index_credit_notes_on_invoice_id"
+    t.index ["refund_id"], name: "index_credit_notes_on_refund_id", unique: true
+  end
+
   create_table "discounts", force: :cascade do |t|
     t.string "name", null: false
     t.text "description"
@@ -142,6 +153,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000004) do
     t.datetime "updated_at", null: false
     t.index ["expires_at"], name: "index_idempotency_keys_on_expires_at"
     t.index ["user_id", "key"], name: "index_idempotency_keys_on_user_id_and_key", unique: true
+  end
+
+  create_table "invoices", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.bigint "payment_id", null: false
+    t.decimal "total_amount", precision: 10, scale: 2, null: false
+    t.decimal "tax_amount", precision: 10, scale: 2, null: false
+    t.string "currency", limit: 3, null: false
+    t.jsonb "content", null: false
+    t.datetime "created_at", null: false
+    t.index ["order_id"], name: "index_invoices_on_order_id", unique: true
+    t.index ["payment_id"], name: "index_invoices_on_payment_id", unique: true
   end
 
   create_table "jwt_blacklist_tokens", force: :cascade do |t|
@@ -647,7 +670,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000004) do
   add_foreign_key "coupons", "discounts"
   add_foreign_key "coupons", "orders"
   add_foreign_key "coupons", "users"
+  add_foreign_key "credit_notes", "invoices"
+  add_foreign_key "credit_notes", "refunds"
   add_foreign_key "idempotency_keys", "users", on_delete: :cascade
+  add_foreign_key "invoices", "orders"
+  add_foreign_key "invoices", "payments"
   add_foreign_key "jwt_blacklist_tokens", "users", on_delete: :nullify
   add_foreign_key "notifications", "users"
   add_foreign_key "order_events", "orders"

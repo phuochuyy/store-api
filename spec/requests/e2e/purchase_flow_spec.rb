@@ -57,6 +57,10 @@ RSpec.describe 'Purchase flow', type: :request do
        ['order_confirmed', admin.id], ['order_shipped', admin.id], ['order_delivered', admin.id]]
     )
 
+    get "/api/v1/orders/#{order.id}/invoice", headers: auth_headers(customer)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to start_with('%PDF')
+
     # The next visit starts with a new, empty cart.
     expect(api(:get, '/carts', as: customer)).to include('cart_items' => [], 'cart' => include('status' => 'active'))
   end

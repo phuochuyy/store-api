@@ -29,6 +29,7 @@ module Payments
                                            reason: 'Returned outside the app', requested_by: admin,
                                            processed_at: Time.current)
           payment.update_refund_status!
+          Invoices::CreditNoteService.follow(refund)
           Orders::Notifier.refunded(refund)
           true
         end

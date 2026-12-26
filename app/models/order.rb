@@ -25,6 +25,7 @@ class Order < ApplicationRecord
   belongs_to :discount, optional: true
   belongs_to :shipping_method, optional: true
   belongs_to :tax_rate, optional: true
+  has_one :invoice, dependent: :restrict_with_error # first, so that nothing else is deleted
   has_many :order_items, dependent: :destroy
   has_many :products, through: :order_items
   has_many :payments, dependent: :destroy
@@ -233,6 +234,15 @@ class Order < ApplicationRecord
 
   def total_paid_amount
     successful_payments.sum(:amount)
+  end
+
+  # @return [Array<String>] Empty for an order taken by hand, which has no address
+  def shipping_address_lines
+    address = shipping_address_snapshot || {}
+    [
+      address['full_name'], address['address_line1'], address['address_line2'],
+      address.values_at('city', 'state', 'postal_code').compact_blank.join(', '), address['country']
+    ].compact_blank
   end
 
   # @return [String] An amount in the currency of the order, such as "1,234.50 USD"

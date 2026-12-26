@@ -11,6 +11,7 @@
 | **Cart, checkout** | `Cart`, `CartItem`, `IdempotencyKey` | `carts/`, `checkout/` | |
 | **Orders** | `Order`, `OrderItem`, `OrderEvent` | `orders/` | See [history](#order-history) |
 | **Payments** | `Payment`, `Refund`, `PaymentMethod`, `PaymentWebhookEvent` | `payments/` | Simulated without credentials |
+| **Invoices** | `Invoice`, `CreditNote` | `invoices/` | See [invoices](#invoices) |
 | **Pricing** | `Discount`, `Coupon`, `Promotion` | `discounts/` | |
 | **Shipping, tax** | `ShippingZone`, `ShippingMethod`, `ShippingZoneMethod`, `TaxRate` | `shipping/`, `tax/` | An item takes its most specific tax rate: category, then region, then country |
 | **Returns** | `ReturnRequest`, `ReturnItem` | `returns/` | |
@@ -37,6 +38,10 @@ erDiagram
   orders ||--o{ payments : "paid by"
   payment_methods ||--o{ payments : via
   payments ||--o{ refunds : "refunded by"
+  orders ||--o| invoices : "billed by"
+  payments ||--o| invoices : settles
+  invoices ||--o{ credit_notes : "corrected by"
+  refunds ||--o| credit_notes : "documented by"
   discounts |o--o{ orders : "applied to"
   discounts ||--o{ coupons : issues
   orders |o--o{ coupons : redeems
@@ -49,6 +54,7 @@ These rules are enforced by a database index, so they hold under concurrent requ
 - A cart becomes one order at most (`orders.cart_id`).
 - A cart has one line per product and variant. The index uses `NULLS NOT DISTINCT`, so a product without variants has one line too.
 - An idempotency key is used once per user, and once per payment for refunds.
+- An order has one invoice at most, and a refund one credit note.
 - A gateway event is applied once (`payment_webhook_events`).
 - A customer reviews a product once, and votes once per review.
 
@@ -137,6 +143,14 @@ stateDiagram-v2
 - Cancelling an order refunds what is left of its online payments. Completing a return refunds the returned items on the order's latest payment.
 - A cancellation or return records its refunds in its own transaction and calls the gateway after the commit, because a rollback cannot take money back. If the gateway declines, the order stays cancelled and an admin sends the refund again.
 - Offline money is returned by hand, then recorded with `record_manual_refund`.
+
+## Invoices
+
+- An invoice is issued in the transaction that marks the order paid. It keeps a copy of everything it shows, so later changes to the order, its products or the shop do not alter it.
+- Each refund of the invoice's payment gets a credit note, with its share of the tax. When the refund fails after all, the credit note becomes void. The refund of a payment the order did not need has none.
+- PDFs are drawn on request ([pdf.rb](../app/services/invoices/pdf.rb)). The font covers Latin (Vietnamese included), Greek and Cyrillic, but not Chinese, Japanese, Korean or Thai.
+- Numbers (`INV-000001`, `CN-000001`) come from the ids. They always rise, but can skip some after a rollback. Some countries do not allow gaps: check before invoicing there.
+- An order with an invoice cannot be deleted. Orders paid before invoices existed have none.
 
 ## Returns
 

@@ -31,6 +31,7 @@ Development needs none of them. `.env.example` and `application.yml.example` are
 | `PAYPAL_ENVIRONMENT` | `sandbox` | `live` moves real money |
 | `PAYPAL_RETURN_URL` | none | The shop's page where PayPal sends the customer back, whether they approved or not |
 | `STRIPE_WEBHOOK_SECRET`, `PAYPAL_WEBHOOK_ID` | none | Without it, the gateway's webhooks answer 503 |
+| `SHOP_NAME`, `SHOP_ADDRESS`, `SHOP_TAX_ID` | `Store API`, none, none | The seller on invoices. A change only applies to new ones |
 | `SMTP_ADDRESS` | none | The mail server, in production. Without it emails are dropped |
 | `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | `587`, none, none | The connection always uses STARTTLS |
 | `SMTP_DOMAIN` | `HOST` | The name the app gives itself to the mail server |
