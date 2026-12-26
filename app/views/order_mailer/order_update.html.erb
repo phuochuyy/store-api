@@ -20,7 +20,7 @@
       <td class="amount"><strong><%= @order.money(@order.total_amount) %></strong></td>
     </tr>
   </table>
-  <% if (address = order_address(@order)).any? %>
+  <% if (address = @order.shipping_address_lines).any? %>
     <p>We will ship it to:<br><%= safe_join(address, tag.br) %></p>
   <% end %>
 <% end %>

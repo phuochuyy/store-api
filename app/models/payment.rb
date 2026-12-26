@@ -32,6 +32,7 @@ class Payment < ApplicationRecord
   belongs_to :order
   belongs_to :payment_method
   delegate :offline?, to: :payment_method
+  has_one :invoice, dependent: :restrict_with_error
   has_many :refunds, dependent: :destroy
 
   # Validations
@@ -190,7 +191,10 @@ class Payment < ApplicationRecord
     if new_order_payment_status
       newly_paid = new_order_payment_status == 'paid' && order.can_be_paid?
       order.update!(payment_status: new_order_payment_status)
-      Orders::Notifier.paid(order) if newly_paid
+      if newly_paid
+        Invoices::InvoiceService.issue(order, self)
+        Orders::Notifier.paid(order)
+      end
     end
     return unless completed?
 

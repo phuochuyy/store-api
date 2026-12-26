@@ -11,7 +11,7 @@ Hello <%= @order.customer_name %>,
 <%= label %>: <%= @order.money(amount) %>
 <% end -%>
 Total: <%= @order.money(@order.total_amount) %>
-<% if (address = order_address(@order)).any? -%>
+<% if (address = @order.shipping_address_lines).any? -%>
 
 We will ship it to:
 <%= address.join("\n") %>

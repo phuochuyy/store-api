@@ -8,6 +8,7 @@ class Refund < ApplicationRecord
   ORDER_EVENTS = { 'succeeded' => 'refund_succeeded', 'failed' => 'refund_failed' }.freeze
 
   belongs_to :payment
+  has_one :credit_note, dependent: :restrict_with_error
   belongs_to :requested_by, class_name: 'User', optional: true
 
   validates :amount, numericality: { greater_than: 0 }

@@ -131,6 +131,12 @@ paths:
     "$ref": "./paths/orders.yaml#/order_events"
   "/api/v1/orders/{order_id}/notes":
     "$ref": "./paths/orders.yaml#/order_notes"
+  "/api/v1/orders/{order_id}/invoice":
+    "$ref": "./paths/orders.yaml#/order_invoice"
+  "/api/v1/orders/{order_id}/credit_notes":
+    "$ref": "./paths/orders.yaml#/order_credit_notes"
+  "/api/v1/orders/{order_id}/credit_notes/{id}":
+    "$ref": "./paths/orders.yaml#/order_credit_note"
   "/api/v1/orders/items/{id}":
     "$ref": "./paths/orders.yaml#/order_item_by_id"
   "/api/v1/discounts":
@@ -358,6 +364,8 @@ components:
       "$ref": "./components/schemas.yaml#/OrderItem"
     OrderEvent:
       "$ref": "./components/schemas.yaml#/OrderEvent"
+    CreditNote:
+      "$ref": "./components/schemas.yaml#/CreditNote"
     CheckoutQuote:
       "$ref": "./components/schemas.yaml#/CheckoutQuote"
     CheckoutWarning:

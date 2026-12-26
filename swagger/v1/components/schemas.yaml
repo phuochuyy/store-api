@@ -932,6 +932,38 @@ OrderEvent:
         name:
           type: string
 
+CreditNote:
+  type: object
+  required: [id, number, invoice_number, amount, tax_amount, voided_at, created_at]
+  properties:
+    id:
+      type: integer
+      example: 1
+    number:
+      type: string
+      example: "CN-000001"
+    invoice_number:
+      type: string
+      example: "INV-000001"
+    amount:
+      type: string
+      format: decimal
+      description: "What was refunded, tax included"
+      example: "55.0"
+    tax_amount:
+      type: string
+      format: decimal
+      description: "The tax in that amount"
+      example: "5.0"
+    voided_at:
+      type: string
+      format: date-time
+      nullable: true
+      description: "Set when the refund failed after all. The credit note no longer counts"
+    created_at:
+      type: string
+      format: date-time
+
 # Common schemas
 Pagination:
   type: object
