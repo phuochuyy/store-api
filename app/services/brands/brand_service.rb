@@ -43,8 +43,7 @@ module Brands
 
       def delete_brand(id)
         brand = Brand.find(id)
-        brand.destroy
-        { success: true }
+        brand.destroy ? { success: true } : { success: false, errors: brand.errors.full_messages }
       end
     end
   end

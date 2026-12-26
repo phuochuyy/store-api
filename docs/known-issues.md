@@ -80,3 +80,5 @@ The cause and the fix are described in the pull request, or in the history of th
 | KI-048 | Medium | The same item can be returned several times | #116 |
 | KI-049 | Medium | Cancelling an order or completing a return several times at once restocks the items each time | #118 |
 | KI-050 | Medium | Confirming, shipping or delivering an order, or withdrawing a return, undoes a change made at the same moment, such as a cancellation | #121 |
+| KI-051 | High | Deleting a brand or category deletes its products, and their lines in orders customers have placed | #125 |
+| KI-052 | Medium | After deleting a variant that was ordered, cancelling the order restocks the product instead | #125 |

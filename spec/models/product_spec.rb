@@ -8,7 +8,7 @@ RSpec.describe Product, type: :model do
   describe 'associations' do
     it { should belong_to(:brand) }
     it { should belong_to(:category) }
-    it { should have_many(:order_items).dependent(:destroy) }
+    it { should have_many(:order_items).dependent(:restrict_with_error) }
     it { should have_many(:orders).through(:order_items) }
     it { should have_many(:cart_items).dependent(:destroy) }
     it { should have_many(:carts).through(:cart_items) }

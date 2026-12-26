@@ -44,7 +44,7 @@ module Api
           if @variant.destroy
             render_success(nil, 'Variant deleted successfully')
           else
-            render_error('Failed to delete variant', :unprocessable_content)
+            render_error('Failed to delete variant', :unprocessable_content, @variant.errors.full_messages)
           end
         end
 
