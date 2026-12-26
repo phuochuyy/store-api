@@ -29,16 +29,18 @@ module Products
       end
 
       # Admins search with SQL: the Elasticsearch index only holds active products.
-      def search_products(filters: {}, pagination: {}, viewer: nil)
+      def search_products(filters: {}, pagination: {}, viewer: nil, facets: false)
         in_index = Search::Backend.elasticsearch? && !viewer&.admin?
-        products = search_with_elasticsearch(filters, pagination) if in_index
-        products ||= paginate(apply_search_filters(visible_to(viewer), filters), **pagination)
+        from_index = search_with_elasticsearch(filters, pagination, facets) if in_index
+        products = from_index || paginate(apply_search_filters(visible_to(viewer), filters), **pagination)
 
-        {
+        result = {
           products: products.map { |product| ProductSerializer.new(product).as_json },
           pagination: pagination_meta(products),
           search_query: filters[:search]
         }
+        result[:facets] = facets_of(from_index, filters, viewer) if facets
+        result
       end
 
       def create_product(params)
@@ -72,6 +74,13 @@ module Products
 
       def visible_to(viewer)
         ProductPolicy::Scope.new(viewer, Product).resolve.with_listing_associations
+      end
+
+      def facets_of(from_index, filters, viewer)
+        return Facets.from_elasticsearch(from_index.aggs) if from_index
+
+        products = ProductPolicy::Scope.new(viewer, Product).resolve
+        Facets.from_sql { |*own_filters| apply_search_filters(products, filters.except(*own_filters)) }
       end
 
       def apply_status_filter(products, status)
@@ -142,14 +151,16 @@ module Products
       # Relevance-ranked, typo-tolerant search with the same filters as the SQL search.
       # Returns nil when Elasticsearch cannot answer, and the caller falls back to SQL: an
       # outage of the search cluster degrades search instead of failing the request.
-      def search_with_elasticsearch(filters, pagination)
+      def search_with_elasticsearch(filters, pagination, facets)
+        where = elasticsearch_where(filters)
         results = Product.search(
           filters[:search].presence || '*',
           fields: ELASTICSEARCH_FIELDS,
-          where: elasticsearch_where(filters),
+          where: where,
           includes: Product::LISTING_INCLUDES,
           scope_results: ->(products) { products.merge(Product.active) }, # the index may lag behind
-          **pagination_options(**pagination)
+          **pagination_options(**pagination),
+          **(facets ? Facets.elasticsearch_options(where) : {})
         )
         results.to_a # run the query here so connection errors are rescued below
         results
@@ -160,7 +171,7 @@ module Products
 
       def elasticsearch_where(filters)
         {
-          brand_id: filters[:brand_id].presence&.to_i,
+          brand_id: (Array.wrap(filters[:brand_id]).map(&:to_i) if filters[:brand_id].present?),
           category_id: (Category.branch(filters[:category_id]).ids if filters[:category_id].present?),
           price: elasticsearch_price_range(filters),
           in_stock: (true if in_stock_requested?(filters[:in_stock]))
