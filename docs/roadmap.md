@@ -11,7 +11,7 @@ The goal is a small but real shop: a customer picks a variant, checks out, pays,
 | 3 · Observability | Done |
 | **4 · Towards services** | **In progress** |
 | 5 · DynamoDB | Done |
-| 6 · Containers and infrastructure as code | |
+| **6 · Containers and infrastructure as code** | **In progress** |
 
 Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phase 4.
 
@@ -67,9 +67,9 @@ The [revoked tokens](architecture.md#authentication) are in DynamoDB: they are r
 
 ## Phase 6 · Containers and infrastructure as code
 
-- A production image (multi-stage, not root) for the store and the notification service, a Sidekiq worker, and images pushed to GHCR from `main`.
-- A Helm chart on kind.
-- Terraform against LocalStack, a Packer image, and an Ansible playbook for a virtual machine.
+1. **Images.** Done: [one each](operations.md#images) for the store and the notification service, a Sidekiq worker, and a push to GHCR from `main`.
+2. A Helm chart on kind.
+3. Terraform against LocalStack, a Packer image, and an Ansible playbook for a virtual machine.
 
 ## Not planned
 
