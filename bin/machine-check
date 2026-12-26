@@ -4,7 +4,7 @@
 #
 #   TAG=local bin/machine-check
 #
-# It needs Docker, QEMU with KVM, and Ansible.
+# It needs Docker, QEMU with KVM, Ansible and the AWS CLI.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,11 +14,16 @@ image=$PWD/tmp/machine/store-api.qcow2
 work=$(mktemp -d)
 finish() {
   status=$?
-  [ $status -eq 0 ] || tail -n 30 "$work/console.log" 2>/dev/null || true
+  if [ $status -ne 0 ]; then
+    tail -n 30 "$work/console.log" || true
+    machine 'sudo journalctl -u store-api-backup --no-pager | tail -20; sudo docker logs --tail 20 store-api-web-1' || true
+  fi
   kill "$(cat "$work/qemu.pid" 2>/dev/null)" "${server:-}" 2>/dev/null || true
+  docker rm -f $s3 >/dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap finish EXIT
+s3=store_api_machine_check_s3 # LocalStack in place of S3, for the backup
 
 echo '- The machine starts'
 ssh-keygen -q -t ed25519 -N '' -f "$work/key"
@@ -39,6 +44,7 @@ machine() { ssh "${options[@]}" -i "$work/key" -p 2222 debian@127.0.0.1 "$@"; }
 wait_for_machine() { timeout 90 bash -c "until $(declare -p options work | tr '\n' ';') $(declare -f machine); machine true 2>/dev/null; do sleep 1; done"; }
 wait_for_machine
 
+export AWS_REGION=us-east-1 AWS_ENDPOINT_URL=http://10.0.2.2:4566 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test
 # shellcheck disable=SC2016
 shop_name='"A\B" ${HOME} $5 #1' # hard to write in a file for Docker Compose
 cat >"$work/inventory.yml" <<YAML
@@ -49,6 +55,9 @@ shop:
     ansible_ssh_private_key_file: $work/key
     ansible_ssh_common_args: ${options[*]}
     shop_settings: { HOST: localhost, SHOP_NAME: '$shop_name' }
+    backup_settings:
+      { BACKUP_BUCKET: copies, AWS_REGION: $AWS_REGION, AWS_ENDPOINT_URL: "$AWS_ENDPOINT_URL",
+        AWS_ACCESS_KEY_ID: $AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY }
 YAML
 playbook() {
   ANSIBLE_CONFIG=deploy/ansible/ansible.cfg ansible-playbook -i "$work/inventory.yml" "deploy/ansible/$1.yml" \
@@ -73,4 +82,28 @@ before=$(machine cat /proc/sys/kernel/random/boot_id)
 machine sudo reboot || true
 until now=$(machine cat /proc/sys/kernel/random/boot_id 2>/dev/null) && [ "$now" != "$before" ]; do sleep 1; done
 timeout 120 bash -c 'until curl -fsk --max-time 5 https://localhost:8443/health/all; do sleep 1; done' >/dev/null
+bin/check-shop https://localhost:8443 --insecure
+
+echo '- A backup brings back a shop that was lost'
+shop() { curl -sk --max-time 10 -H 'Content-Type: application/json' "https://localhost:8443/api/v1/auth/$1" "${@:2}"; }
+register() {
+  shop register -d '{"name": "Backup Test", "first_name": "Backup", "last_name": "Test", "email": "'"$1"'@example.com",
+    "password": "password123", "password_confirmation": "password123"}' | jq -er .data.token
+}
+can_sign_in() { shop login -d '{"email": "'"$1"'@example.com", "password": "password123"}' | jq -e .success >/dev/null; }
+docker run -d --name $s3 -e SERVICES=s3 -p 127.0.0.1:4566:4566 localstack/localstack:4.14.0 >/dev/null
+until docker exec $s3 awslocal s3 mb s3://copies >/dev/null 2>&1; do sleep 1; done
+# The shop takes three registrations an hour from one address, and the checks above used them.
+machine "cd /opt/store-api && sudo docker compose exec -T redis redis-cli -a \$(sudo grep -oP '^REDIS_PASSWORD=\K.*' .env) FLUSHALL" >/dev/null 2>&1
+register before >/dev/null
+machine sudo systemctl start store-api-backup
+token=$(register after)
+# As on a new server: no databases, and other passwords
+machine 'cd /opt/store-api && sudo docker compose down -v 2>/dev/null && sudo rm secrets .env*'
+playbook shop >/dev/null
+playbook restore -e "backup=$(docker exec $s3 awslocal s3 ls s3://copies | grep -oP 'PRE \K[^/]+')"
+can_sign_in before
+! can_sign_in after || exit 1
+[ "$(shop me -H "Authorization: Bearer $token" -o /dev/null -w '%{http_code}')" = 401 ]
+[ "$(shop me -H "Authorization: Bearer $(register new)" -o /dev/null -w '%{http_code}')" = 200 ]
 bin/check-shop https://localhost:8443 --insecure

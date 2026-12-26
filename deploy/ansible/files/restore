@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Replaces the databases with the copies in a folder. What happened in the shop since then is gone. restore.yml gets
+# the copies and calls this.
+#
+# The databases that are replaced stay, as ..._replaced, until the next time.
+set -euo pipefail
+folder=$(realpath "$1")
+cd "$(dirname "$0")"
+
+database() { docker compose exec -T db sh -c "$1"' -U "$POSTGRES_USER" "$@"' -- "${@:2}"; }
+sql() { database psql -v ON_ERROR_STOP=1 -qAt "$@"; }
+databases=(store_api_production store_notifications_production)
+
+docker compose up -d --wait db redis dynamodb
+
+echo 'Restore next to the databases in use'
+for db in "${databases[@]}"; do
+  database 'dropdb --force --if-exists' "${db}_restored"
+  database createdb "${db}_restored"
+  database pg_restore --exit-on-error -d "${db}_restored" <"$folder/$db.dump"
+
+  # An id that was given out since then must not be given to somebody else: tokens, Stripe and PayPal still know it.
+  sql -d "${db}_restored" -c "SELECT setval(format('%I.%I', schemaname, sequencename), coalesce(last_value, 0) + 1000000)
+    FROM pg_sequences" >/dev/null
+done
+# Otherwise a session that was ended since then would work again.
+sql -d store_api_production_restored -c 'UPDATE users SET token_version = token_version + 1000'
+
+echo 'Put them in place'
+docker compose stop web sidekiq notifications
+for db in "${databases[@]}"; do
+  database 'dropdb --force --if-exists' "${db}_replaced"
+  exists=$(sql -d postgres -c "SELECT count(*) FROM pg_database WHERE datname = '$db'")
+  [ "$exists" = 0 ] || sql -d postgres -c "ALTER DATABASE $db RENAME TO ${db}_replaced"
+  sql -d postgres -c "ALTER DATABASE ${db}_restored RENAME TO $db"
+done
+# The cache and the waiting jobs belong to what was replaced.
+docker compose exec -T redis redis-cli --no-auth-warning -a "$(grep -oP '^REDIS_PASSWORD=\K.*' .env)" FLUSHALL >/dev/null
+
+echo 'Start the shop'
+# The copy may be older than this version.
+docker compose run --rm migrate >/dev/null
+docker compose run --rm notifications_migrate >/dev/null
+docker compose up -d --no-build --wait --wait-timeout 180 web sidekiq notifications proxy

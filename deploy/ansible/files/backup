@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Copies the databases to S3. A copy only counts once it has been restored into an empty database. systemd runs this
+# every night (store-api-backup.timer); by hand: systemctl start store-api-backup
+set -euo pipefail
+cd "$(dirname "$0")"
+# shellcheck source=/dev/null
+set -a && . ./backup.env && set +a
+
+name=$(date -u +%Y-%m-%dT%H-%M-%SZ)
+folder=$(mktemp -d /var/tmp/store-api-backup.XXXXXX)
+database() { docker compose exec -T db sh -c "$1"' -U "$POSTGRES_USER" "$@"' -- "${@:2}"; }
+finish() {
+  database 'dropdb --force --if-exists' backup_check >/dev/null 2>&1 || true
+  rm -rf "$folder"
+}
+trap finish EXIT
+
+for db in store_api_production store_notifications_production; do
+  database pg_dump -Fc "$db" >"$folder/$db.dump"
+
+  database 'dropdb --force --if-exists' backup_check 2>/dev/null
+  database createdb backup_check
+  database pg_restore --exit-on-error -d backup_check <"$folder/$db.dump"
+  [ "$(database psql -d backup_check -Atc 'SELECT count(*) > 0 FROM schema_migrations')" = t ]
+done
+
+aws s3 cp --only-show-errors --recursive "$folder" "s3://$BACKUP_BUCKET/$name"
+echo "Saved as $name ($(du -sh "$folder" | cut -f1))"
+
+# Tells a service such as healthchecks.io, which complains when it hears nothing.
+[ -z "${BACKUP_PING_URL:-}" ] || curl -fsS --max-time 10 --retry 3 -o /dev/null "$BACKUP_PING_URL"

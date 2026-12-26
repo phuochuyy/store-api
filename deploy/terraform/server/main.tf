@@ -8,7 +8,7 @@ terraform {
 }
 
 variable "name" { type = string }
-variable "policy_arn" { type = string }
+variable "policy_arns" { type = map(string) }
 variable "instance_type" { type = string }
 variable "disk_size" { type = number }
 variable "ssh_key" { type = string }
@@ -101,8 +101,9 @@ resource "aws_iam_role" "this" {
 }
 
 resource "aws_iam_role_policy_attachment" "this" {
+  for_each   = var.policy_arns
   role       = aws_iam_role.this.name
-  policy_arn = var.policy_arn
+  policy_arn = each.value
 }
 
 resource "aws_iam_instance_profile" "this" {
