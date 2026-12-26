@@ -75,8 +75,8 @@ docker compose -f docker-compose.prod.yml up -d
 It starts PostgreSQL, Redis and the web server, and migrates the database on start. It is not ready for real traffic:
 
 - The [Dockerfile](../Dockerfile) builds a development image that runs as root.
-- There is no Sidekiq worker, so jobs and emails are queued and never run. A refund the gateway did not finish is not retried.
-- `wallet` payments are refused, because they are only simulated.
+- There is no Sidekiq worker, so jobs and emails are queued and never run. Unpaid orders do not expire, and a refund the gateway did not finish is not retried.
+- Online payments are refused for a gateway without credentials.
 - No SMTP server is configured.
 
 ## Health checks
@@ -117,6 +117,7 @@ Sidekiq runs them; [schedule.yml](../config/schedule.yml) holds the cron schedul
 |---|---|
 | `JwtCleanupJob` | 02:00 daily |
 | `IdempotencyKeyCleanupJob` | 03:00 daily |
+| `ExpireUnpaidOrdersJob` | Every 5 minutes |
 | `RetryPendingRefundsJob` | Every 10 minutes |
 | `StockAlertNotificationJob` | When a stock alert is raised |
 

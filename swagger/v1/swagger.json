@@ -7999,8 +7999,7 @@
                 "stripe",
                 "paypal",
                 "bank_transfer",
-                "cash_on_delivery",
-                "wallet"
+                "cash_on_delivery"
               ]
             }
           }
@@ -8832,7 +8831,7 @@
           "Payments"
         ],
         "summary": "Create payment",
-        "description": "Pay for an order.\n\n**stripe**: the payment is `processing` and the answer has a `client_secret`. The browser pays with it (Stripe.js), and the order is paid once Stripe's webhook arrives. Asking again answers the same payment, also after a declined card. Without a Stripe key the payment is simulated.\n\n**paypal**: the payment is `processing` and the answer has an `approval_url`, where the customer approves it. PayPal then sends the customer back to the shop. Asking again at that point takes the money; if nobody asks, PayPal's webhook does. Without PayPal credentials the payment is simulated.\n\n**wallet**: simulated. The payment is completed and the order paid at once.\n\n**cash_on_delivery, bank_transfer**: paid outside the app. The payment stays pending and the order unpaid until an admin confirms the money arrived with POST /api/v1/payments/{id}/confirm.\n\nChoosing another method cancels the online payment under way.",
+        "description": "Pay for an order.\n\n**stripe**: the payment is `processing` and the answer has a `client_secret`. The browser pays with it (Stripe.js), and the order is paid once Stripe's webhook arrives. Asking again answers the same payment, also after a declined card. Without a Stripe key the payment is simulated.\n\n**paypal**: the payment is `processing` and the answer has an `approval_url`, where the customer approves it. PayPal then sends the customer back to the shop. Asking again at that point takes the money; if nobody asks, PayPal's webhook does. Without PayPal credentials the payment is simulated.\n\n**cash_on_delivery, bank_transfer**: paid outside the app. The payment stays pending and the order unpaid until an admin confirms the money arrived with POST /api/v1/payments/{id}/confirm.\n\nChoosing another method cancels the online payment under way.",
         "security": [
           {
             "bearerAuth": []
@@ -18055,8 +18054,7 @@
               "stripe",
               "paypal",
               "bank_transfer",
-              "cash_on_delivery",
-              "wallet"
+              "cash_on_delivery"
             ],
             "example": "stripe"
           },
@@ -18120,8 +18118,7 @@
               "stripe",
               "paypal",
               "bank_transfer",
-              "cash_on_delivery",
-              "wallet"
+              "cash_on_delivery"
             ],
             "example": "stripe"
           }
@@ -18150,8 +18147,7 @@
                   "stripe",
                   "paypal",
                   "bank_transfer",
-                  "cash_on_delivery",
-                  "wallet"
+                  "cash_on_delivery"
                 ],
                 "example": "stripe"
               },

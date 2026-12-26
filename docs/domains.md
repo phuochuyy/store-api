@@ -10,7 +10,7 @@
 | **Inventory** | `StockMovement`, `StockAlert` | `stock_alerts/` | Movements and alerts exist for products, not for variants |
 | **Cart, checkout** | `Cart`, `CartItem`, `IdempotencyKey` | `carts/`, `checkout/` | |
 | **Orders** | `Order`, `OrderItem` | `orders/` | |
-| **Payments** | `Payment`, `Refund`, `PaymentMethod`, `PaymentWebhookEvent` | `payments/` | **`wallet` is simulated** |
+| **Payments** | `Payment`, `Refund`, `PaymentMethod`, `PaymentWebhookEvent` | `payments/` | Simulated without credentials |
 | **Pricing** | `Discount`, `Coupon`, `Promotion` | `discounts/` | |
 | **Shipping, tax** | `ShippingZone`, `ShippingMethod`, `ShippingZoneMethod`, `TaxRate` | `shipping/`, `tax/` | An item takes its most specific tax rate: category, then region, then country |
 | **Returns** | `ReturnRequest`, `ReturnItem` | `returns/` | |
@@ -109,11 +109,12 @@ stateDiagram-v2
 
 ## Payments
 
-- **Online** (`stripe`, `paypal`, `wallet`): [gateways.rb](../app/services/payments/gateways.rb) picks an adapter. `stripe` and `paypal` are real once their [credentials](operations.md) are set. Otherwise, and for `wallet`, `FakeGateway` accepts everything at once without moving money. It is refused in production.
+- **Online** (`stripe`, `paypal`): [gateways.rb](../app/services/payments/gateways.rb) picks an adapter. A gateway is real once its [credentials](operations.md) are set. Otherwise `FakeGateway` accepts everything at once without moving money. It is refused in production.
 - **Stripe:** `POST /payments` creates a PaymentIntent and answers its `client_secret`. The browser pays with it, so card numbers never reach this app. The payment stays `processing` until a webhook reports the outcome. After a decline the customer can try another card on the same payment.
 - **PayPal:** `POST /payments` answers an `approval_url`, where the customer approves the payment. No money moves until the app captures it: when the shop asks again after the customer comes back, or when the webhook arrives. A payment PayPal declines is closed, and the customer starts a new one.
 - **One online payment at a time:** asking again answers the same payment, and choosing another method cancels it at the gateway first. The order's amount is locked meanwhile.
 - **Money that comes too late** (the order was cancelled or paid another way) is refunded by itself.
+- **Unpaid orders expire:** `ExpireUnpaidOrdersJob` cancels a pending order 30 minutes after it was placed, or after its last payment was started. It asks the gateway first, and keeps the order when the money arrived or is on its way. Orders to be paid offline, taken by an admin, or that cost nothing do not expire (`Order.unpaid_since`).
 - **Offline** (`cash_on_delivery`, `bank_transfer`): the payment stays `pending` until an admin confirms the money arrived.
 - **Webhooks** must be signed. An event is applied at most once, and a failure never undoes a completed payment. Without a configured secret every event is refused.
 
