@@ -61,11 +61,16 @@ module Payments
 
           failure_reason = answer[:error] || 'Refused by the gateway' if answer[:status] == 'failed'
           refund.update!(status: answer[:status], failure_reason: failure_reason, processed_at: Time.current)
-          refund.payment.reload.update_refund_status!
+          record_outcome(refund)
         end
       end
 
       private
+
+      def record_outcome(refund)
+        refund.payment.reload.update_refund_status!
+        refund.succeeded? ? Orders::Notifier.refunded(refund) : Orders::Notifier.refund_failed(refund)
+      end
 
       def check_same_amount!(refund, amount)
         return refund if refund.amount == amount

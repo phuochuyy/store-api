@@ -1,0 +1,32 @@
+<h1><%= @title %></h1>
+<p>Hello <%= @order.customer_name %>,</p>
+<p><%= @message %></p>
+<% if @items %>
+  <table>
+    <% @items.each do |item| %>
+      <tr>
+        <td><%= item.quantity %> × <%= order_item_name(item) %></td>
+        <td class="amount"><%= @order.money(item.total_price) %></td>
+      </tr>
+    <% end %>
+    <% order_amounts(@order).each do |label, amount| %>
+      <tr>
+        <td><%= label %></td>
+        <td class="amount"><%= @order.money(amount) %></td>
+      </tr>
+    <% end %>
+    <tr>
+      <td><strong>Total</strong></td>
+      <td class="amount"><strong><%= @order.money(@order.total_amount) %></strong></td>
+    </tr>
+  </table>
+  <% if (address = order_address(@order)).any? %>
+    <p>We will ship it to:<br><%= safe_join(address, tag.br) %></p>
+  <% end %>
+<% end %>
+<% if @type == 'order_shipped' && @order.tracking_number.present? %>
+  <p>
+    <% if @order.carrier.present? %>Carrier: <%= @order.carrier %><br><% end %>
+    <%= link_to 'Track your order', track_order_url(@order.tracking_number) %>
+  </p>
+<% end %>

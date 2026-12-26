@@ -316,4 +316,17 @@ RSpec.describe 'Returns API', type: :request do
       end
     end
   end
+
+  # KI-050: the request loads the return just before an admin completes it.
+  it 'cannot be cancelled once it was completed at the same moment' do
+    return_request = create_return_request(status: 'approved')
+    allow_any_instance_of(Api::V1::ReturnsController).to receive(:set_return_request).and_wrap_original do |load|
+      load.call
+      ReturnRequest.find(return_request.id).update!(status: 'completed')
+    end
+    patch "/api/v1/returns/#{return_request.id}/cancel", headers: auth_headers(customer)
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(return_request.reload).to be_completed
+  end
 end

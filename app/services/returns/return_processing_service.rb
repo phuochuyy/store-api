@@ -60,6 +60,24 @@ module Returns
         }
       end
 
+      # @return [Boolean] false when the return is not waiting for a decision
+      def approve(return_request, admin_notes: nil)
+        return_request.with_lock do
+          return_request.approve!(admin_notes: admin_notes).tap do |approved|
+            Orders::Notifier.return_approved(return_request) if approved
+          end
+        end
+      end
+
+      # @return [Boolean] false when the return is not waiting for a decision
+      def reject(return_request, rejection_reason)
+        return_request.with_lock do
+          return_request.reject!(rejection_reason).tap do |rejected|
+            Orders::Notifier.return_rejected(return_request) if rejected
+          end
+        end
+      end
+
       # Process an approved return request
       # @param return_request [ReturnRequest] The return request to process
       # @param processed_by [User] Admin user processing the return
@@ -84,6 +102,7 @@ module Returns
 
           # Mark as completed
           return_request.complete!
+          Orders::Notifier.return_completed(return_request)
         end
         return { success: false, error: 'Return request must be approved' } unless settlement
 

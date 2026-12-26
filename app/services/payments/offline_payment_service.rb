@@ -25,9 +25,12 @@ module Payments
           return true if payment.refunded?
           return false unless payment.completed?
 
-          payment.refunds.create!(amount: payment.amount, status: 'succeeded', idempotency_key: 'manual',
-                                  reason: 'Returned outside the app', requested_by: admin, processed_at: Time.current)
+          refund = payment.refunds.create!(amount: payment.amount, status: 'succeeded', idempotency_key: 'manual',
+                                           reason: 'Returned outside the app', requested_by: admin,
+                                           processed_at: Time.current)
           payment.update_refund_status!
+          Orders::Notifier.refunded(refund)
+          true
         end
       end
 

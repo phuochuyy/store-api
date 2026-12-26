@@ -11,18 +11,20 @@ module Orders
         return { success: false, error: 'Order not found' } unless order
         return { success: false, error: 'User not found' } unless confirmed_by
 
-        validation_result = validate_order_for_confirmation(order)
-        return validation_result unless validation_result[:success]
+        # Locked, so that this cannot overwrite a cancellation made at the same moment.
+        validation_result = nil
+        order.with_lock do
+          validation_result = validate_order_for_confirmation(order)
+          next unless validation_result[:success]
 
-        # Perform confirmation in transaction
-        ActiveRecord::Base.transaction do
           order.update!(status: 'confirmed', confirmed_at: Time.current)
 
-          create_confirmation_notification(order, confirmed_by)
+          Notifier.confirmed(order, by: confirmed_by)
 
           # Log the confirmation action
           Rails.logger.info "Order #{order.id} confirmed by user #{confirmed_by.id}"
         end
+        return validation_result unless validation_result[:success]
 
         { success: true, message: 'Order confirmed successfully' }
       rescue StandardError => e
@@ -75,43 +77,6 @@ module Orders
       # @return [Array] Items whose product no longer exists
       def check_item_availability(order)
         order.order_items.reject(&:product).map { |item| "Product ID #{item.product_id}" }
-      end
-
-      # @param order [Order] The confirmed order
-      # @param confirmed_by [User] The user who confirmed the order
-      def create_confirmation_notification(order, confirmed_by)
-        if order.user
-          Notification.create!(
-            user: order.user,
-            notification_type: 'order_confirmed',
-            title: 'Order Confirmed',
-            message: "Your order ##{order.id} has been confirmed and is being processed.",
-            metadata: {
-              order_id: order.id,
-              confirmed_by: confirmed_by.name,
-              confirmed_at: Time.current.iso8601
-            }
-          )
-        end
-
-        admin_users = User.where(role: 'admin')
-        admin_users.each do |admin|
-          next if admin.id == confirmed_by.id # Don't notify the person who confirmed
-
-          Notification.create!(
-            user: admin,
-            notification_type: 'order_confirmed_admin',
-            title: 'Order Confirmed',
-            message: "Order ##{order.id} has been confirmed by #{confirmed_by.name}.",
-            metadata: {
-              order_id: order.id,
-              confirmed_by: confirmed_by.name,
-              confirmed_at: Time.current.iso8601,
-              customer_name: order.customer_name,
-              total_amount: order.total_amount
-            }
-          )
-        end
       end
     end
   end

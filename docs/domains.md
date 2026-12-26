@@ -14,7 +14,7 @@
 | **Pricing** | `Discount`, `Coupon`, `Promotion` | `discounts/` | |
 | **Shipping, tax** | `ShippingZone`, `ShippingMethod`, `ShippingZoneMethod`, `TaxRate` | `shipping/`, `tax/` | An item takes its most specific tax rate: category, then region, then country |
 | **Returns** | `ReturnRequest`, `ReturnItem` | `returns/` | |
-| **Notifications** | `Notification` | None: each domain creates its own | In-app only. The only emails are account verification and password reset |
+| **Notifications** | `Notification` | [notifier.rb](../app/services/orders/notifier.rb) for orders, payments and returns; the others create their own | See [who is told what](#who-is-told-what) |
 | **Statistics** | None | None | Queries are in the [controller](../app/controllers/api/v1/statistics_controller.rb). Revenue leaves out cancelled orders |
 
 ## Data model
@@ -67,7 +67,7 @@ Total = subtotal − discount + shipping + tax. Tax is computed on the price bef
 
 `POST /orders` is for admins, to enter an order by hand for a customer (`order.user_id`). Such an order has no shipping cost, tax, address or discount.
 
-Placing an order creates no payment and sends no notification.
+Placing an order creates no payment.
 
 ## Discounts
 
@@ -143,6 +143,20 @@ stateDiagram-v2
   processing --> completed: restock and refund
 ```
 
+## Who is told what
+
+| Event | Customer | Administrators |
+|---|---|---|
+| Order placed, order paid, money refunded | Email and in-app | |
+| Order confirmed | In-app | In-app |
+| Order shipped, delivered or cancelled | Email and in-app | In-app, except who did it. Not when the order expired |
+| Refund failed | | In-app |
+| Return approved, rejected or completed | Email and in-app | |
+
+- [notifier.rb](../app/services/orders/notifier.rb) sends all of these; the words are in [en.yml](../config/locales/en.yml), under `order_updates`.
+- In-app notifications are saved in the transaction of the change. Emails are queued once it has committed, and one that cannot be queued is reported to Sentry without failing the change.
+- Emails go to the order's address (`customer_email`), so an order without an account gets them too.
+
 ## Coupling
 
 What ties the domains together today, and would have to change to split the monolith.
@@ -154,5 +168,6 @@ What ties the domains together today, and would have to change to split the mono
 | Payment → order | Model callback | Medium: a domain event |
 | Cancellation and returns → payment | Direct call | Medium: a domain event |
 | Stock → alerts | Model callback | Medium |
-| Every domain → notifications | Direct `Notification.create!` | Easy: the first candidate |
+| Orders, payments, returns → notifications | One direct call each, to `Orders::Notifier` | Easy: the first candidate |
+| Stock, reviews → notifications | Direct `Notification.create!` | Easy |
 | Product → search index | Background job | Easy: already asynchronous |

@@ -79,3 +79,4 @@ The cause and the fix are described in the pull request, or in the history of th
 | KI-047 | High | After one partial refund the rest of a payment is never refunded | #116 |
 | KI-048 | Medium | The same item can be returned several times | #116 |
 | KI-049 | Medium | Cancelling an order or completing a return several times at once restocks the items each time | #118 |
+| KI-050 | Medium | Confirming, shipping or delivering an order, or withdrawing a return, undoes a change made at the same moment, such as a cancellation | #121 |

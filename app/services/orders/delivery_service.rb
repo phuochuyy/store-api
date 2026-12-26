@@ -13,11 +13,12 @@ module Orders
         return { success: false, error: 'Order not found' } unless order
         return { success: false, error: 'User not found' } unless delivered_by
 
-        validation_result = validate_order_for_delivery(order)
-        return validation_result unless validation_result[:success]
+        # Locked, so that this cannot overwrite a cancellation made at the same moment.
+        validation_result = nil
+        order.with_lock do
+          validation_result = validate_order_for_delivery(order)
+          next unless validation_result[:success]
 
-        # Perform delivery in transaction
-        ActiveRecord::Base.transaction do
           order.update!(
             status: 'delivered',
             delivered_at: Time.current,
@@ -25,11 +26,12 @@ module Orders
             delivery_signature: delivery_signature
           )
 
-          create_delivery_notification(order, delivered_by, delivery_notes)
+          Notifier.delivered(order, by: delivered_by)
 
           # Log the delivery action
           Rails.logger.info "Order #{order.id} delivered by user #{delivered_by.id}. Notes: #{delivery_notes}"
         end
+        return validation_result unless validation_result[:success]
 
         { success: true, message: 'Order delivered successfully' }
       rescue StandardError => e
@@ -63,41 +65,6 @@ module Orders
         end
 
         { success: true }
-      end
-
-      # @param order [Order] The delivered order
-      # @param delivered_by [User] The user who delivered the order
-      # @param delivery_notes [String] Delivery notes
-      def create_delivery_notification(order, delivered_by, delivery_notes)
-        if order.user
-          Notification.create!(
-            user: order.user,
-            notification_type: 'order_delivered',
-            title: 'Order Delivered',
-            message: "Your order ##{order.id} has been delivered successfully!",
-            metadata: {
-              order_id: order.id,
-              delivered_at: order.delivered_at.iso8601,
-              delivered_by: delivered_by.name,
-              delivery_notes: delivery_notes
-            }
-          )
-        end
-
-        User.admin.where.not(id: delivered_by.id).find_each do |admin|
-          Notification.create!(
-            user: admin,
-            notification_type: 'order_delivered_admin',
-            title: 'Order Delivered',
-            message: "Order ##{order.id} has been delivered by #{delivered_by.name}",
-            metadata: {
-              order_id: order.id,
-              delivered_at: order.delivered_at.iso8601,
-              delivered_by: delivered_by.name,
-              delivery_notes: delivery_notes
-            }
-          )
-        end
       end
     end
   end

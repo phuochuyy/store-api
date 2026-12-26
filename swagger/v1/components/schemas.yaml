@@ -560,7 +560,7 @@ Notification:
       example: 1
     notification_type:
       type: string
-      enum: [stock_alert, order_update, order_confirmed, order_cancelled, order_shipped, order_delivered, order_confirmed_admin, order_cancelled_admin, order_shipped_admin, order_delivered_admin, payment_update, system_alert, promotion, review_approved, review_rejected, wishlist_reminder, price_drop, product_available, password_reset_success, account_deactivated, order_reminder]
+      enum: [stock_alert, order_update, order_placed, order_confirmed, order_cancelled, order_shipped, order_delivered, order_confirmed_admin, order_cancelled_admin, order_shipped_admin, order_delivered_admin, payment_update, payment_received, order_refunded, refund_failed_admin, return_approved, return_rejected, return_completed, system_alert, promotion, review_approved, review_rejected, wishlist_reminder, price_drop, product_available, password_reset_success, account_deactivated, order_reminder]
       example: "order_shipped"
     title:
       type: string

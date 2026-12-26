@@ -229,6 +229,11 @@ class Order < ApplicationRecord
 
   # Any order that is not cancelled can be paid until a payment succeeds, whatever its
   # fulfillment status (cash on delivery is paid after shipping).
+  # @return [String] An amount in the currency of the order, such as "1,234.50 USD"
+  def money(amount)
+    ActiveSupport::NumberHelper.number_to_currency(amount, format: "%n #{currency}")
+  end
+
   def can_be_paid?
     !cancelled? && (unpaid? || payment_failed?)
   end
