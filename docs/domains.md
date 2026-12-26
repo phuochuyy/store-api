@@ -234,8 +234,8 @@ What ties the domains together today, and would have to change to split the mono
 
 | Connection | How | To split it |
 |---|---|---|
-| Order → stock | Same transaction, row locks | Hard: needs a saga or a stock reservation |
-| Checkout → cart, shipping, tax, discount | Same transaction | Hard, for the same reason |
+| Order → stock | Same transaction, row locks | Hard: see [the design](stock-service.md) |
+| Checkout → cart, shipping, tax, discount | Same transaction | Hard, for the same reason, and nothing would be gained |
 | Payment → order | Model callback | Medium: a domain event |
 | Cancellation and returns → payment | Direct call | Medium: a domain event |
 | Stock → alerts | Model callback | Medium |

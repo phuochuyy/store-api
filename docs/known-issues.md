@@ -12,6 +12,8 @@ A log of bugs found while working on the project. The code, specs and commits re
 ## Open
 
 - **KI-056, Low.** `POST /api/v1/auth/register` also accepts the fields inside a `user` object, but always answers 400 to it: `params.expect(user: [permitted_params])` in `AuthController#user_params` asks for a list of users. The documented form, without `user`, works.
+- **KI-061, Medium.** An administrator who changes a product's or variant's stock overwrites what was sold since they opened the page. `PATCH /products/:id` takes the new `stock_quantity` as it is: with 10 in stock, 3 are sold, the administrator adds 5 and sends 15, and 15 is saved instead of 12. The change is not in `stock_movements` either.
+- **KI-062, Low.** A return is completed even when its items could not be put back in stock. `ReturnProcessingService#restore_stock` ignores that `Product#add_stock` answers `false`, for example when the product no longer passes its validations. Variants raise, so they are not affected. The error is reported, but the stock stays too low. A cancellation stops instead.
 
 To add one, take the next number and describe here where the bug is, how to reproduce it and what it causes. Once it is fixed, move it to the table below. Keep the row: its number is used elsewhere.
 
