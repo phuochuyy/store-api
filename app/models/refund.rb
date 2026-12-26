@@ -3,6 +3,10 @@
 # Money given back on a payment (see Payments::RefundService). A payment can have several, up to its
 # amount. A pending refund has no final answer from the gateway yet; its amount is held.
 class Refund < ApplicationRecord
+  include RecordsOrderHistory
+
+  ORDER_EVENTS = { 'succeeded' => 'refund_succeeded', 'failed' => 'refund_failed' }.freeze
+
   belongs_to :payment
   belongs_to :requested_by, class_name: 'User', optional: true
 
@@ -10,4 +14,14 @@ class Refund < ApplicationRecord
   validates :idempotency_key, presence: true
 
   enum :status, { pending: 'pending', succeeded: 'succeeded', failed: 'failed' }
+
+  private
+
+  def order_of_history
+    payment.order
+  end
+
+  def order_event_details
+    { refund_id: id, payment_id: payment_id, amount: amount, currency: payment.currency }
+  end
 end

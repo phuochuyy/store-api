@@ -25,7 +25,7 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 | E2 | Checkout from the cart | Done |
 | E3 | Real payments | Done, except for the runs below |
 | E4 | [Order emails](domains.md#who-is-told-what) and cart reminders | Done, except for sending through a real SMTP server |
-| E5 | Order history: an `order_events` row in the same transaction as every order and payment change, plus notes by admins. Invoices as PDF, numbered from a database sequence; credit notes for refunds | A full order has every event in order, and invoice numbers never collide |
+| **E5** | **Invoices.** Done: [order history](domains.md#order-history) with notes by admins. Left: invoices as PDF, numbered from a database sequence, and credit notes for refunds | Invoice numbers never collide |
 | E6 | Catalog: draft, active and archived products; slugs and SEO fields; a category tree up to 3 levels. A brand or category with products cannot be deleted | No public endpoint shows a draft |
 
 E5 and E6 can be done in any order.

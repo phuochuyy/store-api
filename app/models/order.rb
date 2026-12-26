@@ -13,6 +13,13 @@
 #
 
 class Order < ApplicationRecord
+  include RecordsOrderHistory
+
+  ORDER_EVENTS = {
+    'pending' => 'order_placed', 'confirmed' => 'order_confirmed', 'shipped' => 'order_shipped',
+    'delivered' => 'order_delivered', 'cancelled' => 'order_cancelled'
+  }.freeze
+
   belongs_to :user, optional: true
   belongs_to :cart, optional: true
   belongs_to :discount, optional: true
@@ -23,6 +30,7 @@ class Order < ApplicationRecord
   has_many :payments, dependent: :destroy
   has_many :coupons, dependent: :nullify
   has_many :return_requests, dependent: :destroy
+  has_many :events, class_name: 'OrderEvent', dependent: :delete_all
 
   validates :customer_name, presence: true
   validates :customer_email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
@@ -227,13 +235,13 @@ class Order < ApplicationRecord
     successful_payments.sum(:amount)
   end
 
-  # Any order that is not cancelled can be paid until a payment succeeds, whatever its
-  # fulfillment status (cash on delivery is paid after shipping).
   # @return [String] An amount in the currency of the order, such as "1,234.50 USD"
   def money(amount)
     ActiveSupport::NumberHelper.number_to_currency(amount, format: "%n #{currency}")
   end
 
+  # Any order that is not cancelled can be paid until a payment succeeds, whatever its
+  # fulfillment status (cash on delivery is paid after shipping).
   def can_be_paid?
     !cancelled? && (unpaid? || payment_failed?)
   end
@@ -255,6 +263,18 @@ class Order < ApplicationRecord
   end
 
   private
+
+  def order_of_history
+    self
+  end
+
+  def order_event_details
+    case status
+    when 'shipped' then { tracking_number: tracking_number, carrier: carrier }
+    when 'cancelled' then { reason: cancellation_reason }
+    else {}
+    end
+  end
 
   # Why the code cannot be used on this order, or nil.
   def discount_refusal(discount)
