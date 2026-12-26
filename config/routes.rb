@@ -108,6 +108,9 @@ Rails.application.routes.draw do
           resources :items, only: %i[index show create update destroy], controller: 'items'
           resources :events, only: :index, controller: 'events'
           resources :notes, only: :create, controller: 'events'
+          resource :invoice, only: :show
+          get 'credit_notes', to: 'invoices#credit_notes'
+          get 'credit_notes/:id', to: 'invoices#credit_note'
         end
       end
 

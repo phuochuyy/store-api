@@ -53,8 +53,11 @@ module Api
         end
 
         def destroy
-          @order.destroy
-          render_success(nil, 'Order deleted successfully')
+          if @order.destroy
+            render_success(nil, 'Order deleted successfully')
+          else
+            render_error('Order could not be deleted', :unprocessable_content, @order.errors.full_messages)
+          end
         end
 
         def confirm

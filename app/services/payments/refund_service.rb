@@ -69,6 +69,7 @@ module Payments
 
       def record_outcome(refund)
         refund.payment.reload.update_refund_status!
+        Invoices::CreditNoteService.follow(refund)
         refund.succeeded? ? Orders::Notifier.refunded(refund) : Orders::Notifier.refund_failed(refund)
       end
 

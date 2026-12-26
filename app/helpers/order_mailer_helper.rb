@@ -11,13 +11,4 @@ module OrderMailerHelper
       'Tax' => order.tax_amount || 0
     }.reject { |_, amount| amount.zero? }
   end
-
-  # Lines of the address the order was placed with. An order taken by hand has none.
-  def order_address(order)
-    address = order.shipping_address_snapshot || {}
-    [
-      address['full_name'], address['address_line1'], address['address_line2'],
-      address.values_at('city', 'state', 'postal_code').compact_blank.join(', '), address['country']
-    ].compact_blank
-  end
 end

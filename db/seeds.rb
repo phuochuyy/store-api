@@ -9,6 +9,8 @@ end
 
 # Clear existing data
 # Destroy in order to respect foreign key constraints
+CreditNote.delete_all
+Invoice.delete_all
 Coupon.destroy_all
 Payment.destroy_all
 OrderItem.destroy_all

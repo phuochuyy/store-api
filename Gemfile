@@ -53,6 +53,11 @@ gem 'searchkick', '~> 6.2'
 # Payments
 gem 'stripe', '~> 22.0'
 
+# Invoices as PDF
+gem 'matrix' # Prawn 2.4 needs it and does not ask for it
+gem 'prawn', '~> 2.4'
+gem 'prawn-table', '~> 0.2.2'
+
 group :development, :test do
   # Testing
   gem 'bullet'
