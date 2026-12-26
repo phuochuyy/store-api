@@ -55,7 +55,7 @@ class StockAlert < ApplicationRecord
 
   before_validation :set_defaults
   after_create :update_product_alert_status
-  after_create :send_notification_if_needed
+  after_create :tell_administrators, if: :notification_sent?
 
   # Methods
   def severity_level
@@ -122,10 +122,6 @@ class StockAlert < ApplicationRecord
         'dismissed_at' => Time.current.iso8601
       )
     )
-  end
-
-  def mark_notification_sent!
-    update!(notification_sent: true)
   end
 
   def generate_message
@@ -246,7 +242,7 @@ class StockAlert < ApplicationRecord
   def set_defaults
     self.triggered_at ||= Time.current
     self.status ||= 'active'
-    self.notification_sent ||= false
+    self.notification_sent = urgent? if new_record?
     self.message ||= generate_message if product.present?
   end
 
@@ -256,12 +252,14 @@ class StockAlert < ApplicationRecord
     Rails.logger.info "Stock alert created: #{alert_type} for product #{product.name} (ID: #{product.id})"
   end
 
-  def send_notification_if_needed
-    # Only send notifications for critical alerts automatically
-    return unless %w[out_of_stock critical_stock].include?(alert_type)
+  # The administrators hear of these alerts, and find the others in the list.
+  def urgent?
+    out_of_stock? || critical_stock?
+  end
 
-    # Send notification in background to avoid blocking
-    StockAlertNotificationJob.perform_later(self)
+  def tell_administrators
+    alert = slice(:id, :product_id, :alert_type, :severity_level, :current_stock, :threshold, :message)
+    DomainEvent.publish('stock_alert_raised', { stock_alert: alert.merge(product_name: product.name) })
   end
 
 end

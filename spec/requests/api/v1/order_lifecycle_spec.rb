@@ -149,7 +149,7 @@ RSpec.describe 'Order lifecycle', type: :request do
 
     after do
       expect(order.reload).to be_cancelled
-      expect(DomainEvent.order(:id).pluck(:name)).to eq(%w[order_placed order_cancelled])
+      expect(DomainEvent.where("name LIKE 'order%'").order(:id).pluck(:name)).to eq(%w[order_placed order_cancelled])
     end
 
     it 'does not confirm it' do

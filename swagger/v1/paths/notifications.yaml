@@ -46,6 +46,12 @@ notifications:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
+      '503':
+        description: "The notification service is off. The rest of the API works without it"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: "Unauthorized"
         content:
@@ -82,6 +88,12 @@ mark_all_read:
                 message:
                   type: string
                   example: "3 notifications marked as read"
+      '503':
+        description: "The notification service is off. The rest of the API works without it"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: "Unauthorized"
         content:
@@ -125,6 +137,12 @@ notification_by_id:
                 message:
                   type: string
                   example: "Notification retrieved successfully"
+      '503':
+        description: "The notification service is off. The rest of the API works without it"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: "Unauthorized"
         content:
@@ -195,6 +213,12 @@ notification_by_id:
                   example: "Notification updated successfully"
       '422':
         description: "Invalid values"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '503':
+        description: "The notification service is off. The rest of the API works without it"
         content:
           application/json:
             schema:
@@ -273,6 +297,12 @@ notification_by_id:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
+      '503':
+        description: "The notification service is off. The rest of the API works without it"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: "Unauthorized"
         content:
@@ -315,6 +345,12 @@ notification_by_id:
                 message:
                   type: string
                   example: "Notification deleted successfully"
+      '503':
+        description: "The notification service is off. The rest of the API works without it"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: "Unauthorized"
         content:
@@ -364,6 +400,12 @@ mark_read:
                 message:
                   type: string
                   example: "Notification marked as read"
+      '503':
+        description: "The notification service is off. The rest of the API works without it"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: "Unauthorized"
         content:

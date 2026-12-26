@@ -3,7 +3,6 @@ require 'rails_helper'
 RSpec.describe User, type: :model do
   describe 'associations' do
     it { should have_many(:carts).dependent(:destroy) }
-    it { should have_many(:notifications).dependent(:destroy) }
     it { should have_many(:user_addresses).dependent(:destroy) }
     it { should have_many(:password_reset_tokens).dependent(:destroy) }
     it { should have_many(:orders).dependent(:destroy) }

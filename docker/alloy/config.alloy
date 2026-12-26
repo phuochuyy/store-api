@@ -1,8 +1,12 @@
-// Reads the JSON lines of Rails and Sidekiq (lib/logs/json_formatter.rb) and sends them to Loki.
+// Reads the JSON lines of Rails and Sidekiq (lib/logs/json_formatter.rb) and of the notification service, and sends
+// them to Loki.
 
 // Keeps looking for the file: it does not exist before the first start of Rails.
 local.file_match "store_api" {
-	path_targets = [{__path__ = "/var/log/store_api/store_api.jsonl", app = "store-api"}]
+	path_targets = [
+		{__path__ = "/var/log/store_api/store_api.jsonl", app = "store-api"},
+		{__path__ = "/var/log/notifications/notifications.jsonl", app = "store-api"},
+	]
 }
 
 loki.source.file "store_api" {

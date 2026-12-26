@@ -3,7 +3,6 @@ dependencies:
   - '.'
   - 'packs/accounts'
   - 'packs/catalog'
-  - 'packs/notifications'
   - 'packs/pricing'
   - 'packs/shipping'
   - 'packs/tax'

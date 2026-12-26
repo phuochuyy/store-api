@@ -2,7 +2,7 @@ require 'rails_helper'
 
 # The whole purchase through the public API. Each step of phase E extends it.
 RSpec.describe 'Purchase flow', type: :request do
-  include JobHelper
+  include NotificationServiceHelper
 
   let(:customer) { create(:user) }
   let(:admin) { create(:user, :admin) }
@@ -20,6 +20,12 @@ RSpec.describe 'Purchase flow', type: :request do
     public_send(verb, "/api/v1#{path}", params: body&.to_json, headers: auth_headers(as).merge(headers))
     expect(response).to have_http_status(:success), -> { "#{verb.upcase} #{path}: #{response.status} #{response.body}" }
     response.parsed_body['data']
+  end
+
+  # Those that the notification service gets, once the jobs run.
+  def events_told
+    clear_enqueued_jobs # the events are still there
+    events_sent { RelayDomainEventsJob.perform_now }.pluck('name')
   end
 
   it 'cart, preview, checkout, payment, delivery' do
@@ -46,10 +52,7 @@ RSpec.describe 'Purchase flow', type: :request do
     api(:post, "/orders/#{order.id}/ship", as: admin, body: { tracking_number: 'TRK1', carrier: 'UPS' })
     api(:post, "/orders/#{order.id}/deliver", as: admin)
     expect(order.reload).to have_attributes(status: 'delivered', payment_status: 'paid')
-
-    run_jobs
-    expect(ActionMailer::Base.deliveries.last(4).map(&:subject))
-      .to match([/received - /, /Payment received/, /shipped/, /delivered/])
+    expect(events_told).to include('order_placed', 'order_paid', 'order_confirmed', 'order_shipped', 'order_delivered')
 
     history = api(:get, "/orders/#{order.id}/events", as: admin)['events']
     expect(history.map { |event| [event['event'], event.dig('actor', 'id')] }).to eq(

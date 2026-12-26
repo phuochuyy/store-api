@@ -7,4 +7,10 @@ CI.run do
   step 'Security: Gem audit', 'bin/bundler-audit'
   step 'Security: Brakeman code analysis', 'bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error'
   step 'Tests: RSpec', 'bundle exec rspec'
+
+  notifications = 'cd services/notifications && BUNDLE_GEMFILE=Gemfile'
+  step 'Notifications: Setup', "#{notifications} bundle install --quiet && #{notifications} bin/rails db:prepare"
+  step 'Notifications: Gem audit', 'bin/bundler-audit check services/notifications'
+  step 'Notifications: Brakeman', 'bin/brakeman --path services/notifications --quiet --no-pager --exit-on-warn'
+  step 'Notifications: RSpec', "#{notifications} bundle exec rspec"
 end

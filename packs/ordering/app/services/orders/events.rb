@@ -5,11 +5,10 @@ module Orders
   # Call it inside the transaction that makes the change.
   class Events
     class << self
-      # @param by [User, nil] The administrator who did it
-      # @param data [Hash] What only this event has
-      def publish(name, order, by: nil, **data)
+      # @param data [Hash] What only this event has, such as by: the administrator who did it
+      def publish(name, order, **data)
         payload = { order: snapshot(order), **data }
-        payload[:by] = { id: by.id, name: by.name } if by
+        payload[:by] = data[:by]&.slice(:id, :name) if data.key?(:by)
         payload[:order].merge!(contents(order)) if name == 'order_placed'
         DomainEvent.publish(name, payload)
       end

@@ -1,0 +1,10 @@
+default: &default
+  delete_old_events:
+    command: "Event.old.delete_all"
+    schedule: every day at 4am
+  delete_finished_jobs:
+    command: "SolidQueue::Job.clear_finished_in_batches"
+    schedule: every hour at minute 12
+
+development: *default
+production: *default
