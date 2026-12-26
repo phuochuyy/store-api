@@ -1,0 +1,35 @@
+{{/* Runs before anything else is changed. The old version still answers requests meanwhile and must be able to work
+     with the new tables. When a migration fails, the release stops here and the old version goes on. */}}
+{{- range $name, $command := dict "migrate" "bin/rails db:prepare revoked_tokens:create_table" "notifications-migrate" "bin/rails db:prepare" }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+  labels: {{- include "store.labels" $ | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        {{- include "store.selector" $ | nindent 8 }}
+        app.kubernetes.io/component: {{ $name }}
+    spec:
+      {{- include "store.pod" $ | nindent 6 }}
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          command: {{ splitList " " $command | toJson }}
+          {{- include "store.container" $ | nindent 10 }}
+          {{- if eq $name "migrate" }}
+          image: {{ include "store.image" $ }}
+          {{- include "store.env" $ | nindent 10 }}
+          {{- else }}
+          image: {{ include "store.notificationsImage" $ }}
+          {{- include "store.notificationsEnv" $ | nindent 10 }}
+          {{- end }}
+{{- end }}

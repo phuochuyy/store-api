@@ -1,0 +1,111 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-web
+  labels: {{- include "store.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.web.replicas }}
+  selector:
+    matchLabels: &labels
+      {{- include "store.selector" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      {{- include "store.pod" . | nindent 6 }}
+      containers:
+        - name: web
+          image: {{ include "store.image" . }}
+          {{- include "store.container" . | nindent 10 }}
+          {{- include "store.env" . | nindent 10 }}
+          ports:
+            - { name: http, containerPort: 3000 }
+          # Not /health/all: without DynamoDB, for example, every web server would be taken out, although guests can
+          # still use the shop.
+          startupProbe: &probe
+            httpGet: { path: /api/v1/health, port: http }
+            periodSeconds: 2
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            <<: *probe
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            <<: *probe
+            periodSeconds: 10
+            failureThreshold: 6
+          lifecycle:
+            # Requests still arrive until every node knows that this pod is going.
+            preStop: { sleep: { seconds: 5 } }
+          resources: {{- toYaml .Values.web.resources | nindent 12 }}
+          volumeMounts:
+            - { name: storage, mountPath: /rails/storage }
+      volumes:
+        - name: storage
+          persistentVolumeClaim: { claimName: {{ .Release.Name }}-storage }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-web
+  labels: {{- include "store.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "store.selector" . | nindent 4 }}
+    app.kubernetes.io/component: web
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-storage
+  labels: {{- include "store.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep # uninstalling the chart does not delete what people uploaded
+spec:
+  accessModes: [{{ .Values.storage.accessMode }}]
+  {{- with .Values.storage.className }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests: { storage: {{ .Values.storage.size }} }
+{{- if gt (int .Values.web.replicas) 1 }}
+---
+# Emptying a node takes the web servers one by one.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ .Release.Name }}-web
+  labels: {{- include "store.labels" . | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "store.selector" . | nindent 6 }}
+      app.kubernetes.io/component: web
+{{- end }}
+{{- with .Values.gateway }}
+{{- if .name }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $.Release.Name }}-web
+  labels: {{- include "store.labels" $ | nindent 4 }}
+spec:
+  hostnames: [{{ $.Values.host | quote }}]
+  parentRefs:
+    - name: {{ .name }}
+      {{- with .namespace }}
+      namespace: {{ . }}
+      {{- end }}
+  rules:
+    - backendRefs:
+        - { name: {{ $.Release.Name }}-web, port: 80 }
+{{- end }}
+{{- end }}

@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# The shop on a Kubernetes cluster in Docker, from the images store-api:$TAG (local, when not set).
+#
+#   bin/kind-cluster up     creates the cluster, unless it runs, and installs the chart or the changes to it
+#   bin/kind-cluster check  uses the shop on it as a customer would
+#   bin/kind-cluster down   removes the cluster with everything in it
+#
+# It needs kind, kubectl and Helm, on Linux. It never touches another cluster: it has a kubeconfig of its own.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+cluster=store
+tag=${TAG:-local}
+images=("ghcr.io/phuochuyy/store-api:$tag" "ghcr.io/phuochuyy/store-api-notifications:$tag")
+provider=store-cloud-provider-kind # gives the Gateway an address
+export KUBECONFIG=$PWD/tmp/kind.kubeconfig
+
+address() { kubectl -n store get gateway shop -o jsonpath='{.status.addresses[0].value}'; }
+
+up() {
+  kind get clusters 2>/dev/null | grep -x $cluster >/dev/null || kind create cluster --name $cluster --wait 60s
+  kind export kubeconfig --name $cluster --quiet
+  docker inspect $provider >/dev/null 2>&1 ||
+    docker run -d --name $provider --network kind -v /var/run/docker.sock:/var/run/docker.sock \
+      registry.k8s.io/cloud-provider-kind/cloud-controller-manager:v0.12.0 >/dev/null
+  kind load docker-image --name $cluster "${images[@]}"
+
+  until kubectl get gatewayclass cloud-provider-kind >/dev/null 2>&1; do sleep 1; done
+  kubectl apply -f deploy/kind/dependencies.yaml
+  for name in postgres redis dynamodb; do kubectl -n store rollout status statefulset/$name --timeout 180s; done
+
+  helm upgrade --install shop deploy/chart --namespace store -f deploy/kind/values.yaml --set image.tag="$tag" \
+    --wait --timeout 5m
+  kubectl -n store wait gateway/shop --for condition=Programmed --timeout 60s
+  address=$(address)
+  echo
+  echo "The shop is on http://store.localhost at $address:"
+  echo "  curl --resolve store.localhost:80:$address http://store.localhost/api/v1/products"
+  echo "To look at it: export KUBECONFIG=$KUBECONFIG; kubectl -n store get pods"
+}
+
+check() {
+  bin/check-shop http://store.localhost --resolve "store.localhost:80:$(address)"
+}
+
+down() {
+  docker rm -f $provider >/dev/null 2>&1 || true
+  # The provider's own containers, one for each address
+  docker ps -aq --filter "label=io.x-k8s.cloud-provider-kind.cluster=$cluster" | xargs -r docker rm -f >/dev/null
+  kind delete cluster --name $cluster
+  rm -f "$KUBECONFIG"
+}
+
+case ${1:-} in
+  up | check | down) "$1" ;;
+  *) sed -n '2,8s/^# \{0,1\}//p' "$0"; exit 1 ;;
+esac

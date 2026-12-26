@@ -1,0 +1,112 @@
+# What the chart expects to find, for a cluster on this machine only: the passwords are in this file.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: store
+  labels:
+    # Kubernetes refuses pods that want more rights than they need.
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: store-api, namespace: store }
+stringData:
+  DATABASE_PASSWORD: only-for-this-machine
+  REDIS_URL: redis://redis:6379/0
+  SECRET_KEY_BASE: only-for-this-machine-only-for-this-machine-only-for-this-machine
+  NOTIFICATIONS_TOKEN: only-for-this-machine
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: { name: shop, namespace: store }
+spec:
+  gatewayClassName: cloud-provider-kind
+  listeners:
+    - { name: http, port: 80, protocol: HTTP }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: postgres, namespace: store }
+spec:
+  selector: { app: postgres }
+  ports: [{ port: 5432 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: postgres, namespace: store }
+spec:
+  serviceName: postgres
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata: { labels: { app: postgres } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 999, fsGroup: 999, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: postgres
+          image: postgres:15
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          env:
+            - { name: POSTGRES_USER, value: store_api }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: store-api, key: DATABASE_PASSWORD } } }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          readinessProbe: { exec: { command: [pg_isready, -h, 127.0.0.1, -U, store_api] }, periodSeconds: 2 }
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: redis, namespace: store }
+spec:
+  selector: { app: redis }
+  ports: [{ port: 6379 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: redis, namespace: store }
+spec:
+  serviceName: redis
+  selector: { matchLabels: { app: redis } }
+  template:
+    metadata: { labels: { app: redis } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 999, fsGroup: 999, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: [redis-server, --appendonly, "yes"]
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          readinessProbe: { exec: { command: [redis-cli, ping] }, periodSeconds: 2 }
+          volumeMounts: [{ name: data, mountPath: /data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: dynamodb, namespace: store }
+spec:
+  selector: { app: dynamodb }
+  ports: [{ port: 8000 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: dynamodb, namespace: store }
+spec:
+  serviceName: dynamodb
+  selector: { matchLabels: { app: dynamodb } }
+  template:
+    metadata: { labels: { app: dynamodb } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: dynamodb
+          image: amazon/dynamodb-local:3.3.2
+          args: [-jar, DynamoDBLocal.jar, -sharedDb, -dbPath, /data, -disableTelemetry]
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          readinessProbe: { tcpSocket: { port: 8000 }, periodSeconds: 2 }
+          volumeMounts: [{ name: data, mountPath: /data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }

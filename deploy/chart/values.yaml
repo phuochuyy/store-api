@@ -1,0 +1,55 @@
+# docs/operations.md, "Kubernetes", says how to install it.
+
+# The name of the shop, for the links in emails and for the route.
+host: ""
+
+# A Secret that exists before the chart is installed, because the migrations need it first. It holds
+# DATABASE_PASSWORD, REDIS_URL, SECRET_KEY_BASE and NOTIFICATIONS_TOKEN, and may hold any other variable of the store,
+# such as STRIPE_SECRET_KEY.
+secret: store-api
+
+image:
+  repository: ghcr.io/phuochuyy/store-api
+  tag: "" # the id of a commit on main
+  pullPolicy: IfNotPresent
+
+database:
+  host: ""
+  port: 5432
+  user: store_api
+
+# Variables of the store that are not secret, such as SMTP_ADDRESS. All are in docs/operations.md.
+env: {}
+
+web:
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 300Mi }
+    limits: { memory: 768Mi }
+
+sidekiq:
+  replicas: 1
+  resources:
+    requests: { cpu: 100m, memory: 300Mi }
+    limits: { memory: 768Mi }
+
+notifications:
+  image:
+    repository: ghcr.io/phuochuyy/store-api-notifications
+  replicas: 1
+  # MAIL_FROM and the SMTP_… variables: the service sends the emails about orders.
+  env: {}
+  resources:
+    requests: { cpu: 50m, memory: 250Mi }
+    limits: { memory: 512Mi }
+
+# Uploaded files. The web servers and Sidekiq share them, so with several nodes this must be ReadWriteMany.
+storage:
+  size: 1Gi
+  accessMode: ReadWriteOnce
+  className: "" # the default one of the cluster
+
+# The Gateway that sends requests to the store. Without one, only the Service is made.
+gateway:
+  name: ""
+  namespace: "" # that of the release

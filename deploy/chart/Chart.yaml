@@ -1,0 +1,5 @@
+apiVersion: v2
+name: store-api
+description: The store, its Sidekiq worker and the notification service. PostgreSQL, Redis and DynamoDB are elsewhere.
+type: application
+version: 0.1.0
