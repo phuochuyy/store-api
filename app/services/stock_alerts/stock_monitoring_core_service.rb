@@ -53,7 +53,7 @@ module StockAlerts
         results[:alerts_resolved] += resolved_count
       rescue StandardError => e
         ErrorReport.call(e, "Error monitoring product #{product.id}")
-        results[:errors] << "Product #{product.id}: #{e.message}"
+        results[:errors] << "Product #{product.id} was not checked"
       end
 
       def resolve_alerts_for_product(product)

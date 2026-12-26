@@ -28,12 +28,7 @@ module Address
           suggestions: []
         }
       rescue StandardError => e
-        ErrorReport.call(e, 'Address validation error')
-        {
-          success: false,
-          error: 'Failed to validate address',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to validate address')
       end
 
       # Autocomplete address suggestions
@@ -52,12 +47,7 @@ module Address
           suggestions: []
         }
       rescue StandardError => e
-        ErrorReport.call(e, 'Address autocomplete error')
-        {
-          success: false,
-          error: 'Failed to get address suggestions',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to get address suggestions')
       end
 
       private

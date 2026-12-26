@@ -22,12 +22,7 @@ module Payments
           }
         end
       rescue StandardError => e
-        ErrorReport.call(e, 'Payment method creation error')
-        {
-          success: false,
-          error: 'Payment method creation failed',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Payment method creation failed')
       end
 
       # @param payment_method [PaymentMethod] The payment method to update
@@ -50,12 +45,7 @@ module Payments
           }
         end
       rescue StandardError => e
-        ErrorReport.call(e, 'Payment method update error')
-        {
-          success: false,
-          error: 'Payment method update failed',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Payment method update failed')
       end
     end
   end

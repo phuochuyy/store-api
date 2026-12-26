@@ -125,8 +125,6 @@ module Auth
           CacheService.cache_validation(token, result)
 
           result
-        rescue StandardError => e
-          { valid: false, error: e.message }
         end
 
         private

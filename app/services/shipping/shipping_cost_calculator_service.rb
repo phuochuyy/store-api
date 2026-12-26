@@ -57,8 +57,7 @@ module Shipping
           weight: total_weight
         }
       rescue StandardError => e
-        ErrorReport.call(e, 'Shipping cost calculation error')
-        { success: false, error: 'Failed to calculate shipping cost', details: e.message }
+        ErrorReport.answer(e, 'Failed to calculate shipping cost')
       end
 
       private

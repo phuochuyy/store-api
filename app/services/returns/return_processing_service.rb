@@ -44,19 +44,8 @@ module Returns
             message: 'Return request created successfully'
           }
         end
-      rescue ActiveRecord::RecordInvalid => e
-        {
-          success: false,
-          error: 'Failed to create return request',
-          details: e.record.errors.full_messages
-        }
       rescue StandardError => e
-        ErrorReport.call(e, 'Return request creation error')
-        {
-          success: false,
-          error: 'Failed to create return request',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to create return request')
       end
 
       # @return [Boolean] false when the return is not waiting for a decision
@@ -114,12 +103,7 @@ module Returns
       rescue Payments::OrderRefundService::RefundError => e
         { success: false, error: e.message }
       rescue StandardError => e
-        ErrorReport.call(e, 'Return processing error')
-        {
-          success: false,
-          error: 'Failed to process return',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to process return')
       end
 
       private

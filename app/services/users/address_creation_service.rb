@@ -19,12 +19,7 @@ module Users
         address = user.user_addresses.build(processed_params)
         build_creation_response(address)
       rescue StandardError => e
-        ErrorReport.call(e, 'Address creation error')
-        {
-          success: false,
-          error: 'Failed to create address',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to create address')
       end
 
       # @param address [UserAddress] Address to update
@@ -41,12 +36,7 @@ module Users
         end
         build_update_response(address, update_result)
       rescue StandardError => e
-        ErrorReport.call(e, 'Address update error')
-        {
-          success: false,
-          error: 'Failed to update address',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to update address')
       end
 
       # @param address [UserAddress] Address to delete
@@ -67,12 +57,7 @@ module Users
           }
         end
       rescue StandardError => e
-        ErrorReport.call(e, 'Address deletion error')
-        {
-          success: false,
-          error: 'Failed to delete address',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to delete address')
       end
 
       private

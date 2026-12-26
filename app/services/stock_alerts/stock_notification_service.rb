@@ -22,7 +22,7 @@ module StockAlerts
           notifications_created << notification
         rescue StandardError => e
           ErrorReport.call(e, "Failed to create notification for admin #{admin_user.id}")
-          errors << "Admin #{admin_user.id}: #{e.message}"
+          errors << "Admin #{admin_user.id} was not notified"
 
         end
 
@@ -37,12 +37,7 @@ module StockAlerts
           message: "#{notifications_created.size} notifications sent to admin users"
         }
       rescue StandardError => e
-        ErrorReport.call(e, 'Stock notification service error')
-        {
-          success: false,
-          error: 'Failed to send stock alert notifications',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to send stock alert notifications')
       end
 
       # Send bulk notifications for multiple stock alerts
@@ -115,7 +110,7 @@ module StockAlerts
           notifications_created << notification
         rescue StandardError => e
           ErrorReport.call(e, "Failed to create daily summary for admin #{admin_user.id}")
-          errors << "Admin #{admin_user.id}: #{e.message}"
+          errors << "Admin #{admin_user.id} was not notified"
 
         end
 

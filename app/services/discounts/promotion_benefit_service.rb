@@ -26,12 +26,7 @@ module Discounts
       rescue OutOfStockError => e
         { success: false, error: e.message }
       rescue StandardError => e
-        ErrorReport.call(e, 'Promotion benefit application error')
-        {
-          success: false,
-          error: 'Failed to apply promotion benefit',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to apply promotion benefit')
       end
 
       # Calculate promotion benefit for order

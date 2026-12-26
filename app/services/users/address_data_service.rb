@@ -17,12 +17,7 @@ module Users
           total_count: addresses.count
         }
       rescue StandardError => e
-        ErrorReport.call(e, 'Get user addresses error')
-        {
-          success: false,
-          error: 'Failed to retrieve addresses',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to retrieve addresses')
       end
 
       # @param user [User] User to get default address for
@@ -60,12 +55,7 @@ module Users
           message: 'Default address updated successfully'
         }
       rescue StandardError => e
-        ErrorReport.call(e, 'Set default address error')
-        {
-          success: false,
-          error: 'Failed to set default address',
-          details: e.message
-        }
+        ErrorReport.answer(e, 'Failed to set default address')
       end
 
       # Serialize address data

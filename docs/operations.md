@@ -144,7 +144,7 @@ SENTRY_DSN=http://57043a9157043a9157043a9157043a91@localhost:8000/1
 ```
 
 - **GlitchTip understands the Sentry client.** To use Sentry or another GlitchTip in production, change the DSN. `docker-compose.prod.yml` starts neither.
-- **An exception that you rescue** to give the client an answer must go to [ErrorReport](../lib/error_report.rb), or only the log knows about it. Leave out what the customer did wrong, such as ordering more than there is.
+- **An exception that you rescue** to give the client an answer must go to [ErrorReport](../lib/error_report.rb), or only the log knows about it. A service that rescues any exception returns `ErrorReport.answer`, which reports it and tells the client only what the client can correct. Leave out what the customer did wrong, such as ordering more than there is.
 - **Personal data** is masked by [SentryScrubber](../lib/sentry_scrubber.rb): everything named in `filter_parameters`, at any depth, and email addresses in messages. The person signed in is only known by id.
 - **Errors are kept for two weeks.** Nothing tells anybody about a new one yet.
 
