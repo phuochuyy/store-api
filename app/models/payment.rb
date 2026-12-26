@@ -23,6 +23,7 @@ class Payment < ApplicationRecord
   # Associations
   belongs_to :order
   belongs_to :payment_method
+  has_many :refunds, dependent: :destroy
 
   # Validations
   validates :amount, presence: true, numericality: { greater_than: 0 }
@@ -43,7 +44,8 @@ class Payment < ApplicationRecord
   scope :recent, -> { order(created_at: :desc) }
   scope :successful, -> { where(status: 'completed') }
   scope :failed, -> { where(status: %w[failed cancelled]) }
-  scope :refundable, -> { successful }
+  # The customer's money arrived, and not all of it went back.
+  scope :collected, -> { where(status: %w[completed partially_refunded]) }
   scope :by_status, ->(status) { where(status: status) }
   scope :by_payment_method, ->(method) { where(payment_method: method) }
 
@@ -67,16 +69,27 @@ class Payment < ApplicationRecord
     %w[failed cancelled].include?(status)
   end
 
-  def refundable?
-    completed? && payment_method.supports_refunds?
+  # Sums over the loaded association, so a list of payments can preload it.
+  def refunded_amount
+    refunds.select(&:succeeded?).sum(BigDecimal(0), &:amount)
   end
 
-  def partially_refundable?
-    completed? && payment_method.supports_partial_refunds?
+  # Pending refunds count as spent: the gateway may have paid them already.
+  def refundable_amount
+    return BigDecimal(0) unless completed? || partially_refunded?
+
+    amount - refunds.reject(&:failed?).sum(BigDecimal(0), &:amount)
   end
 
+  # Through the gateway. Offline payments are refunded by hand (Payments::OfflinePaymentService).
   def can_be_refunded?
-    refundable? || partially_refundable?
+    payment_method.supports_refunds? && refundable_amount.positive?
+  end
+
+  # Follows the refunds that went through; the caller holds the order's lock.
+  def update_refund_status!
+    refunds.reset
+    update!(status: refunded_amount >= amount ? 'refunded' : 'partially_refunded')
   end
 
   def mark_as_processing!
@@ -105,22 +118,6 @@ class Payment < ApplicationRecord
     update!(
       status: 'cancelled',
       failure_reason: reason,
-      processed_at: Time.current
-    )
-  end
-
-  def mark_as_refunded!(gateway_response: nil)
-    update!(
-      status: 'refunded',
-      gateway_response: gateway_response,
-      processed_at: Time.current
-    )
-  end
-
-  def mark_as_partially_refunded!(gateway_response: nil)
-    update!(
-      status: 'partially_refunded',
-      gateway_response: gateway_response,
       processed_at: Time.current
     )
   end

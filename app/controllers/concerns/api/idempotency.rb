@@ -16,12 +16,22 @@ module Api
 
     private
 
-    def run_once_per_idempotency_key
-      key = request.headers[HEADER].to_s.strip
-      unless key.length.between?(1, MAX_LENGTH)
-        return render_error("#{HEADER} header is required (up to #{MAX_LENGTH} characters)", :bad_request)
-      end
+    def idempotency_key
+      request.headers[HEADER].to_s.strip
+    end
 
+    # A before_action for actions that keep the key themselves.
+    def require_idempotency_key
+      return if idempotency_key.length.between?(1, MAX_LENGTH)
+
+      render_error("#{HEADER} header is required (up to #{MAX_LENGTH} characters)", :bad_request)
+    end
+
+    def run_once_per_idempotency_key
+      require_idempotency_key
+      return if performed?
+
+      key = idempotency_key
       IdempotencyKey.transaction do
         claimed = IdempotencyKey.claim(user: current_user, key: key, request_digest: request_digest)
         next replay_response(key) unless claimed

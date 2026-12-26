@@ -471,16 +471,11 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
     context 'as admin' do
       before do
         request.headers['Authorization'] = "Bearer #{admin_token}"
+        request.headers['Idempotency-Key'] = 'refund-1'
         payment.update!(status: 'completed', amount: 100.00)
       end
 
       it 'refunds payment successfully' do
-        allow(Payments::PaymentProcessingCoreService).to receive(:refund_payment)
-          .and_return({
-                        success: true,
-                        message: 'Refund processed successfully'
-                      })
-
         post :refund, params: {
           id: payment.id,
           refund: {
@@ -496,11 +491,6 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
       end
 
       it 'processes partial refund' do
-        allow(Payments::PaymentProcessingCoreService).to receive(:refund_payment).and_return({
-                                                                                               success: true,
-                                                                                               message: 'Partial refund processed successfully'
-                                                                                             })
-
         post :refund, params: {
           id: payment.id,
           refund: {
@@ -532,12 +522,8 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
       end
 
       it 'returns error when refund processing fails' do
-        allow(Payments::PaymentProcessingCoreService).to receive(:refund_payment)
-          .and_return({
-                        success: false,
-                        error: 'Refund processing failed',
-                        details: 'Gateway error'
-                      })
+        allow_any_instance_of(Payments::Gateways::FakeGateway)
+          .to receive(:refund).and_return({ success: false, error: 'Refund processing failed' })
 
         post :refund, params: {
           id: payment.id,
@@ -616,8 +602,8 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
       end
 
       it 'returns error when payment is partially refunded and amount exceeds remaining' do
-        payment.update!(status: 'partially_refunded', amount: 100.00)
-        # Assume 50.00 was already refunded, remaining is 50.00
+        create(:refund, payment: payment, amount: 50.00)
+        payment.update!(status: 'partially_refunded')
 
         post :refund, params: {
           id: payment.id,
@@ -627,8 +613,8 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
           }
         }
 
-        # May return 422 if validation fails, or 500 if exception is raised
-        expect([422, 500]).to include(response.status)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['message']).to eq('Refund amount exceeds the 50.0 left to refund')
       end
 
       it 'returns error when missing refund amount' do

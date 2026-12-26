@@ -100,6 +100,21 @@ RSpec.describe 'Returns API', type: :request do
         end
       end
 
+      response '422', 'the item is already in another return' do
+        before { create_return_request }
+
+        let(:body) do
+          { order_id: order.id, reason: 'Screen arrived cracked', return_type: 'refund',
+            return_items: [{ order_item_id: order_item.id, quantity: order_item.quantity, condition: 'unopened' }] }
+        end
+
+        schema ref('ErrorResponse')
+        run_test! do |response|
+          expect(response.parsed_body['errors'].join).to include('cannot exceed the quantity left to return')
+          expect(ReturnRequest.count).to eq(1)
+        end
+      end
+
       response '422', 'order not delivered yet' do
         let(:order) { create(:order, user: customer, status: 'shipped') }
 

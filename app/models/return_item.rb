@@ -38,12 +38,16 @@ class ReturnItem < ApplicationRecord
 
   private
 
+  # What the item's other returns already took cannot be returned again.
   def quantity_not_exceeding_order_item
     return unless order_item && quantity
 
-    return unless quantity > order_item.quantity
+    others = ReturnItem.joins(:return_request).where(order_item: order_item).where.not(id: id)
+                       .where.not(return_requests: { status: %w[rejected cancelled] })
+    left = order_item.quantity - others.sum(:quantity)
+    return unless quantity > left
 
-    errors.add(:quantity, "cannot exceed order item quantity (#{order_item.quantity})")
+    errors.add(:quantity, "cannot exceed the quantity left to return (#{left})")
   end
 
   def condition_refund_percentage

@@ -117,7 +117,8 @@ RSpec.describe 'Payments API (checkout)', type: :request do
       let(:id) { payment.id }
 
       response '200', 'the customer who owns the order' do
-        schema envelope({ payment: ref('Payment'), order: ref('Order'), payment_method: ref('PaymentMethod') })
+        schema envelope({ payment: ref('Payment'), order: ref('Order'), payment_method: ref('PaymentMethod'),
+                          refunds: { type: :array, items: ref('Refund') } })
 
         run_test! do |response|
           expect(response.parsed_body.dig('data', 'payment', 'id')).to eq(payment.id)
@@ -127,7 +128,8 @@ RSpec.describe 'Payments API (checkout)', type: :request do
       response '200', 'an admin' do
         let(:current_user) { admin }
 
-        schema envelope({ payment: ref('Payment'), order: ref('Order'), payment_method: ref('PaymentMethod') })
+        schema envelope({ payment: ref('Payment'), order: ref('Order'), payment_method: ref('PaymentMethod'),
+                          refunds: { type: :array, items: ref('Refund') } })
         run_test!
       end
 
@@ -193,6 +195,7 @@ RSpec.describe 'Payments API (checkout)', type: :request do
       security [{ bearerAuth: [] }]
       consumes 'application/json'
       produces 'application/json'
+      parameter name: :'Idempotency-Key', in: :header, type: :string, required: true
       parameter name: :body, in: :body, schema: {
         type: :object,
         properties: { refund: { type: :object, properties: { amount: { type: :number }, reason: { type: :string } } } }
@@ -206,13 +209,27 @@ RSpec.describe 'Payments API (checkout)', type: :request do
       let(:id) { payment.id }
       let(:amount) { 100.00 }
       let(:body) { { refund: { amount: amount, reason: 'Damaged on arrival' } } }
+      let(:'Idempotency-Key') { 'refund-1' }
 
       response '200', 'full refund' do
-        schema envelope({ payment: ref('Payment') })
+        schema envelope({ payment: ref('Payment'), refund: ref('Refund') })
 
-        run_test! do
+        run_test! do |response|
+          expect(response.parsed_body.dig('data', 'payment', 'refunded_amount')).to eq('100.0')
+          expect(response.parsed_body.dig('data', 'refund'))
+            .to include('amount' => '100.0', 'status' => 'succeeded', 'reason' => 'Damaged on arrival')
+          expect(payment.refunds.sole.requested_by).to eq(admin)
           expect(payment.reload.status).to eq('refunded')
           expect(order.reload).to have_attributes(payment_status: 'refunded', status: 'pending')
+        end
+      end
+
+      response '400', 'the Idempotency-Key header is missing' do
+        let(:'Idempotency-Key') { nil }
+
+        schema ref('ErrorResponse')
+        run_test! do
+          expect(payment.reload.status).to eq('completed')
         end
       end
 
