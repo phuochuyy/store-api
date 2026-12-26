@@ -17,6 +17,12 @@ cleanup_idempotency_keys:
   class: "IdempotencyKeyCleanupJob"
   queue: default
 
+# Send again the refunds a payment gateway has not settled (every 10 minutes)
+retry_pending_refunds:
+  cron: "*/10 * * * *"
+  class: "RetryPendingRefundsJob"
+  queue: default
+
 # Example: Send daily reports (daily at 8 AM)
 # daily_reports:
 #   cron: "0 8 * * *"

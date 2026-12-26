@@ -78,3 +78,4 @@ The cause and the fix are described in the pull request, or in the history of th
 | KI-046 | Low | A free-shipping code with no use left still validates | #110 |
 | KI-047 | High | After one partial refund the rest of a payment is never refunded | #116 |
 | KI-048 | Medium | The same item can be returned several times | #116 |
+| KI-049 | Medium | Cancelling an order or completing a return several times at once restocks the items each time | Stripe payments (phase E3) |

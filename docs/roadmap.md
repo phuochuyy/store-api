@@ -33,9 +33,9 @@ E4, E5 and E6 come after E3, in any order.
 ### E3 · Real payments
 
 1. **Refund ledger and gateway adapters.** Done.
-2. **Stripe.** A payment stays `processing` until a webhook completes it. Webhooks are verified with Stripe's own library. The gateway is called outside the database transaction. *Done when* a Stripe CLI test card marks an order paid.
+2. **Stripe.** Done, except for a run against Stripe itself: a [test card](operations.md#stripe-in-test-mode) marks an order paid.
 3. **PayPal,** the same way.
-4. **Expiry.** A job cancels orders whose online payment is still missing after 30 minutes, and restocks them. The simulated `wallet` gateway goes away.
+4. **Expiry.** A job cancels orders whose online payment is still missing after 30 minutes, and restocks them. It asks the gateway first, because the money may have arrived without its webhook. The simulated `wallet` gateway goes away.
 
 ## Phase 2 · PostgreSQL and search
 

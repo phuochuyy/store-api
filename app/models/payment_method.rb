@@ -17,6 +17,10 @@
 #
 
 class PaymentMethod < ApplicationRecord
+  # Paid outside the app (cash at the door, a bank transfer): there is no gateway to call, so the
+  # payment waits as pending until an admin confirms the money arrived.
+  OFFLINE_GATEWAY_TYPES = %w[cash_on_delivery bank_transfer].freeze
+
   # Associations
   has_many :payments, dependent: :restrict_with_exception
 
@@ -39,6 +43,7 @@ class PaymentMethod < ApplicationRecord
   }
 
   scope :active, -> { where(is_active: true) }
+  scope :online, -> { where.not(gateway_type: OFFLINE_GATEWAY_TYPES) }
   scope :by_gateway_type, ->(type) { where(gateway_type: type) }
 
   before_validation :set_defaults
@@ -62,10 +67,6 @@ class PaymentMethod < ApplicationRecord
   def gateway_configured?
     gateway_config.present? && gateway_config.is_a?(Hash)
   end
-
-  # Paid outside the app (cash at the door, a bank transfer): there is no gateway to call, so the
-  # payment waits as pending until an admin confirms the money arrived.
-  OFFLINE_GATEWAY_TYPES = %w[cash_on_delivery bank_transfer].freeze
 
   def offline?
     OFFLINE_GATEWAY_TYPES.include?(gateway_type)
