@@ -13,7 +13,7 @@
 | **Payments** | `Payment`, `Refund`, `PaymentMethod`, `PaymentWebhookEvent` | `payments/` | Simulated without credentials |
 | **Invoices** | `Invoice`, `CreditNote` | `invoices/` | See [invoices](#invoices) |
 | **Pricing** | `Discount`, `Coupon`, `Promotion` | `discounts/` | |
-| **Shipping, tax** | `ShippingZone`, `ShippingMethod`, `ShippingZoneMethod`, `TaxRate` | `shipping/`, `tax/` | An item takes its most specific tax rate: category, then region, then country |
+| **Shipping, tax** | `ShippingZone`, `ShippingMethod`, `ShippingZoneMethod`, `TaxRate` | `shipping/`, `tax/` | An item takes its most specific tax rate: category, then those [above it](#category-tree), then region, then country |
 | **Returns** | `ReturnRequest`, `ReturnItem` | `returns/` | |
 | **Notifications** | `Notification` | [notifier.rb](../app/services/orders/notifier.rb) for orders, payments and returns; the others create their own | See [who is told what](#who-is-told-what) |
 | **Statistics** | None | None | Queries are in the [controller](../app/controllers/api/v1/statistics_controller.rb). Revenue leaves out cancelled orders |
@@ -74,8 +74,20 @@ Products, brands and categories open by id or by slug: `/products/iphone-15-pro`
 
 - Find one from a URL with `lookup`, on the scope the user may see: `policy_scope(Product).lookup(params[:id])`.
 - A slug comes from the name on create and stays when the name changes, so links keep working. An admin can set another one. The old one then answers 404: nothing redirects.
-- A slug has at least one letter, so it is never taken for an id. A new route directly under `/products` needs its word in `Product.reserved_slugs`; a spec checks this.
+- A slug has at least one letter, so it is never taken for an id. A new route directly under `/products` needs its word in `Product.reserved_slugs`; a spec checks this. The same goes for `/categories`.
 - `meta_title` and `meta_description` are null until an admin sets them. The shop then shows the name and the description.
+
+## Category tree
+
+Categories form a tree of up to 3 levels ([category.rb](../app/models/category.rb)). What is said of a category holds for those below it:
+
+- Its product list, its `products_count` and the `category_id` filter include their products.
+- A discount or a promotion on it applies to them.
+- Its tax rate applies to them, unless a nearer category has its own.
+
+To follow this in new code, use `Product.in_category(ids)`, not `where(category_id: ids)`. `Category.path_ids(id)` gives a category and those above it.
+
+A category with others below it cannot be deleted. `GET /categories/tree` returns the whole tree, for a menu.
 
 ## Stock
 

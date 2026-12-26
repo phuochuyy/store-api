@@ -43,6 +43,14 @@ RSpec.describe Products::ProductService, '.search_products' do
       expect(names(search(search: 'samsung', max_price: '100', in_stock: 'true'))).to eq(['Leather Case'])
     end
 
+    it 'filters by a category and those below it' do
+      electronics = create(:category, name: 'Electronics')
+      phones.update!(parent: electronics) # no reindex needed
+
+      expect(names(search(category_id: electronics.id.to_s))).to contain_exactly('iPhone 15 Pro', 'Galaxy S24')
+      expect(names(search(category_id: '0'))).to be_empty
+    end
+
     it 'returns the same pagination shape as the SQL search' do
       expect(search({ search: 'samsung' }, { page: 1, per_page: 1 })[:pagination])
         .to eq(current_page: 1, total_pages: 2, total_count: 2, per_page: 1, has_next_page: true, has_prev_page: false)

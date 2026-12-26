@@ -17,7 +17,9 @@ module Sluggable
 
     normalizes :meta_title, :meta_description, with: ->(text) { text.strip.presence }
 
-    before_validation :lock_slugs, if: -> { slug.blank? || will_save_change_to_slug? }
+    # Two products created with the same name at the same moment get different slugs, instead of an error from the
+    # unique index.
+    before_validation -> { self.class.take_turn(:slug) }, if: -> { slug.blank? || will_save_change_to_slug? }
     before_validation :generate_slug, if: -> { slug.blank? }
 
     validates :slug, uniqueness: true, length: { maximum: SLUG_MAX },
@@ -38,14 +40,6 @@ module Sluggable
   end
 
   private
-
-  # Saves that choose a slug take turns until they commit, so two products created with the same name at the same
-  # moment get different slugs instead of an error from the unique index.
-  def lock_slugs
-    self.class.with_connection do |connection|
-      connection.execute("SELECT pg_advisory_xact_lock(hashtext('#{self.class.table_name}.slug'))")
-    end
-  end
 
   def generate_slug
     base = slug_base

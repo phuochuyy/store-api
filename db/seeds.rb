@@ -29,6 +29,7 @@ User.destroy_all
 Product.destroy_all
 TaxRate.destroy_all
 Brand.destroy_all
+Category.where.not(parent_id: nil).find_each { |category| category.update!(parent: nil) } # one with children stays
 Category.destroy_all
 Discount.destroy_all
 Promotion.destroy_all

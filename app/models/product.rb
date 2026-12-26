@@ -80,6 +80,9 @@ class Product < ApplicationRecord
   validates :weight, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :stock_quantity, presence: true, numericality: { greater_than_or_equal_to: 0, less_than: 10_000 }
 
+  # In these categories or in one below them.
+  scope :in_category, ->(ids) { where(category_id: Category.branch(ids).select(:id)) }
+
   scope :available, -> { where('stock_quantity > 0') }
 
   scope :expensive, -> { where('price > 1000') }

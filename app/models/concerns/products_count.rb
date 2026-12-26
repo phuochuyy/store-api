@@ -8,13 +8,22 @@ module ProductsCount
   included do
     scope :with_products_count, lambda {
       select(arel_table[Arel.star],
-             "(SELECT COUNT(*) FROM products WHERE products.#{model_name.singular}_id = #{table_name}.id " \
-             "AND products.status = 'active') " \
+             "(SELECT COUNT(*) FROM products WHERE #{counted_products} AND products.status = 'active') " \
              'AS products_count')
     }
   end
 
+  class_methods do
+    def counted_products
+      "products.#{model_name.singular}_id = #{table_name}.id"
+    end
+  end
+
   def products_count
-    has_attribute?(:products_count) ? self[:products_count] : products.active.count
+    has_attribute?(:products_count) ? self[:products_count] : active_products.count
+  end
+
+  def active_products
+    products.active
   end
 end

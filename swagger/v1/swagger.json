@@ -854,6 +854,7 @@
             "name": "category_id",
             "in": "query",
             "required": false,
+            "description": "The categories below it are included",
             "schema": {
               "type": "integer"
             }
@@ -1472,6 +1473,7 @@
             "name": "category_id",
             "in": "query",
             "required": false,
+            "description": "The categories below it are included",
             "schema": {
               "type": "integer"
             }
@@ -2211,7 +2213,7 @@
           "Categories"
         ],
         "summary": "List categories",
-        "description": "Get a paginated list of categories",
+        "description": "By name, whatever their level. The tree endpoint has them all at once",
         "security": [
           {
             "bearerAuth": []
@@ -2359,13 +2361,78 @@
         }
       }
     },
+    "/api/v1/categories/tree": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "Get the category tree",
+        "description": "Every category, by name, each with the ones below it",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Category tree retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "categories"
+                      ],
+                      "properties": {
+                        "categories": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/CategoryTree"
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Category tree retrieved successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/categories/{id}": {
       "get": {
         "tags": [
           "Categories"
         ],
         "summary": "Get category by ID or slug",
-        "description": "Get detailed information about a specific category",
+        "description": "With the categories above and below it, and up to 10 products in it or below it",
         "security": [
           {
             "bearerAuth": []
@@ -2401,10 +2468,48 @@
                         "category": {
                           "$ref": "#/components/schemas/Category"
                         },
+                        "ancestors": {
+                          "type": "array",
+                          "description": "From the top of the tree down to its parent",
+                          "items": {
+                            "$ref": "#/components/schemas/SluggedRef"
+                          }
+                        },
+                        "children": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          }
+                        },
                         "products": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/Product"
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "slug",
+                              "price",
+                              "stock_quantity"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "price": {
+                                "type": "string",
+                                "format": "decimal"
+                              },
+                              "stock_quantity": {
+                                "type": "integer"
+                              }
+                            }
                           }
                         }
                       }
@@ -17393,6 +17498,27 @@
           }
         }
       },
+      "CategoryTree": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Category"
+          },
+          {
+            "type": "object",
+            "required": [
+              "children"
+            ],
+            "properties": {
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CategoryTree"
+                }
+              }
+            }
+          }
+        ]
+      },
       "CategoryRequest": {
         "type": "object",
         "required": [
@@ -17411,6 +17537,11 @@
               "description": {
                 "type": "string",
                 "description": "10 to 500 characters"
+              },
+              "parent_id": {
+                "type": "integer",
+                "nullable": true,
+                "description": "The category it is in. The tree has up to 3 levels. Null, the default, puts it at the top"
               },
               "slug": {
                 "type": "string",
@@ -17562,6 +17693,7 @@
         "type": "object",
         "required": [
           "id",
+          "parent_id",
           "name",
           "slug",
           "description",
@@ -17575,6 +17707,12 @@
           "id": {
             "type": "integer",
             "example": 1
+          },
+          "parent_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The category it is in. Null at the top of the tree",
+            "example": null
           },
           "name": {
             "type": "string",
@@ -17603,6 +17741,7 @@
           },
           "products_count": {
             "type": "integer",
+            "description": "Active products in it and in the categories below it",
             "example": 6
           },
           "created_at": {

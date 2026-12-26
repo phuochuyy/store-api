@@ -25,7 +25,7 @@ module StockAlerts
       # @return [Hash] Summary of monitoring results
       def monitor_products_by_category(category_ids)
         results = initialize_monitoring_results
-        products = Product.joins(:category).where(categories: { id: category_ids })
+        products = Product.in_category(category_ids)
         products.find_each { |product| process_product_monitoring(product, results) }
         results
       end

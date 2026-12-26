@@ -247,6 +247,11 @@ CategoryRequest:
         description:
           type: string
           description: 10 to 500 characters
+        parent_id:
+          type: integer
+          nullable: true
+          description: >-
+            The category it is in. The tree has up to 3 levels. Null, the default, puts it at the top
         slug:
           type: string
           nullable: true
@@ -266,11 +271,16 @@ CategoryRequest:
 
 Category:
   type: object
-  required: [id, name, slug, description, meta_title, meta_description, products_count, created_at, updated_at]
+  required: [id, parent_id, name, slug, description, meta_title, meta_description, products_count, created_at, updated_at]
   properties:
     id:
       type: integer
       example: 1
+    parent_id:
+      type: integer
+      nullable: true
+      description: "The category it is in. Null at the top of the tree"
+      example: null
     name:
       type: string
       example: "Flagship"
@@ -293,6 +303,7 @@ Category:
       example: null
     products_count:
       type: integer
+      description: "Active products in it and in the categories below it"
       example: 6
     created_at:
       type: string
@@ -300,6 +311,17 @@ Category:
     updated_at:
       type: string
       format: date-time
+
+CategoryTree:
+  allOf:
+    - $ref: '#/components/schemas/Category'
+    - type: object
+      required: [children]
+      properties:
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryTree'
 
 # Cart schemas
 Cart:

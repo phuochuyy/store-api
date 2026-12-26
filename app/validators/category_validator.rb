@@ -3,7 +3,8 @@ class CategoryValidator
 
   attribute :name, :string
   attribute :description, :string
-  # Checked by the model (Sluggable).
+  # Checked by the model.
+  attribute :parent_id, :integer
   attribute :slug, :string
   attribute :meta_title, :string
   attribute :meta_description, :string
