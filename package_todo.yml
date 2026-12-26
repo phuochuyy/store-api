@@ -1,0 +1,26 @@
+# This file contains a list of dependencies that are not part of the long term plan for the
+# '.' package.
+# We should generally work to reduce this list over time.
+#
+# You can regenerate this file using the following command:
+#
+# bin/packwerk update-todo
+---
+packs/accounts:
+  "::Auth::TokenValidationService":
+    violations:
+    - dependency
+    files:
+    - app/controllers/concerns/api/authentication.rb
+    - app/controllers/concerns/api/authorization.rb
+  "::User":
+    violations:
+    - dependency
+    files:
+    - app/models/idempotency_key.rb
+packs/ordering:
+  "::OrderEvent":
+    violations:
+    - dependency
+    files:
+    - lib/metrics/shop_events.rb

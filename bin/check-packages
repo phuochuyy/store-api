@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Fails when a package uses one that it does not declare, when the packages form a circle, or when a
+# package_todo.yml lists something that is gone.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+bundle exec packwerk validate
+bundle exec packwerk check
+
+# `check` misses the last exception of a package, so compare the files with new ones.
+exceptions() { cat package_todo.yml packs/*/package_todo.yml 2>/dev/null || true; }
+before=$(exceptions)
+bundle exec packwerk update-todo
+if [ "$before" != "$(exceptions)" ]; then
+  echo "An exception is gone, and package_todo.yml is now up to date. Commit it."
+  exit 1
+fi

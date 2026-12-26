@@ -8,7 +8,7 @@ RSpec.describe 'Api::V1 controller inheritance' do
   let(:exempt) { %w[Api::V1::HealthController] }
 
   let(:v1_controllers) do
-    Rails.autoloaders.main.eager_load_dir(Rails.root.join('app/controllers/api/v1'))
+    Rails.root.glob('{app,packs/*/app}/controllers/api/v1').each { |dir| Rails.autoloaders.main.eager_load_dir(dir) }
     ApplicationController.descendants.select { |klass| klass.name&.start_with?('Api::V1::') }
   end
 
