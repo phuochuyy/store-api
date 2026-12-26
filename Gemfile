@@ -37,6 +37,16 @@ gem 'okcomputer'
 # Metrics
 gem 'prometheus-client', '~> 5.0', require: ['prometheus/client', 'prometheus/client/formats/text']
 
+# Traces. lib/traces.rb loads them, only when there is somewhere to send the traces
+gem 'opentelemetry-exporter-otlp', require: false
+gem 'opentelemetry-instrumentation-action_pack', require: false
+gem 'opentelemetry-instrumentation-net_http', require: false
+gem 'opentelemetry-instrumentation-pg', require: false
+gem 'opentelemetry-instrumentation-rack', require: false
+gem 'opentelemetry-instrumentation-redis', require: false
+gem 'opentelemetry-instrumentation-sidekiq', require: false
+gem 'opentelemetry-sdk', require: false
+
 # Request Tracking
 gem 'request_store'
 

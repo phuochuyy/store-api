@@ -30,6 +30,7 @@ module ErrorHandling
   def internal_server_error(exception)
     Rails.logger.error "Internal Server Error: #{exception.message}"
     Rails.logger.error exception.backtrace.join("\n")
+    Traces.record_exception(exception)
 
     message = Rails.env.local? ? exception.message : 'Something went wrong'
     render_error(message, :internal_server_error)

@@ -1,6 +1,6 @@
 {
   "uid": "store-api-logs",
-  "title": "Store API logs",
+  "title": "Store API logs and traces",
   "tags": [
     "store-api"
   ],
@@ -215,6 +215,35 @@
       }
     },
     {
+      "id": 3,
+      "type": "table",
+      "title": "Traces",
+      "description": "Click an id to see what the request and its jobs spent their time on",
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "traceql",
+          "tableType": "traces",
+          "limit": 20,
+          "query": "{ span.request_id =~ \"$request_id.*\" }"
+        }
+      ]
+    },
+    {
       "id": 2,
       "type": "logs",
       "title": "Lines",
@@ -227,7 +256,7 @@
         "h": 20,
         "w": 24,
         "x": 0,
-        "y": 6
+        "y": 13
       },
       "targets": [
         {

@@ -24,7 +24,7 @@ loki.process "store_api" {
 	}
 
 	stage.json {
-		expressions = {time = "", level = "", source = "", request_id = "", jid = ""}
+		expressions = {time = "", level = "", source = "", request_id = "", trace_id = "", jid = ""}
 	}
 
 	stage.timestamp {
@@ -38,7 +38,7 @@ loki.process "store_api" {
 	}
 
 	stage.structured_metadata {
-		values = {request_id = "", jid = ""}
+		values = {request_id = "", trace_id = "", jid = ""}
 	}
 
 	stage.label_drop {

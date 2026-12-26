@@ -7,6 +7,7 @@ require 'rails/all'
 Bundler.require(*Rails.groups)
 
 require_relative '../lib/logs'
+require_relative '../lib/traces'
 
 module StoreApi
   class Application < Rails::Application
@@ -16,7 +17,7 @@ module StoreApi
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks logs logs.rb])
+    config.autoload_lib(ignore: %w[assets tasks logs logs.rb traces traces.rb])
 
     # Add custom paths to autoload
     config.autoload_paths += %W[

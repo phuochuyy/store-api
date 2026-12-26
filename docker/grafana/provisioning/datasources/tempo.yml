@@ -1,0 +1,14 @@
+apiVersion: 1
+datasources:
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    url: http://localhost:3200
+    jsonData:
+      # A button on each step of a trace that opens its log lines.
+      tracesToLogsV2:
+        datasourceUid: loki
+        spanStartTimeShift: -1m
+        spanEndTimeShift: 1m
+        customQuery: true
+        query: '{app="store-api"} | trace_id="$${__trace.traceId}"'
