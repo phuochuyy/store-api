@@ -23,6 +23,12 @@ retry_pending_refunds:
   class: "RetryPendingRefundsJob"
   queue: default
 
+# Cancel and restock the orders nobody paid within 30 minutes (every 5 minutes)
+expire_unpaid_orders:
+  cron: "*/5 * * * *"
+  class: "ExpireUnpaidOrdersJob"
+  queue: default
+
 # Example: Send daily reports (daily at 8 AM)
 # daily_reports:
 #   cron: "0 8 * * *"

@@ -8,7 +8,13 @@ module Payments
         @gateway_type = gateway_type
       end
 
-      def create_payment(_payment)
+      # It completes its own payments at once. So one that is still open belongs to a real gateway, whose
+      # credentials are gone, and must not count as paid.
+      def create_payment(payment)
+        if payment.transaction_id
+          return { status: 'cancelled', error: 'The payment can no longer be completed; start a new one' }
+        end
+
         {
           status: 'completed',
           transaction_id: "#{@gateway_type}_#{SecureRandom.hex(8)}",

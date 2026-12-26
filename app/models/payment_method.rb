@@ -38,11 +38,11 @@ class PaymentMethod < ApplicationRecord
     stripe: 'stripe',
     paypal: 'paypal',
     bank_transfer: 'bank_transfer',
-    cash_on_delivery: 'cash_on_delivery',
-    wallet: 'wallet'
+    cash_on_delivery: 'cash_on_delivery'
   }
 
   scope :active, -> { where(is_active: true) }
+  scope :offline, -> { where(gateway_type: OFFLINE_GATEWAY_TYPES) }
   scope :online, -> { where.not(gateway_type: OFFLINE_GATEWAY_TYPES) }
   scope :by_gateway_type, ->(type) { where(gateway_type: type) }
 
@@ -73,7 +73,7 @@ class PaymentMethod < ApplicationRecord
   end
 
   def supports_refunds?
-    %w[stripe paypal wallet].include?(gateway_type)
+    %w[stripe paypal].include?(gateway_type)
   end
 
   def supports_partial_refunds?

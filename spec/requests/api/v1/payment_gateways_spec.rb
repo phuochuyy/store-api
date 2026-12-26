@@ -1,12 +1,12 @@
 require 'rails_helper'
 
-# Every gateway type a payment method can have must be payable through the API. Online gateways
-# settle at once; cash on delivery and bank transfers wait for an admin to confirm the money.
+# Every gateway type a payment method can have must be payable through the API. Without credentials the
+# online gateways are simulated and settle at once; cash on delivery and bank transfers wait for an admin
+# to confirm the money.
 RSpec.describe 'Payment gateways', type: :request do
   outcomes = {
     'stripe' => { payment: 'completed', order: 'paid' },
     'paypal' => { payment: 'completed', order: 'paid' },
-    'wallet' => { payment: 'completed', order: 'paid' },
     'bank_transfer' => { payment: 'pending', order: 'unpaid' },
     'cash_on_delivery' => { payment: 'pending', order: 'unpaid' }
   }

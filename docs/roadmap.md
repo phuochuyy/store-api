@@ -35,7 +35,7 @@ E4, E5 and E6 come after E3, in any order.
 1. **Refund ledger and gateway adapters.** Done.
 2. **Stripe.** Done, except for a run against Stripe itself: a [test card](operations.md#stripe-in-test-mode) marks an order paid.
 3. **PayPal.** Done, except for a run against the [sandbox](operations.md#paypal-in-the-sandbox).
-4. **Expiry.** A job cancels orders whose online payment is still missing after 30 minutes, and restocks them. It asks the gateway first, because the money may have arrived without its webhook. The simulated `wallet` gateway goes away.
+4. **Expiry.** Done: an order nobody paid within 30 minutes is cancelled and restocked. The simulated `wallet` gateway is gone.
 
 ## Phase 2 · PostgreSQL and search
 

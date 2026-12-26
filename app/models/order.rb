@@ -55,6 +55,20 @@ class Order < ApplicationRecord
 
   scope :recent, -> { order(created_at: :desc) }
 
+  # Orders the customer has left unpaid since the given time: placed before it, with no payment started after
+  # it. Not the ones an admin has confirmed or that cost nothing, nor those with cash on delivery or a bank
+  # transfer to come. An order an admin took by hand (without a cart) waits until its customer tries to pay online.
+  scope :unpaid_since, lambda { |time|
+    online = Payment.where(payment_method: PaymentMethod.online)
+    offline = Payment.where(payment_method: PaymentMethod.offline)
+
+    where(status: 'pending', payment_status: %w[unpaid payment_failed], created_at: ..time)
+      .where('orders.total_amount > 0')
+      .where.not(id: Payment.where(created_at: time..).select(:order_id))
+      .where.not(id: offline.where(status: 'pending').select(:order_id))
+      .and(where.not(cart_id: nil).or(where(id: online.select(:order_id))))
+  }
+
   # Default ordering
   default_scope -> { order(created_at: :desc) }
 

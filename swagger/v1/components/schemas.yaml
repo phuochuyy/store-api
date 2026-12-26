@@ -688,7 +688,7 @@ PaymentMethod:
       example: "Visa, MasterCard, American Express"
     gateway_type:
       type: string
-      enum: [stripe, paypal, bank_transfer, cash_on_delivery, wallet]
+      enum: [stripe, paypal, bank_transfer, cash_on_delivery]
       example: "stripe"
     processing_fee_percentage:
       type: string
@@ -731,7 +731,7 @@ PaymentMethodSummary:
       example: "Credit Card"
     gateway_type:
       type: string
-      enum: [stripe, paypal, bank_transfer, cash_on_delivery, wallet]
+      enum: [stripe, paypal, bank_transfer, cash_on_delivery]
       example: "stripe"
 
 PaymentMethodRequest:
@@ -750,7 +750,7 @@ PaymentMethodRequest:
           example: "Visa, MasterCard, American Express"
         gateway_type:
           type: string
-          enum: [stripe, paypal, bank_transfer, cash_on_delivery, wallet]
+          enum: [stripe, paypal, bank_transfer, cash_on_delivery]
           example: "stripe"
         processing_fee_percentage:
           type: number

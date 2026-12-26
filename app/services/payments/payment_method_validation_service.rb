@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 
 module Payments
-  # Checks that a payment method can take payments. The online gateways are still simulated
-  # (real Stripe and PayPal come in roadmap phase E3), so for them it only checks that a gateway
-  # configuration is present.
+  # Checks that a payment method is filled in. It does not check the gateway's credentials, which are
+  # environment variables (see Payments::Gateways).
   class PaymentMethodValidationService
     class << self
       # @param payment_method [PaymentMethod]
