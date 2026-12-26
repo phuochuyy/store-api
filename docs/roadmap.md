@@ -8,7 +8,7 @@ The goal is a small but real shop: a customer picks a variant, checks out, pays,
 | 1 · One way to do each thing; Swagger checked by CI | Done |
 | **E · Ecommerce features** | **In progress** |
 | 2 · PostgreSQL and search | Done |
-| 3 · Observability | |
+| **3 · Observability** | **In progress** |
 | 4 · Towards services | |
 | 5 · DynamoDB | |
 | 6 · Containers and infrastructure as code | |
@@ -42,7 +42,8 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 
 ## Phase 3 · Observability
 
-- Logs in Loki, metrics in Prometheus and Grafana, traces with OpenTelemetry, errors in GlitchTip (it accepts the Sentry SDK).
+- Done: [metrics](operations.md#metrics) in Prometheus and Grafana, with alerts.
+- Logs in Loki, traces with OpenTelemetry, errors in GlitchTip (it accepts the Sentry SDK).
 - Load tests with k6, and service level objectives such as p95 under 300 ms.
 
 *Done when* the logs, trace and error of a failed request can be found from its `request_id` alone.

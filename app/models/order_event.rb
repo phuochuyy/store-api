@@ -17,6 +17,8 @@ class OrderEvent < ApplicationRecord
     note
   ].index_by(&:itself)
 
+  after_create_commit -> { Metrics::ShopEvents.record(event) }
+
   scope :for_customer, -> { where.not(event: INTERNAL) }
 
   def readonly?

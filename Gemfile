@@ -34,6 +34,9 @@ gem 'sentry-ruby'
 # Health Checks
 gem 'okcomputer'
 
+# Metrics
+gem 'prometheus-client', '~> 5.0', require: ['prometheus/client', 'prometheus/client/formats/text']
+
 # Request Tracking
 gem 'request_store'
 

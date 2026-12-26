@@ -262,11 +262,11 @@ if Product.exists?
                       when 'out', 'damage'
                         -rand(1..50)
                       when 'adjustment'
-                        rand(-20..20)
+                        rand(1..20) * [1, -1].sample # never 0, which is no movement
                       when 'transfer'
                         -rand(5..30)
                       else
-                        rand(-10..10)
+                        rand(1..10) * [1, -1].sample
                       end
 
     previous_quantity = product.stock_quantity

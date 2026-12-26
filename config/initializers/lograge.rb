@@ -32,7 +32,8 @@ Rails.application.configure do
   # Ignore certain paths
   config.lograge.ignore_actions = [
     'Api::V1::HealthController#index',
-    'OkComputer::OkComputerController#index'
+    'OkComputer::OkComputerController#index',
+    'MetricsController#show'
   ]
 
   # Log SQL queries in development

@@ -82,3 +82,4 @@ The cause and the fix are described in the pull request, or in the history of th
 | KI-050 | Medium | Confirming, shipping or delivering an order, or withdrawing a return, undoes a change made at the same moment, such as a cancellation | #121 |
 | KI-051 | High | Deleting a brand or category deletes its products, and their lines in orders customers have placed | #125 |
 | KI-052 | Medium | After deleting a variant that was ordered, cancelling the order restocks the product instead | #125 |
+| KI-053 | Low | About one run of the demo seed in twelve stops halfway, on a stock adjustment of 0 | #132 |
