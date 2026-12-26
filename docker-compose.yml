@@ -96,7 +96,7 @@ services:
       - store_api_network
 
   # Optional metrics: Grafana on http://localhost:3001, Prometheus on http://localhost:9090.
-  # Not started by default:  docker compose --profile monitoring up -d prometheus grafana
+  # Not started by default:  docker compose --profile monitoring up -d prometheus loki alloy grafana
   # They share the network of the machine to reach Rails there, and only listen to the machine itself.
   prometheus:
     image: prom/prometheus:v3.13.7
@@ -112,6 +112,35 @@ services:
     volumes:
       - ./docker/prometheus:/etc/prometheus:ro
       - prometheus_data:/prometheus
+
+  loki:
+    image: grafana/loki:3.7.9
+    profiles: ["monitoring"]
+    container_name: store_api_loki
+    restart: unless-stopped
+    network_mode: host
+    command: -config.file=/etc/loki/loki.yml
+    volumes:
+      - ./docker/loki:/etc/loki:ro
+      - loki_data:/loki
+
+  # Sends log/store_api.jsonl to Loki.
+  alloy:
+    image: grafana/alloy:v1.23.0
+    profiles: ["monitoring"]
+    container_name: store_api_alloy
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - run
+      - --server.http.listen-addr=127.0.0.1:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./docker/alloy:/etc/alloy:ro
+      - ./log:/var/log/store_api:ro
+      - alloy_data:/var/lib/alloy/data
 
   grafana:
     image: grafana/grafana:13.3.4
@@ -136,6 +165,10 @@ volumes:
   elasticsearch_data:
     driver: local
   prometheus_data:
+    driver: local
+  loki_data:
+    driver: local
+  alloy_data:
     driver: local
   grafana_data:
     driver: local
