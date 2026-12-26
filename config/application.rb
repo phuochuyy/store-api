@@ -19,13 +19,10 @@ module StoreApi
     # Common ones are `templates`, `generators`, or `middleware`, for example.
     config.autoload_lib(ignore: %w[assets tasks logs logs.rb traces traces.rb])
 
-    # Add custom paths to autoload
-    config.autoload_paths += %W[
-      #{config.root}/app/services
-      #{config.root}/app/validators
-      #{config.root}/app/policies
-      #{config.root}/app/middleware
-    ]
+    # Each package in packs/ has an app/ like the one at the root, with the same rules for names.
+    config.paths.add 'packs', eager_load: true, glob: '*/app/{*,*/concerns}',
+                              exclude: Dir.glob('*/app/views', base: "#{config.root}/packs")
+    config.paths['app/views'].concat(Dir.glob("#{config.root}/packs/*/app/views"))
 
     # Only loads a smaller set of middleware suitable for API only apps.
     # Middleware like session, flash, cookies can be added back manually.

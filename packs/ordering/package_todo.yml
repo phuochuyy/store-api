@@ -1,0 +1,46 @@
+# This file contains a list of dependencies that are not part of the long term plan for the
+# 'packs/ordering' package.
+# We should generally work to reduce this list over time.
+#
+# You can regenerate this file using the following command:
+#
+# bin/packwerk update-todo
+---
+packs/invoices:
+  "::Invoice":
+    violations:
+    - dependency
+    files:
+    - packs/ordering/app/models/order.rb
+packs/payments:
+  "::Payment":
+    violations:
+    - dependency
+    files:
+    - packs/ordering/app/models/order.rb
+  "::PaymentMethod":
+    violations:
+    - dependency
+    files:
+    - packs/ordering/app/models/order.rb
+  "::Payments::OrderRefundService":
+    violations:
+    - dependency
+    files:
+    - packs/ordering/app/services/orders/order_cancellation_service.rb
+  "::Payments::OrderRefundService::RefundError":
+    violations:
+    - dependency
+    files:
+    - packs/ordering/app/services/orders/order_cancellation_service.rb
+  "::Payments::PaymentProcessingCoreService":
+    violations:
+    - dependency
+    files:
+    - packs/ordering/app/services/orders/order_expiry_service.rb
+packs/returns:
+  "::ReturnRequest":
+    violations:
+    - dependency
+    files:
+    - packs/ordering/app/models/order.rb
