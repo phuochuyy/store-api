@@ -106,6 +106,7 @@ RSpec.describe Api::V1::Orders::OrdersController, type: :controller do
 
   describe 'POST #create' do
     before do
+      request.headers['Authorization'] = "Bearer #{admin_token}"
       allow_any_instance_of(Product).to receive(:check_stock_alerts)
     end
 

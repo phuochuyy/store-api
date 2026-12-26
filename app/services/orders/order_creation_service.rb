@@ -40,12 +40,8 @@ module Orders
       def add_order_item(order, item_params)
         product = Product.find(item_params[:product_id])
         quantity = item_params[:quantity].to_i
-        variant = item_params[:product_variant_id].present? ? ProductVariant.find(item_params[:product_variant_id]) : nil
-
-        # Validate variant belongs to product
-        if variant && variant.product_id != product.id
-          raise StandardError, "Variant does not belong to product #{product.name}"
-        end
+        variant, error = Products::VariantSelectionService.resolve(product, item_params[:product_variant_id])
+        raise StandardError, "#{product.name}: #{error}" if error
 
         # Validate stock availability (check variant stock if variant exists, otherwise product stock)
         validate_stock_availability(product, variant, quantity)

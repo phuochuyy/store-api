@@ -15,7 +15,7 @@ RSpec.describe 'Policies' do
   end
 
   admin_only = {
-    Order => %i[update destroy confirm cancel ship deliver],
+    Order => %i[create update destroy confirm cancel ship deliver],
     OrderItem => %i[create update destroy],
     Payment => %i[index update destroy refund confirm record_manual_refund],
     PaymentMethod => %i[create update destroy stats validate_config],

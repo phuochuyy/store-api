@@ -17,13 +17,12 @@ module Carts
         }
       end
 
-      # A product with active variants must be added as one of them; each variant has its own price and stock.
       def add_to_cart(cart, product_id, quantity = 1, product_variant_id: nil)
         quantity = Integer(quantity, exception: false)
         return failure('Quantity must be a positive whole number') unless quantity&.positive?
 
         product = Product.find(product_id)
-        variant, error = resolve_variant(product, product_variant_id)
+        variant, error = Products::VariantSelectionService.resolve(product, product_variant_id)
         return failure(error) if error
 
         in_cart = cart.item_for(product, variant)&.quantity.to_i
@@ -130,21 +129,6 @@ module Carts
 
       def failure(error)
         { success: false, error: error }
-      end
-
-      # Returns [variant, error]. The variant must belong to the product and be active.
-      def resolve_variant(product, product_variant_id)
-        if product_variant_id.blank?
-          return [nil, 'Select a variant for this product'] if product.product_variants.active.exists?
-
-          return [nil, nil]
-        end
-
-        variant = product.product_variants.find_by(id: product_variant_id)
-        return [nil, 'Variant not found'] unless variant
-        return [nil, 'Variant is not available'] unless variant.is_active
-
-        [variant, nil]
       end
 
       # stock_item is a ProductVariant or a Product; requested is the quantity the line would hold.

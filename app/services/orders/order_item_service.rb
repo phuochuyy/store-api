@@ -10,9 +10,13 @@ module Orders
 
     class << self
       # @return [Hash] { success: true, order_item: } or { success: false, error: }
-      def add(order, product_id:, quantity:)
+      def add(order, product_id:, quantity:, product_variant_id: nil)
         change(order) do
-          item = order.order_items.build(product_id: product_id, quantity: quantity)
+          product = Product.find_by(id: product_id)
+          variant, error = Products::VariantSelectionService.resolve(product, product_variant_id) if product
+          raise Error, error if error
+
+          item = order.order_items.build(product: product, product_variant: variant, quantity: quantity)
           ensure_valid!(item)
           take_stock!(item, item.quantity)
           item.save!

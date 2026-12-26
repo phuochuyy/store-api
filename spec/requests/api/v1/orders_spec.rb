@@ -1,6 +1,6 @@
 require 'swagger_helper'
 
-RSpec.describe 'Orders API (checkout)', type: :request do
+RSpec.describe 'Orders API', type: :request do
   extend ContractSchemas
 
   let(:customer) { create(:user) }
@@ -15,7 +15,7 @@ RSpec.describe 'Orders API (checkout)', type: :request do
     { customer_name: 'Jane Doe', customer_email: 'jane@example.com', customer_phone: '0900000000' }
   end
 
-  # Builds an order through the real checkout service so stock and stock movements are realistic.
+  # Builds an order through the real creation service so stock and stock movements are realistic.
   def place_order(user, items)
     result = Orders::OrderCreationService.create_order(customer_fields.merge(user_id: user.id), items)
     raise "checkout failed: #{result.inspect}" unless result[:success]
@@ -24,7 +24,7 @@ RSpec.describe 'Orders API (checkout)', type: :request do
   end
 
   path '/api/v1/orders' do
-    post 'Place an order (checkout)' do
+    post 'Place an order by hand (admin only)' do
       tags 'Orders'
       security [{ bearerAuth: [] }]
       consumes 'application/json'
@@ -37,12 +37,13 @@ RSpec.describe 'Orders API (checkout)', type: :request do
         }
       }
 
+      let(:current_user) { admin }
       let(:order_items) do
         [{ product_id: phone.id, quantity: 2 }, { product_id: case_product.id, quantity: 1 }]
       end
-      let(:body) { { order: customer_fields, order_items: order_items } }
+      let(:body) { { order: customer_fields.merge(user_id: customer.id), order_items: order_items } }
 
-      response '201', 'order placed' do
+      response '201', 'placed for a customer' do
         schema envelope({ order: ref('Order') })
 
         run_test! do |response|
@@ -53,6 +54,69 @@ RSpec.describe 'Orders API (checkout)', type: :request do
           expect(phone.reload.stock_quantity).to eq(3)
           expect(case_product.reload.stock_quantity).to eq(0)
           expect(StockMovement.where(product: phone).sole).to have_attributes(quantity: -2, new_quantity: 3)
+        end
+      end
+
+      response '201', 'without user_id, the order belongs to the admin' do
+        let(:body) { { order: customer_fields, order_items: order_items } }
+
+        schema envelope({ order: ref('Order') })
+        run_test! do |response|
+          expect(Order.find(response.parsed_body.dig('data', 'order', 'id')).user_id).to eq(admin.id)
+        end
+      end
+
+      response '201', 'a variant, at its own price and from its own stock' do
+        let(:variant) { create(:product_variant, product: phone, price: 80.00, stock_quantity: 4) }
+        let(:order_items) { [{ product_id: phone.id, product_variant_id: variant.id, quantity: 3 }] }
+
+        schema envelope({ order: ref('Order') })
+        run_test! do |response|
+          expect(response.parsed_body.dig('data', 'order', 'total_amount')).to eq('240.0')
+          expect(variant.reload.stock_quantity).to eq(1)
+          expect(phone.reload.stock_quantity).to eq(5)
+        end
+      end
+
+      response '422', 'a product with variants needs one of them' do
+        before { create(:product_variant, product: phone) }
+
+        schema ref('ErrorResponse')
+        run_test! do |response|
+          expect(response.parsed_body['errors']).to eq(["#{phone.name}: Select a variant for this product"])
+          expect(Order.count).to eq(0)
+          expect(phone.reload.stock_quantity).to eq(5)
+        end
+      end
+
+      response '422', 'an inactive variant' do
+        let(:variant) { create(:product_variant, product: phone, is_active: false) }
+        let(:order_items) { [{ product_id: phone.id, product_variant_id: variant.id, quantity: 1 }] }
+
+        schema ref('ErrorResponse')
+        run_test! do |response|
+          expect(response.parsed_body['errors']).to eq(["#{phone.name}: Variant is not available"])
+          expect(Order.count).to eq(0)
+        end
+      end
+
+      response '422', 'unknown customer' do
+        let(:body) { { order: customer_fields.merge(user_id: 0), order_items: order_items } }
+
+        schema ref('ErrorResponse')
+        run_test! do |response|
+          expect(response.parsed_body['message']).to eq('Customer not found')
+          expect(Order.count).to eq(0)
+        end
+      end
+
+      response '403', 'customers order through POST /checkout' do
+        let(:current_user) { customer }
+
+        schema ref('ErrorResponse')
+        run_test! do
+          expect(Order.count).to eq(0)
+          expect(phone.reload.stock_quantity).to eq(5)
         end
       end
 

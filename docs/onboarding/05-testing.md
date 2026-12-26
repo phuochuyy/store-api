@@ -28,7 +28,7 @@ ELASTICSEARCH_URL=http://localhost:9200 bundle exec rspec spec/services/products
 | `spec/controllers/` | 6 | 223 | auth, orders, payments; the authentication and authorization concerns; the v1 controller inheritance check |
 | `spec/models/` | 7 | 218 | order, payment, product, user, jwt_blacklist_token; concurrency specs for stock (stock_concurrency) and code usage (usage_limit_concurrency) |
 | `spec/services/` | 9 | 156 | `auth/*`, `auth/jwt/*`, `discounts/promotion_service`, text search, Elasticsearch search |
-| `spec/policies/` | 1 | 81 | every admin-only action and every policy scope |
+| `spec/policies/` | 1 | 82 | every admin-only action and every policy scope |
 | `spec/requests/` | 35 | 464 | rswag contract specs for every controller: auth, products, brands, categories, reviews, wishlists, comparisons, carts, orders, order items, payments, payment methods, payment webhooks, product variants, addresses, user addresses, returns, promotions, discounts, notifications, stock alerts, shipping, tax, statistics and the user profile; the end-to-end order flow (order_lifecycle); token revocation with real tokens (auth_revocation); discount codes on orders (order_discounts); payments with every `gateway_type` (payment_gateways); promotion gifts; refunds; payment webhooks; statistics; owner-only records (owner_scoped_records); review authorization; N+1 detection on every list endpoint (list_queries); route coverage of the Swagger docs (api_documentation); health checks |
 | `spec/lib/` | 1 | 4 | Sentry's sensitive-data scrubbing, with events going through the SDK's real pipeline |
 | `spec/db/` | 1 | 1 | The seed doesn't run in production ([KI-035](../known-issues.md#ki-035)) |
