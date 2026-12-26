@@ -21,7 +21,7 @@ module Search
       private
 
       def clean(text)
-        text.to_s.scrub('').delete("\0").unicode_normalize(:nfc).squish.sub(/\A[^[:alnum:]]+/, '').first(LENGTH.max)
+        text.to_s.scrub('').unicode_normalize(:nfc).squish.sub(/\A[^[:alnum:]]+/, '').first(LENGTH.max)
       end
 
       # Names that start with the text come before those with a later word that does.

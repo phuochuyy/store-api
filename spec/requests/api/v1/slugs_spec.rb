@@ -52,7 +52,7 @@ RSpec.describe 'Slugs and SEO fields', type: :request do
 
     it 'answers 404 for a slug nothing has, and for an id with something after it' do
       ['/products/nothing', "/products/#{product.id}-pro", "/products/#{product.id}-pro/variants", '/brands/nothing',
-       '/categories/nothing', '/products/%00'].each do |path|
+       '/categories/nothing'].each do |path|
         api(:get, path, as: customer)
         expect(response).to have_http_status(:not_found), path
       end

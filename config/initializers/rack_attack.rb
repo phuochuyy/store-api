@@ -2,10 +2,11 @@
 
 # Rate limiting configuration using Rack::Attack
 # See: https://github.com/rack/rack-attack
-# Disabled in test to allow specs to run without throttling
-return if Rails.env.test?
 
 class Rack::Attack
+  # Specs send more requests than anybody may. spec/requests/rate_limits_spec.rb turns it on.
+  self.enabled = !Rails.env.test?
+
   # Configure cache store (use Redis in production, memory in development)
   if Rails.env.production?
     self.cache.store = ActiveSupport::Cache::RedisCacheStore.new(
@@ -31,6 +32,17 @@ class Rack::Attack
   # Counted apart, below: someone typing in the search box would use up the requests they need to check out.
   suggestions = '/api/v1/products/suggestions'
 
+  # Rails also takes a format at the end, such as /api/v1/auth/login.json.
+  post_to = ->(req, path) { req.post? && req.path.sub(/\.[^.\/]*\z/, '') == path }
+
+  # From JSON, a form or the query, like the controller. Nil when it cannot be read: Rails then answers 400.
+  email_in = lambda do |req|
+    ActionDispatch::Request.new(req.env).params['email'].to_s.downcase.gsub(/\s+/, '').presence
+  rescue ActionController::BadRequest, ActionDispatch::Http::Parameters::ParseError,
+         ActionDispatch::Http::MimeNegotiation::InvalidType
+    nil
+  end
+
   # Throttle all requests by IP (60 requests per minute)
   throttle('req/ip', limit: 60, period: 1.minute) do |req|
     req.ip unless req.path.start_with?('/api/v1/health', '/metrics', webhooks, suggestions)
@@ -43,32 +55,22 @@ class Rack::Attack
 
   # Throttle login attempts by IP (5 attempts per 20 seconds)
   throttle('logins/ip', limit: 5, period: 20.seconds) do |req|
-    if req.path == '/api/v1/auth/login' && req.post?
-      req.ip
-    end
+    req.ip if post_to.call(req, '/api/v1/auth/login')
   end
 
   # Throttle login attempts by email (5 attempts per 20 seconds)
   throttle('logins/email', limit: 5, period: 20.seconds) do |req|
-    if req.path == '/api/v1/auth/login' && req.post?
-      # Normalize email to prevent bypass attempts
-      email = req.params['email'].to_s.downcase.gsub(/\s+/, '')
-      email.presence
-    end
+    email_in.call(req) if post_to.call(req, '/api/v1/auth/login')
   end
 
   # Throttle registration attempts by IP (3 attempts per hour)
   throttle('registrations/ip', limit: 3, period: 1.hour) do |req|
-    if req.path == '/api/v1/auth/register' && req.post?
-      req.ip
-    end
+    req.ip if post_to.call(req, '/api/v1/auth/register')
   end
 
   # Throttle password reset attempts by IP (5 attempts per hour)
   throttle('password_resets/ip', limit: 5, period: 1.hour) do |req|
-    if req.path.include?('password_reset') && req.post?
-      req.ip
-    end
+    req.ip if post_to.call(req, '/api/v1/auth/password/reset')
   end
 
   # Throttle API requests by IP (100 requests per minute)
