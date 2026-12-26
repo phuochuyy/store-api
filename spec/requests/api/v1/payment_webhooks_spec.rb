@@ -1,7 +1,8 @@
 require 'swagger_helper'
 
 # Gateways report payment outcomes to POST /api/v1/payments/webhooks/:gateway. Events are signed
-# with a per-gateway secret and applied at most once. See stripe_payments_spec.rb for whole payments.
+# with a per-gateway secret and applied at most once. See stripe_payments_spec.rb
+# and paypal_payments_spec.rb for whole payments.
 RSpec.describe 'Payment webhooks', type: :request do
   extend ContractSchemas
   include StripeHelpers
@@ -16,26 +17,21 @@ RSpec.describe 'Payment webhooks', type: :request do
   before do
     allow(ENV).to receive(:fetch).and_call_original
     allow(ENV).to receive(:fetch).with('STRIPE_WEBHOOK_SECRET', nil).and_return(secret)
-    allow(ENV).to receive(:fetch).with('PAYPAL_WEBHOOK_SECRET', nil).and_return(secret)
   end
 
   def stripe_event(type, id: 'evt_1', transaction_id: payment.transaction_id)
     { id: id, type: type, data: { object: { id: transaction_id, payment_intent: transaction_id } } }
   end
 
-  def deliver(gateway, event, signing_secret: secret)
+  def deliver(event, signing_secret: secret)
     body = event.to_json
-    signature = if gateway == 'stripe'
-                  { 'Stripe-Signature' => stripe_signature(body, secret: signing_secret) }
-                else
-                  { 'X-Webhook-Signature' => "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', signing_secret, body)}" }
-                end
-    post "/api/v1/payments/webhooks/#{gateway}",
-         params: body, headers: { 'Content-Type' => 'application/json', **signature }
+    post '/api/v1/payments/webhooks/stripe',
+         params: body, headers: { 'Content-Type' => 'application/json',
+                                  'Stripe-Signature' => stripe_signature(body, secret: signing_secret) }
   end
 
   it 'a succeeded event completes a pending payment and marks the order paid' do
-    deliver('stripe', stripe_event('payment_intent.succeeded'))
+    deliver(stripe_event('payment_intent.succeeded'))
 
     expect(response).to have_http_status(:ok)
     expect(payment.reload.status).to eq('completed')
@@ -43,24 +39,15 @@ RSpec.describe 'Payment webhooks', type: :request do
   end
 
   it 'a failed event marks a pending payment failed' do
-    deliver('stripe', stripe_event('payment_intent.payment_failed'))
+    deliver(stripe_event('payment_intent.payment_failed'))
 
     expect(response).to have_http_status(:ok)
     expect(payment.reload.status).to eq('failed')
     expect(order.reload.payment_status).to eq('payment_failed')
   end
 
-  it 'understands PayPal events' do
-    paypal_payment = create(:payment, order: order, payment_method: create(:payment_method, :paypal),
-                                      status: 'pending', amount: 200.00, transaction_id: 'PAY-9')
-    deliver('paypal', { id: 'WH-1', event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: 'PAY-9' } })
-
-    expect(response).to have_http_status(:ok)
-    expect(paypal_payment.reload.status).to eq('completed')
-  end
-
   it 'refuses an event signed with the wrong secret' do
-    deliver('stripe', stripe_event('payment_intent.succeeded'), signing_secret: 'not-the-secret')
+    deliver(stripe_event('payment_intent.succeeded'), signing_secret: 'not-the-secret')
 
     expect(response).to have_http_status(:unauthorized)
     expect(payment.reload.status).to eq('pending')
@@ -68,16 +55,16 @@ RSpec.describe 'Payment webhooks', type: :request do
 
   it 'refuses every event while no secret is configured' do
     allow(ENV).to receive(:fetch).with('STRIPE_WEBHOOK_SECRET', nil).and_return(nil)
-    deliver('stripe', stripe_event('payment_intent.succeeded'))
+    deliver(stripe_event('payment_intent.succeeded'))
 
     expect(response).to have_http_status(:service_unavailable)
     expect(payment.reload.status).to eq('pending')
   end
 
   it 'applies an event delivered twice only once' do
-    deliver('stripe', stripe_event('payment_intent.succeeded'))
+    deliver(stripe_event('payment_intent.succeeded'))
     payment.reload.update!(status: 'refunded')
-    deliver('stripe', stripe_event('payment_intent.succeeded'))
+    deliver(stripe_event('payment_intent.succeeded'))
 
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.dig('data', 'duplicate')).to be true
@@ -86,7 +73,7 @@ RSpec.describe 'Payment webhooks', type: :request do
 
   it 'never turns a completed payment back into a failed one' do
     payment.update!(status: 'completed')
-    deliver('stripe', stripe_event('payment_intent.payment_failed'))
+    deliver(stripe_event('payment_intent.payment_failed'))
 
     expect(response).to have_http_status(:ok)
     expect(payment.reload.status).to eq('completed')
@@ -94,7 +81,7 @@ RSpec.describe 'Payment webhooks', type: :request do
 
   it 'records a dispute on the payment without changing its status' do
     payment.update!(status: 'completed')
-    deliver('stripe', stripe_event('charge.dispute.created'))
+    deliver(stripe_event('charge.dispute.created'))
 
     expect(response).to have_http_status(:ok)
     expect(payment.reload.status).to eq('completed')
@@ -102,7 +89,7 @@ RSpec.describe 'Payment webhooks', type: :request do
   end
 
   it 'answers 404 for a payment it does not know' do
-    deliver('stripe', stripe_event('payment_intent.succeeded', transaction_id: 'pi_unknown'))
+    deliver(stripe_event('payment_intent.succeeded', transaction_id: 'pi_unknown'))
 
     expect(response).to have_http_status(:not_found)
   end
@@ -130,7 +117,7 @@ RSpec.describe 'Payment webhooks', type: :request do
         end
 
         response '200', 'already applied' do
-          before { deliver('stripe', event) }
+          before { deliver(event) }
 
           schema envelope({ duplicate: { type: :boolean } })
           run_test!

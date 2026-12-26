@@ -1,7 +1,11 @@
 # frozen_string_literal: true
 
+require_relative 'gateway_helpers'
+
 # Stripe's side of the conversation: `include StripeHelpers`, then `use_stripe` in a before block.
 module StripeHelpers
+  include GatewayHelpers
+
   API = 'https://api.stripe.com/v1'
   WEBHOOK_SECRET = 'whsec_test'
 
@@ -12,13 +16,8 @@ module StripeHelpers
     allow(Stripe::APIRequestor).to receive(:sleep_time).and_return(0) # between retries
   end
 
-  # The gateway must never be called while a transaction of the app is open. The spec's own one is not counted.
   def stripe_answers(verb, path, body = {}, status: 200)
-    outside = ActiveRecord::Base.connection.open_transactions
-    stub_request(verb, "#{API}#{path}").to_return do
-      expect(ActiveRecord::Base.connection.open_transactions).to eq(outside), "#{verb} #{path} inside a transaction"
-      { status: status, body: body.to_json }
-    end
+    gateway_answers(verb, "#{API}#{path}", body, status: status)
   end
 
   def stripe_refuses(verb, path, message = 'Refused')

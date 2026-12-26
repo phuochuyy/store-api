@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -287,6 +287,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_000003) do
     t.string "currency", default: "USD", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "capture_id"
+    t.index ["capture_id"], name: "index_payments_on_capture_id", unique: true
     t.index ["created_at"], name: "index_payments_on_created_at"
     t.index ["order_id", "status"], name: "index_payments_on_order_id_and_status"
     t.index ["order_id"], name: "index_payments_on_order_id"

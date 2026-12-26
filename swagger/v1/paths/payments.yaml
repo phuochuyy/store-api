@@ -64,7 +64,12 @@ payments:
       same payment, also after a declined card. Without a Stripe key the payment is simulated.
 
 
-      **paypal, wallet**: simulated. The payment is completed and the order paid at once.
+      **paypal**: the payment is `processing` and the answer has an `approval_url`, where the customer approves it.
+      PayPal then sends the customer back to the shop. Asking again at that point takes the money; if nobody asks,
+      PayPal's webhook does. Without PayPal credentials the payment is simulated.
+
+
+      **wallet**: simulated. The payment is completed and the order paid at once.
 
 
       **cash_on_delivery, bank_transfer**: paid outside the app. The payment stays pending and the order
@@ -115,8 +120,12 @@ payments:
                       $ref: '../components/schemas.yaml#/Order'
                     client_secret:
                       type: string
-                      description: Only when the customer still has to pay. Do not store or log it.
+                      description: Stripe only, while the customer still has to pay. Do not store or log it.
                       example: "pi_3Q_secret_x"
+                    approval_url:
+                      type: string
+                      description: PayPal only, while the customer still has to pay. Send the customer there.
+                      example: "https://www.paypal.com/checkoutnow?token=5O190127TN364715T"
                 message:
                   type: string
                   example: "Payment started"
@@ -509,8 +518,7 @@ webhooks_create:
     summary: "Receive a signed payment gateway event"
     description: >-
       Called by Stripe or PayPal, without a user token. Stripe signs its events in Stripe-Signature, which must
-      be less than five minutes old. PayPal is simulated: X-Webhook-Signature is sha256=<HMAC-SHA256 of the raw
-      body with the gateway's secret>. An event is applied at most once.
+      be less than five minutes old. PayPal signs its own in the Paypal-* headers. An event is applied at most once.
     security: []
     parameters:
       - name: gateway
@@ -525,7 +533,31 @@ webhooks_create:
         description: Required for stripe
         schema:
           type: string
-      - name: X-Webhook-Signature
+      - name: Paypal-Transmission-Id
+        in: header
+        required: false
+        description: Required for paypal
+        schema:
+          type: string
+      - name: Paypal-Transmission-Time
+        in: header
+        required: false
+        description: Required for paypal
+        schema:
+          type: string
+      - name: Paypal-Transmission-Sig
+        in: header
+        required: false
+        description: Required for paypal
+        schema:
+          type: string
+      - name: Paypal-Auth-Algo
+        in: header
+        required: false
+        description: Required for paypal
+        schema:
+          type: string
+      - name: Paypal-Cert-Url
         in: header
         required: false
         description: Required for paypal
@@ -582,7 +614,7 @@ webhooks_create:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '503':
-        description: "The gateway has no webhook secret configured"
+        description: "The app cannot check or apply the event now; the gateway sends it again"
         content:
           application/json:
             schema:

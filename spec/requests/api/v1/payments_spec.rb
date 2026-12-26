@@ -3,6 +3,7 @@ require 'swagger_helper'
 RSpec.describe 'Payments API (checkout)', type: :request do
   extend ContractSchemas
   include StripeHelpers
+  include PaypalHelpers
 
   let(:customer) { create(:user) }
   let(:admin) { create(:user, :admin) }
@@ -56,6 +57,20 @@ RSpec.describe 'Payments API (checkout)', type: :request do
         run_test! do
           expect(order.payments.sole).to have_attributes(status: 'processing', transaction_id: 'pi_1')
           expect(order.reload.payment_status).to eq('unpaid')
+        end
+      end
+
+      response '201', 'payment started with PayPal; the customer pays at the approval_url' do
+        let(:payment_method) { create(:payment_method, :paypal) }
+
+        before do
+          use_paypal
+          paypal_answers(:post, '/v2/checkout/orders', paypal_order)
+        end
+
+        schema envelope({ payment: ref('Payment'), order: ref('Order'), approval_url: { type: :string } })
+        run_test! do
+          expect(order.payments.sole).to have_attributes(status: 'processing', transaction_id: '5O190')
         end
       end
 
