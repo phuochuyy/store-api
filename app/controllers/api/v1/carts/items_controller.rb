@@ -5,6 +5,7 @@ module Api
     module Carts
       class ItemsController < Api::V1::BaseController
         before_action :set_cart
+        before_action :reject_ordered_cart, only: %i[create update destroy]
         before_action :set_cart_item, only: %i[show update destroy]
 
         def index
@@ -78,6 +79,10 @@ module Api
                   end
 
           render_error('Cart not found', :not_found) unless @cart
+        end
+
+        def reject_ordered_cart
+          render_error('Cart was already ordered', :unprocessable_content) if @cart.completed?
         end
 
         def set_cart_item

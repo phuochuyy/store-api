@@ -208,4 +208,208 @@ RSpec.describe 'Checkout API', type: :request do
       end
     end
   end
+
+  path '/api/v1/checkout' do
+    post 'Place an order from my cart' do
+      tags 'Checkout'
+      security [{ bearerAuth: [] }]
+      consumes 'application/json'
+      produces 'application/json'
+      parameter name: 'Idempotency-Key', in: :header, type: :string
+      parameter name: :body, in: :body, schema: {
+        type: :object,
+        required: %w[cart_id shipping_address_id shipping_method_id],
+        properties: { cart_id: { type: :integer }, shipping_address_id: { type: :integer },
+                      shipping_method_id: { type: :integer }, discount_code: { type: :string } }
+      }
+
+      let(:'Idempotency-Key') { 'key-1' }
+      let(:discount) { create(:discount, value: 10) }
+      let(:discount_code) { discount.code }
+      let(:body) do
+        { cart_id: cart.id, shipping_address_id: address.id, shipping_method_id: shipping_method.id,
+          discount_code: discount_code }.compact
+      end
+
+      def checkout_again(key: 'key-1', params: body)
+        post '/api/v1/checkout', params: params.to_json, headers: auth_headers(customer).merge('Idempotency-Key' => key)
+      end
+
+      def expect_nothing_written
+        expect([Order.count, IdempotencyKey.count]).to eq([0, 0])
+        expect(large.reload).to have_attributes(stock_quantity: 5)
+        expect(discount.reload).to have_attributes(used_count: 0)
+        expect(cart.reload).to be_active
+      end
+
+      response '201', 'the order, with every amount and the address' do
+        schema envelope({ order: ref('Order'), order_items: { type: :array, items: ref('OrderItem') } })
+
+        run_test! do |response|
+          order = customer.orders.sole
+          # The same amounts as the preview: 120 - 12 + 12 + 12.
+          expect(order).to have_attributes(
+            cart_id: cart.id, status: 'pending', payment_status: 'unpaid', currency: 'USD', discount_id: discount.id,
+            discount_amount: 12, shipping_cost: 12, shipping_weight: 2, tax_amount: 12, tax_rate_value: 10,
+            total_amount: 132, customer_email: customer.email
+          )
+          expect(order.order_items.sole).to have_attributes(product_variant_id: large.id, quantity: 2, unit_price: 60)
+          expect(large.reload.stock_quantity).to eq(3)
+          expect(discount.reload.used_count).to eq(1)
+          expect(cart.reload).to be_completed
+
+          # A copy: editing the saved address does not change where the order goes.
+          address.update!(city: 'Oakland')
+          expect(order.reload.shipping_address_snapshot).to include('city' => 'San Francisco', 'country' => 'US')
+          expect(response.parsed_body.dig('data', 'order', 'shipping_address', 'full_name')).to eq('Jane Doe')
+        end
+      end
+
+      response '201', 'the same request again answers the same order' do
+        schema envelope({ order: ref('Order') })
+
+        run_test! do |first|
+          first_body = first.body
+          checkout_again
+
+          expect(response).to have_http_status(:created)
+          expect(response.headers['Idempotent-Replayed']).to eq('true')
+          expect(response.body).to eq(first_body)
+          expect(Order.count).to eq(1)
+          expect(large.reload.stock_quantity).to eq(3)
+
+          checkout_again(params: body.merge(shipping_method_id: 0))
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response.parsed_body['message']).to include('already used for a different request')
+
+          checkout_again(key: 'key-2')
+          expect(response).to have_http_status(:not_found)
+          expect(Order.count).to eq(1)
+        end
+      end
+
+      response '201', 'a free-shipping code: removing it later puts the shipping cost back' do
+        let(:discount) { create(:discount, :free_shipping) }
+
+        schema envelope({ order: ref('Order') })
+        run_test! do
+          order = customer.orders.sole
+          expect(order.total_amount).to eq(132)
+
+          order.remove_discount
+          expect(order.reload.total_amount).to eq(144)
+        end
+      end
+
+      response '422', 'out of stock part-way: everything is rolled back, and the key can be used again' do
+        let(:mug) { create(:product, stock_quantity: 3) }
+
+        before do
+          cart.add_product(mug, 1)
+          # Passes the quote, then fails once the first item is already reserved.
+          allow_any_instance_of(Product).to receive(:reduce_stock).and_return(false)
+        end
+
+        schema ref('ErrorResponse')
+        run_test! do |response|
+          expect(response.parsed_body['errors'].sole).to include('Failed to reduce stock')
+          expect_nothing_written
+
+          allow_any_instance_of(Product).to receive(:reduce_stock).and_call_original
+          checkout_again
+          expect(Order.count).to eq(1)
+        end
+      end
+
+      response '422', 'a line that cannot be ordered' do
+        before { large.update!(is_active: false) }
+
+        schema ref('ErrorResponse')
+        run_test! do |response|
+          expect(response.parsed_body).to include('message' => 'Some items cannot be ordered',
+                                                  'errors' => ['This variant is no longer available'])
+          expect_nothing_written
+        end
+      end
+
+      response '422', 'the last use of the code went to someone else meanwhile' do
+        before { allow_any_instance_of(Discount).to receive(:claim_usage!).and_return(false) }
+
+        schema ref('ErrorResponse')
+        run_test! do |response|
+          expect(response.parsed_body['message']).to eq('Discount usage limit reached')
+          expect_nothing_written
+        end
+      end
+
+      response '422', 'no phone number to reach the customer' do
+        before do
+          address.update!(phone: nil)
+          customer.update!(phone: nil)
+        end
+
+        schema ref('ErrorResponse')
+        run_test! do |response|
+          expect(response.parsed_body['errors']).to eq(["Customer phone can't be blank"])
+          expect_nothing_written
+        end
+      end
+
+      response '400', 'no Idempotency-Key' do
+        let(:'Idempotency-Key') { '' }
+
+        schema ref('ErrorResponse')
+        run_test! do |response|
+          expect(response.parsed_body['message']).to include('Idempotency-Key header is required')
+          expect_nothing_written
+        end
+      end
+
+      response '401', 'no token' do
+        let(:Authorization) { nil }
+
+        schema ref('ErrorResponse')
+        run_test!
+      end
+
+      response '404', "another customer's cart" do
+        let(:cart) { create(:cart) }
+
+        schema ref('ErrorResponse')
+        run_test! { expect(Order.count).to eq(0) }
+      end
+    end
+  end
+
+  describe 'a cart that was ordered' do
+    before { cart.completed! }
+
+    let(:item) { cart.cart_items.sole }
+
+    def call_api(verb, path, body = {})
+      public_send(verb, "/api/v1/carts/#{cart.id}#{path}", params: body.to_json, headers: auth_headers(customer))
+      response
+    end
+
+    it 'can no longer be changed or reopened' do
+      responses = [
+        call_api(:patch, '', { cart: { status: 'active' } }),
+        call_api(:delete, '/clear'),
+        call_api(:post, '/items', { cart_item: { product_id: shirt.id, product_variant_id: large.id } }),
+        call_api(:patch, "/items/#{item.id}", { cart_item: { quantity: 1 } }),
+        call_api(:delete, "/items/#{item.id}")
+      ].map { |response| response.parsed_body['message'] }
+
+      expect(responses).to all(eq('Cart was already ordered'))
+      expect(cart.reload).to be_completed
+      expect(item.reload.quantity).to eq(2)
+    end
+  end
+
+  it 'only the checkout completes a cart' do
+    patch "/api/v1/carts/#{cart.id}", params: { cart: { status: 'completed' } }.to_json, headers: auth_headers(customer)
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(cart.reload).to be_active
+  end
 end

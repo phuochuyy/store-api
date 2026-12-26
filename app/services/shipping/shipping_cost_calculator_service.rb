@@ -35,7 +35,8 @@ module Shipping
             base_cost: base_cost,
             free_shipping: true,
             shipping_method: shipping_method,
-            estimated_days: shipping_method.estimated_days
+            estimated_days: shipping_method.estimated_days,
+            weight: total_weight
           }
         end
 

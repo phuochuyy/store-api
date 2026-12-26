@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -128,6 +128,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_000001) do
     t.index ["discount_type"], name: "index_discounts_on_discount_type"
     t.index ["is_active"], name: "index_discounts_on_is_active"
     t.index ["start_date", "end_date"], name: "index_discounts_on_start_date_and_end_date"
+  end
+
+  create_table "idempotency_keys", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "key", null: false
+    t.string "request_digest", limit: 64, null: false
+    t.integer "response_status"
+    t.text "response_body"
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_idempotency_keys_on_expires_at"
+    t.index ["user_id", "key"], name: "index_idempotency_keys_on_user_id_and_key", unique: true
   end
 
   create_table "jwt_blacklist_tokens", force: :cascade do |t|
@@ -602,6 +615,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_000001) do
   add_foreign_key "coupons", "discounts"
   add_foreign_key "coupons", "orders"
   add_foreign_key "coupons", "users"
+  add_foreign_key "idempotency_keys", "users", on_delete: :cascade
   add_foreign_key "jwt_blacklist_tokens", "users", on_delete: :nullify
   add_foreign_key "notifications", "users"
   add_foreign_key "order_items", "orders"

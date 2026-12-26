@@ -11,6 +11,12 @@ cleanup_jwt_blacklist:
   class: "JwtCleanupJob"
   queue: default
 
+# Delete idempotency keys past their 24 hours (daily at 3 AM)
+cleanup_idempotency_keys:
+  cron: "0 3 * * *"
+  class: "IdempotencyKeyCleanupJob"
+  queue: default
+
 # Example: Send daily reports (daily at 8 AM)
 # daily_reports:
 #   cron: "0 8 * * *"
