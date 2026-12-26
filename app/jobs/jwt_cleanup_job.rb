@@ -20,8 +20,7 @@ class JwtCleanupJob < ApplicationJob
       cache_cleaned: cache_cleaned
     }
   rescue StandardError => e
-    Rails.logger.error "JWT cleanup job failed: #{e.message}"
-    Rails.logger.error e.backtrace.join("\n")
+    ErrorReport.call(e, 'JWT cleanup job failed')
     { success: false, error: e.message }
   end
 
@@ -33,7 +32,7 @@ class JwtCleanupJob < ApplicationJob
     JwtBlacklistToken.cleanup_expired
     expired_count
   rescue StandardError => e
-    Rails.logger.error "Database cleanup failed: #{e.message}"
+    ErrorReport.call(e, 'Database cleanup failed')
     0
   end
 
@@ -44,7 +43,7 @@ class JwtCleanupJob < ApplicationJob
     Rails.logger.info "JWT cache stats: #{stats[:total_keys]} keys (blacklist: #{stats[:blacklist_keys]})"
     0
   rescue StandardError => e
-    Rails.logger.error "Cache stats failed: #{e.message}"
+    ErrorReport.call(e, 'Cache stats failed')
     0
   end
 end

@@ -51,8 +51,7 @@ module Returns
           details: e.record.errors.full_messages
         }
       rescue StandardError => e
-        Rails.logger.error "Return request creation error: #{e.message}"
-        Rails.logger.error e.backtrace.join("\n")
+        ErrorReport.call(e, 'Return request creation error')
         {
           success: false,
           error: 'Failed to create return request',
@@ -115,8 +114,7 @@ module Returns
       rescue Payments::OrderRefundService::RefundError => e
         { success: false, error: e.message }
       rescue StandardError => e
-        Rails.logger.error "Return processing error: #{e.message}"
-        Rails.logger.error e.backtrace.join("\n")
+        ErrorReport.call(e, 'Return processing error')
         {
           success: false,
           error: 'Failed to process return',

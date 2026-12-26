@@ -44,7 +44,7 @@ module Payments
     def self.cancel(payment)
       self.for(payment.payment_method).cancel_payment(payment)[:status] == 'cancelled'
     rescue StandardError => e
-      Rails.logger.error "Payment #{payment.id} could not be cancelled at the gateway: #{e.class}: #{e.message}"
+      ErrorReport.call(e, "Payment #{payment.id} could not be cancelled at the gateway")
       false
     end
   end

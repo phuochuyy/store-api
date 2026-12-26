@@ -96,7 +96,7 @@ services:
       - store_api_network
 
   # Optional metrics: Grafana on http://localhost:3001, Prometheus on http://localhost:9090.
-  # Not started by default:  docker compose --profile monitoring up -d prometheus loki alloy tempo grafana
+  # Not started by default:  docker compose --profile monitoring up -d prometheus loki alloy tempo glitchtip grafana
   # They share the network of the machine to reach Rails there, and only listen to the machine itself.
   prometheus:
     image: prom/prometheus:v3.13.7
@@ -154,6 +154,61 @@ services:
       - ./docker/tempo:/etc/tempo:ro
       - tempo_data:/var/tempo
 
+  # Rails and Sidekiq send errors here when SENTRY_DSN is the one in docs/operations.md
+  glitchtip:
+    image: glitchtip/glitchtip:7.0.3
+    profiles: ["monitoring"]
+    container_name: store_api_glitchtip
+    restart: unless-stopped
+    depends_on:
+      glitchtip_db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: postgres://postgres@glitchtip_db:5432/postgres
+      VALKEY_URL: "" # PostgreSQL does its work
+      SECRET_KEY: only-for-this-machine
+      GLITCHTIP_DOMAIN: http://localhost:8000
+      EMAIL_URL: consolemail://
+      DEFAULT_FROM_EMAIL: glitchtip@example.com
+      ENABLE_USER_REGISTRATION: "False"
+      GLITCHTIP_ENABLE_LOGS: "False"
+      GLITCHTIP_ENABLE_UPTIME: "False"
+      GLITCHTIP_RETENTION_DAYS: "14"
+      SKIP_INIT: "true" # done by the command below, before setup.py
+    command:
+      - sh
+      - -c
+      - >-
+        python manage.py init_database &&
+        python manage.py shell < /etc/glitchtip/setup.py &&
+        exec ./bin/run-all-in-one.sh
+    volumes:
+      - ./docker/glitchtip:/etc/glitchtip:ro
+      - glitchtip_uploads:/code/uploads
+    networks:
+      - store_api_network
+
+  glitchtip_db:
+    image: postgres:15
+    profiles: ["monitoring"]
+    container_name: store_api_glitchtip_db
+    restart: unless-stopped
+    # GlitchTip's partitioned tables need more locks than the default allows.
+    command: -c max_locks_per_transaction=512
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust # only reachable from the containers
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - glitchtip_db_data:/var/lib/postgresql/data
+    networks:
+      - store_api_network
+
   grafana:
     image: grafana/grafana:13.3.4
     profiles: ["monitoring"]
@@ -184,6 +239,10 @@ volumes:
   alloy_data:
     driver: local
   tempo_data:
+    driver: local
+  glitchtip_uploads:
+    driver: local
+  glitchtip_db_data:
     driver: local
   grafana_data:
     driver: local

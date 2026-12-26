@@ -34,8 +34,7 @@ module Tax
           tax_breakdown: breakdown.select { |line| line[:tax_amount].positive? }
         }
       rescue StandardError => e
-        Rails.logger.error "Tax calculation error: #{e.message}"
-        Rails.logger.error e.backtrace.join("\n")
+        ErrorReport.call(e, 'Tax calculation error')
         { success: false, error: 'Failed to calculate tax', details: e.message }
       end
 

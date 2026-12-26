@@ -57,8 +57,7 @@ module Shipping
           weight: total_weight
         }
       rescue StandardError => e
-        Rails.logger.error "Shipping cost calculation error: #{e.message}"
-        Rails.logger.error e.backtrace.join("\n")
+        ErrorReport.call(e, 'Shipping cost calculation error')
         { success: false, error: 'Failed to calculate shipping cost', details: e.message }
       end
 

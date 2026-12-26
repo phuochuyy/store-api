@@ -15,6 +15,7 @@ module SentryScrubber
   class << self
     def scrub_event(event, _hint = nil)
       scrub_request(event.request) if event.request
+      scrub_texts(event)
       event.extra = scrub(event.extra)
       event.contexts = scrub(event.contexts)
       event
@@ -22,10 +23,20 @@ module SentryScrubber
 
     def scrub_breadcrumb(breadcrumb, _hint = nil)
       breadcrumb.data = scrub(breadcrumb.data)
+      breadcrumb.message = Logs.clean(breadcrumb.message) if breadcrumb.message
       breadcrumb
     end
 
     private
+
+    # An exception of the mail server or the database can quote an email address.
+    def scrub_texts(event)
+      event.message = Logs.clean(event.message) if event.message
+      return unless event.is_a?(Sentry::ErrorEvent)
+
+      exceptions = event.exception&.values || []
+      exceptions.each { |exception| exception.value = Logs.clean(exception.value) }
+    end
 
     def scrub_request(request)
       request.data = scrub(request.data)
