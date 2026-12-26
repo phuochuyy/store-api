@@ -32,8 +32,10 @@ module Api
           filters = extract_filters
           pagination = extract_pagination
 
-          result = ::Products::ProductService.search_products(filters: filters, pagination: pagination,
-                                                              viewer: current_user)
+          result = ::Products::ProductService.search_products(
+            filters: filters, pagination: pagination, viewer: current_user,
+            facets: ActiveModel::Type::Boolean.new.cast(params[:facets])
+          )
 
           render_success(result, 'Products search completed successfully')
         end
@@ -139,13 +141,18 @@ module Api
         def extract_filters
           {
             search: params[:search],
-            brand_id: params[:brand_id],
-            category_id: params[:category_id],
+            brand_id: ids_param(:brand_id),
+            category_id: ids_param(:category_id),
             min_price: params[:min_price],
             max_price: params[:max_price],
             in_stock: params[:in_stock],
             status: (params[:status] if current_user&.admin?)
           }.compact
+        end
+
+        # One id, or several separated by commas.
+        def ids_param(name)
+          Array.wrap(params[name]).grep(String).flat_map { |ids| ids.split(',') }.presence
         end
       end
     end
