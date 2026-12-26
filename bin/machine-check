@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 
 tag=${TAG:-local}
 image=$PWD/tmp/machine/store-api.qcow2
-[ -f "$image" ] || { echo 'Make the image first: cd deploy/packer && packer init . && packer build .'; exit 1; }
+[ -f "$image" ] || { echo 'Make the image first: cd deploy/packer && packer init . && packer build -only=qemu.machine .'; exit 1; }
 work=$(mktemp -d)
 finish() {
   status=$?

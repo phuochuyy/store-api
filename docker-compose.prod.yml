@@ -20,8 +20,9 @@ x-store: &store
     AWS_ENDPOINT_URL_DYNAMODB: ${AWS_ENDPOINT_URL_DYNAMODB:-http://dynamodb:8000}
     AWS_ENDPOINT_URL_S3:
     AWS_REGION: ${AWS_REGION:-us-east-1}
-    AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-local}
-    AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-local}
+    # Set but empty: the store uses the role of the machine
+    AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID-local}
+    AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY-local}
     NOTIFICATIONS_URL: http://notifications:3400
     NOTIFICATIONS_TOKEN: ${NOTIFICATIONS_TOKEN:?}
     SECRET_KEY_BASE: ${SECRET_KEY_BASE:?}

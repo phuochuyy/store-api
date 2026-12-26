@@ -52,8 +52,9 @@ jobs:
 
       - name: Build the image of the machine
         working-directory: deploy/packer
-        run: packer init . && packer validate . && packer build .
+        run: packer init . && packer validate . && packer build -only=qemu.machine .
         env:
+          AWS_REGION: us-east-1 # to validate the AMI, which is not built
           PACKER_GITHUB_API_TOKEN: ${{ github.token }}
 
       - name: Run the shop on it
