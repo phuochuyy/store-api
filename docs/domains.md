@@ -10,7 +10,7 @@
 | **Inventory** | `StockMovement`, `StockAlert` | `stock_alerts/` | Movements and alerts exist for products, not for variants |
 | **Cart, checkout** | `Cart`, `CartItem`, `IdempotencyKey` | `carts/`, `checkout/` | |
 | **Orders** | `Order`, `OrderItem` | `orders/` | |
-| **Payments** | `Payment`, `Refund`, `PaymentMethod`, `PaymentWebhookEvent` | `payments/` | **PayPal and wallet are simulated** |
+| **Payments** | `Payment`, `Refund`, `PaymentMethod`, `PaymentWebhookEvent` | `payments/` | **`wallet` is simulated** |
 | **Pricing** | `Discount`, `Coupon`, `Promotion` | `discounts/` | |
 | **Shipping, tax** | `ShippingZone`, `ShippingMethod`, `ShippingZoneMethod`, `TaxRate` | `shipping/`, `tax/` | An item takes its most specific tax rate: category, then region, then country |
 | **Returns** | `ReturnRequest`, `ReturnItem` | `returns/` | |
@@ -109,8 +109,9 @@ stateDiagram-v2
 
 ## Payments
 
-- **Online** (`stripe`, `paypal`, `wallet`): [gateways.rb](../app/services/payments/gateways.rb) picks an adapter. `stripe` uses Stripe once `STRIPE_SECRET_KEY` is set. The others use `FakeGateway`, which accepts everything at once without moving money and is refused in production.
+- **Online** (`stripe`, `paypal`, `wallet`): [gateways.rb](../app/services/payments/gateways.rb) picks an adapter. `stripe` and `paypal` are real once their [credentials](operations.md) are set. Otherwise, and for `wallet`, `FakeGateway` accepts everything at once without moving money. It is refused in production.
 - **Stripe:** `POST /payments` creates a PaymentIntent and answers its `client_secret`. The browser pays with it, so card numbers never reach this app. The payment stays `processing` until a webhook reports the outcome. After a decline the customer can try another card on the same payment.
+- **PayPal:** `POST /payments` answers an `approval_url`, where the customer approves the payment. No money moves until the app captures it: when the shop asks again after the customer comes back, or when the webhook arrives. A payment PayPal declines is closed, and the customer starts a new one.
 - **One online payment at a time:** asking again answers the same payment, and choosing another method cancels it at the gateway first. The order's amount is locked meanwhile.
 - **Money that comes too late** (the order was cancelled or paid another way) is refunded by itself.
 - **Offline** (`cash_on_delivery`, `bank_transfer`): the payment stays `pending` until an admin confirms the money arrived.
@@ -121,7 +122,7 @@ stateDiagram-v2
 - An online payment can be refunded in parts, until its amount is used up. Each refund is a row in `refunds`.
 - Until the gateway gives a final answer the refund stays `pending` and its amount is held. `RetryPendingRefundsJob` asks again every 10 minutes.
 - A refund can still fail after it went through, when the bank returns the money. The payment and the order go back, and the amount can be refunded again.
-- Refunds made in the Stripe dashboard are not recorded here.
+- Refunds made in the Stripe or PayPal dashboard are not recorded here.
 - Cancelling an order refunds what is left of its online payments. Completing a return refunds the returned items on the order's latest payment.
 - A cancellation or return records its refunds in its own transaction and calls the gateway after the commit, because a rollback cannot take money back. If the gateway declines, the order stays cancelled and an admin sends the refund again.
 - Offline money is returned by hand, then recorded with `record_manual_refund`.
