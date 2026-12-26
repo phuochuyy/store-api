@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Makes what deploy/terraform describes, in LocalStack instead of AWS, and runs the shop with it, from the images
+# store-api:$TAG. Nothing of it reaches a real account, and everything is removed at the end.
+#
+# It needs Docker, not Terraform: TAG=local bin/aws-check
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export COMPOSE_FILE=docker-compose.prod.yml:deploy/terraform/localstack.yml
+export AWS_ENDPOINT_URL=http://localhost.localstack.cloud:4566
+export AWS_ENDPOINT_URL_S3=http://s3.localhost.localstack.cloud:4566 AWS_ENDPOINT_URL_DYNAMODB=$AWS_ENDPOINT_URL
+export AWS_REGION=us-east-1 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test
+log=tmp/terraform/localstack.log
+mkdir -p tmp/terraform
+
+# The file asks for the passwords of the shop, which nothing uses yet. bin/smoke-test makes its own.
+compose() {
+  DATABASE_PASSWORD=- REDIS_PASSWORD=- SECRET_KEY_BASE=- NOTIFICATIONS_TOKEN=- docker compose -p store_api_smoke "$@"
+}
+terraform() {
+  docker run --rm --network host --user "$(id -u):$(id -g)" -v "$PWD/deploy/terraform:/shop" -w /shop \
+    -v "$PWD/tmp/terraform:/data" -e TF_DATA_DIR=/data -e TF_IN_AUTOMATION=1 \
+    -e AWS_ENDPOINT_URL -e AWS_ENDPOINT_URL_S3 -e AWS_REGION -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY \
+    hashicorp/terraform:1.17.3 "$@"
+}
+trap 'compose down -v --timeout 5 >/dev/null 2>&1' EXIT
+
+echo '- Terraform makes what the shop needs'
+compose up -d --wait localstack
+compose exec -T localstack awslocal s3 mb s3://store-api-state
+terraform init -reconfigure -input=false -lockfile=readonly -backend-config=bucket=store-api-state >/dev/null
+terraform fmt -check -diff
+terraform apply -auto-approve -input=false -no-color >tmp/terraform/apply.log 2>&1 || { cat tmp/terraform/apply.log; exit 1; }
+
+echo '- Doing it again changes nothing'
+terraform plan -detailed-exitcode -input=false >/dev/null
+
+echo '- The shop works with it'
+eval "$(terraform output -json environment | jq -r 'to_entries[] | "export \(.key)=\(.value | @sh)"')"
+allowed=$(terraform output -json allowed_actions | jq -r '.[]')
+compose logs -f --no-log-prefix --since "$(date -u +%FT%T.%NZ)" localstack >$log 2>&1 &
+bin/smoke-test
+
+echo '- Its policy allows what it did, and nothing else'
+# Some operations go by the name of another one in a policy.
+used=$(grep -oP 'AWS \K(s3|dynamodb)\.\w+(?= => 2)' $log | sed 's/\./:/; s/HeadObject/GetObject/; s/DeleteObjects/DeleteObject/
+  s/ListObjects\(V2\)\?/ListBucket/; s/HeadBucket/ListBucket/' | sort -u)
+diff <(echo "$allowed") <(echo "$used")

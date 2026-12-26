@@ -31,14 +31,12 @@ module Auth
           call(:get_item, key: { jti: jti }, consistent_read: true).item.present?
         end
 
-        # Can be called again when the table exists.
+        # Can be called again. When the table is there, made by Terraform for example, it only looks at it.
         def create_table
-          begin
+          unless table?
             client.create_table(table_name: TABLE, billing_mode: 'PAY_PER_REQUEST',
                                 attribute_definitions: [{ attribute_name: 'jti', attribute_type: 'S' }],
                                 key_schema: [{ attribute_name: 'jti', key_type: 'HASH' }])
-          rescue Aws::DynamoDB::Errors::ResourceInUseException
-            Rails.logger.info("The table #{TABLE} exists")
           end
           client.wait_until(:table_exists, { table_name: TABLE }, delay: 1)
           delete_expired_rows
@@ -46,11 +44,18 @@ module Auth
 
         private
 
+        def table?
+          client.describe_table(table_name: TABLE).present?
+        rescue Aws::DynamoDB::Errors::ResourceNotFoundException
+          false
+        end
+
         def delete_expired_rows
+          status = client.describe_time_to_live(table_name: TABLE).time_to_live_description&.time_to_live_status
+          return if %w[ENABLED ENABLING].include?(status)
+
           client.update_time_to_live(table_name: TABLE,
                                      time_to_live_specification: { enabled: true, attribute_name: 'expires_at' })
-        rescue Aws::DynamoDB::Errors::ValidationException => e
-          raise unless e.message.include?('already enabled')
         end
 
         def call(operation, **)

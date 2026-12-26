@@ -46,7 +46,7 @@ packs/        the code, one package per domain: controllers, services, models...
 app/          what all packages share
 services/     apps of their own: notifications
 config/       Rails configuration and routes
-deploy/       Helm chart
+deploy/       Helm chart, Terraform
 db/           migrations, schema and seeds
 spec/         RSpec tests
 swagger/      OpenAPI documentation

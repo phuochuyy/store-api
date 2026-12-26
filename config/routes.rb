@@ -235,6 +235,9 @@ Rails.application.routes.draw do
   # For Prometheus
   get 'metrics', to: 'metrics#show'
 
+  # Rails lets anybody store files here, without signing in. Pictures come in through the profile and the products.
+  post 'rails/active_storage/direct_uploads', to: ->(_env) { [404, {}, []] }
+
   # Root route - health check
   root 'api/v1/health#index'
 end

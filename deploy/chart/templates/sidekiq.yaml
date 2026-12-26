@@ -22,8 +22,10 @@ spec:
           {{- include "store.container" . | nindent 10 }}
           {{- include "store.env" . | nindent 10 }}
           resources: {{- toYaml .Values.sidekiq.resources | nindent 12 }}
+          {{- if .Values.storage.enabled }}
           volumeMounts:
             - { name: storage, mountPath: /rails/storage }
       volumes:
         - name: storage
           persistentVolumeClaim: { claimName: {{ .Release.Name }}-storage }
+          {{- end }}

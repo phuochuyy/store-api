@@ -203,6 +203,11 @@ jobs:
         env:
           TAG: ci
 
+      - name: Do the same with what Terraform makes in LocalStack
+        run: bin/aws-check
+        env:
+          TAG: ci
+
       - name: Show what went wrong on Kubernetes
         if: failure()
         run: |

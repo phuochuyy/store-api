@@ -10,9 +10,11 @@ api() {
 }
 
 echo '- Sign up'
-token=$(api /api/v1/auth/register -d '{"name": "Smoke Test", "first_name": "Smoke", "last_name": "Test",
+tokens=$(api /api/v1/auth/register -d '{"name": "Smoke Test", "first_name": "Smoke", "last_name": "Test",
   "email": "smoke-'$RANDOM$RANDOM'@example.com", "password": "password123", "password_confirmation": "password123"}' |
-  jq -er .data.token)
+  jq -e .data)
+token=$(jq -er .token <<<"$tokens")
+refresh_token=$(jq -er .refresh_token <<<"$tokens")
 
 echo '- The notification service answers'
 api /api/v1/notifications -H "Authorization: Bearer $token" | jq -e '.data.notifications == []' >/dev/null
@@ -25,5 +27,21 @@ for _ in $(seq 20); do
 done
 [ "$done_jobs" -gt 0 ]
 
+echo '- A picture can be uploaded, seen and deleted'
+picture=$(mktemp)
+trap 'rm -f "$picture"' EXIT
+base64 -d >"$picture" <<<iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==
+page=$(curl -sS --fail-with-body --max-time 10 ${options[@]+"${options[@]}"} -H "Authorization: Bearer $token" \
+  -F "avatar=@$picture;type=image/png" "$url/api/v1/users/profile/avatar" | jq -er '.. | .avatar_url? // empty')
+# This leads to the file. The shop believes that it is behind a proxy with HTTPS.
+file=$(api "$page" -o /dev/null -w '%{redirect_url}')
+curl -sS --fail --max-time 10 ${options[@]+"${options[@]}"} "${file/#https:/http:}" | cmp - "$picture"
+api /api/v1/users/profile/avatar -X DELETE -H "Authorization: Bearer $token" >/dev/null
+
 echo '- Everything it needs is reachable'
-! api /health/all | grep FAILED
+api /health/all | (! grep FAILED)
+
+echo '- A refresh token works only once'
+api /api/v1/auth/refresh_token -d "{\"refresh_token\": \"$refresh_token\"}" >/dev/null
+status=$(api /api/v1/auth/refresh_token -d "{\"refresh_token\": \"$refresh_token\"}" -o /dev/null -w '%{http_code}' 2>/dev/null || true)
+[ "$status" = 401 ]
