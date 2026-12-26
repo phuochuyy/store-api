@@ -14,6 +14,7 @@
 
 class Order < ApplicationRecord
   belongs_to :user, optional: true
+  belongs_to :cart, optional: true
   belongs_to :discount, optional: true
   belongs_to :shipping_method, optional: true
   belongs_to :tax_rate, optional: true

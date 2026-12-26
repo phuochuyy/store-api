@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -204,6 +204,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_000000) do
     t.decimal "tax_amount", precision: 10, scale: 2, default: "0.0"
     t.decimal "tax_rate_value", precision: 5, scale: 2
     t.string "payment_status", default: "unpaid", null: false
+    t.string "currency", limit: 3, default: "USD", null: false
+    t.jsonb "shipping_address_snapshot"
+    t.bigint "cart_id"
+    t.index ["cart_id"], name: "index_orders_on_cart_id", unique: true
     t.index ["created_at"], name: "index_orders_on_created_at"
     t.index ["discount_code"], name: "index_orders_on_discount_code"
     t.index ["discount_id"], name: "index_orders_on_discount_id"
@@ -603,6 +607,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_000000) do
   add_foreign_key "order_items", "orders"
   add_foreign_key "order_items", "product_variants"
   add_foreign_key "order_items", "products"
+  add_foreign_key "orders", "carts", on_delete: :nullify
   add_foreign_key "orders", "discounts"
   add_foreign_key "orders", "shipping_methods"
   add_foreign_key "orders", "tax_rates"

@@ -63,6 +63,7 @@ Ecommerce
 │   ├── 4.3 Turning the cart into an order ................ ❌ Cart is not linked to Order; the `completed` status is never set
 │   ├── 4.4 Abandoned-cart reminders ...................... ❌
 │   └── 4.5 One checkout flow (cart → address → shipping → tax → discount → total)
+│       ├── Quote for the whole cart ...................... ✅ /checkout/preview (E2)
 │       ├── Choosing the shipping address ................. 🟡 not accepted by the create-order API
 │       ├── Adding the shipping cost to the order ......... 🟡 OrderCreationService has the code, but the API never passes shipping_method_id / country_code
 │       ├── Adding tax to the order ....................... 🟡 same reason; /tax/calculate is only a quote endpoint
@@ -105,7 +106,7 @@ Ecommerce
 │   └── 8.6 Several shipments for one order ............... ❌
 │
 ├── 9. Tax
-│   ├── 9.1 Tax rates by country and category ............. ✅ TaxRate
+│   ├── 9.1 Tax rates by country and category ............. ✅ TaxRate, and by region
 │   └── 9.2 Tax added to the order ........................ 🟡 see 4.5
 │
 ├── 10. After-sales

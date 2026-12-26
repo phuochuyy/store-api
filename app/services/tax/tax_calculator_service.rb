@@ -12,29 +12,25 @@ module Tax
         return { success: false, error: 'Order items are required' } if order_items.blank?
         return { success: false, error: 'Country code is required' } if country_code.blank?
 
-        # Find applicable tax rates
-        tax_rates = find_applicable_tax_rates(country_code, region, order_items)
-        return { success: false, error: 'No tax rate found for this location' } if tax_rates.empty?
-
-        # Calculate tax for each item
-        total_tax = 0.0
-        tax_breakdown = []
-
-        order_items.each do |item|
-          item_tax = calculate_item_tax(item, tax_rates)
-          total_tax += item_tax[:tax_amount]
-          tax_breakdown << item_tax if item_tax[:tax_amount].positive?
+        rates = location_rates(country_code, region)
+        rated_items = order_items.filter_map do |item|
+          rate = rate_for(item, rates)
+          [item, rate] if rate
         end
+        return no_rate_response if rated_items.empty?
 
-        # Use the most specific tax rate for the order
-        primary_tax_rate = tax_rates.first
+        # An item without a rate of its own is not taxed.
+        breakdown = rated_items.map { |item, rate| calculate_item_tax(item, rate) }
+
+        # The order records one rate: a category's own rate before the general one.
+        primary_tax_rate = rated_items.map(&:last).min_by { |rate| rate.category_id ? 0 : 1 }
 
         {
           success: true,
-          tax_amount: total_tax.round(2),
+          tax_amount: breakdown.sum { |line| line[:tax_amount] }.round(2),
           tax_rate: primary_tax_rate,
           tax_rate_value: primary_tax_rate.tax_rate,
-          tax_breakdown: tax_breakdown
+          tax_breakdown: breakdown.select { |line| line[:tax_amount].positive? }
         }
       rescue StandardError => e
         Rails.logger.error "Tax calculation error: #{e.message}"
@@ -44,43 +40,26 @@ module Tax
 
       private
 
-      def find_applicable_tax_rates(country_code, region, order_items)
-        # Get all active tax rates for the country/region
-        base_rates = TaxRate.active.for_country(country_code)
-        rates = region.present? ? base_rates.for_region(country_code, region) : base_rates
-
-        # For each item, find the most specific tax rate
-        # Priority: category-specific > region-specific > general
-        applicable_rates = []
-
-        order_items.each do |item|
-          category_id = item.product&.category_id
-
-          # Try category-specific rate first
-          category_rate = rates.for_category(category_id).first if category_id
-          if category_rate
-            applicable_rates << category_rate unless applicable_rates.include?(category_rate)
-            next
-          end
-
-          # Try general rate
-          general_rate = rates.general.first
-          applicable_rates << general_rate if general_rate && !applicable_rates.include?(general_rate)
-        end
-
-        # Sort by specificity (category-specific first, then general)
-        applicable_rates.sort_by { |rate| rate.category_id.nil? ? 1 : 0 }
+      # reason lets a caller tell "no tax here" from a failure.
+      def no_rate_response
+        { success: false, reason: :no_rate, error: 'No tax rate found for this location' }
       end
 
-      def calculate_item_tax(item, tax_rates)
+      # The rates of the region plus the country-wide ones (no region). Another region's rates never apply.
+      def location_rates(country_code, region)
+        TaxRate.active.for_country(country_code).where(region: [region.presence, nil].uniq).order(:id).to_a
+      end
+
+      # Most specific first: the item's category, then the region, then the country-wide general rate.
+      def rate_for(item, rates)
+        category_id = item.product.category_id
+        rates.select { |rate| rate.category_id.nil? || rate.category_id == category_id }
+             .max_by { |rate| [rate.category_id ? 1 : 0, rate.region ? 1 : 0] }
+      end
+
+      def calculate_item_tax(item, tax_rate)
         product = item.product
         item_subtotal = item.unit_price * item.quantity
-
-        # Find the most specific tax rate for this item
-        tax_rate = tax_rates.find { |tr| tr.category_id == product.category_id } ||
-                   tax_rates.find { |tr| tr.category_id.nil? } ||
-                   tax_rates.first
-
         tax_amount = tax_rate.calculate_tax(item_subtotal)
 
         {

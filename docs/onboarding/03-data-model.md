@@ -45,6 +45,7 @@ erDiagram
   order_items }o--o| product_variants : refers
   orders ||--o{ payments : paid_by
   payments }o--|| payment_methods : via
+  carts |o--o| orders : becomes
   orders }o--o| discounts : applies
   orders }o--o| shipping_methods : ships_with
   orders }o--o| tax_rates : taxed_by
@@ -57,6 +58,7 @@ erDiagram
 - **Unique:**
   - `users.email`, `product_variants.sku`, `discounts.code`, `coupons.code`, `payments.transaction_id`
   - `(cart_id, product_id, product_variant_id)` on `cart_items`, `NULLS NOT DISTINCT`: one line per variant, and a single line for a product without one (phase E1)
+  - `orders.cart_id`, so a cart becomes one order only (phase E2)
   - `(user_id, product_id)` on `product_reviews` and `product_wishlists`; `(product_review_id, user_id)` on `product_review_votes`
 - **Money:** `decimal(10,2)`. Never float.
 - **Statuses:** stored as `string`, with Rails `enum` using string values, not native PostgreSQL enums.

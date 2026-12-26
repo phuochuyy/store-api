@@ -28,6 +28,8 @@ tags:
   description: Category management
 - name: Shopping Cart
   description: Shopping cart operations
+- name: Checkout
+  description: Pricing a cart and placing the order
 - name: Orders
   description: Order management
 - name: Discounts
@@ -193,6 +195,12 @@ paths:
     "$ref": "./paths/product_variants.yaml#/product_variant_by_id"
   
   # ============================================================================
+  # Checkout
+  # ============================================================================
+  "/api/v1/checkout/preview":
+    "$ref": "./paths/checkout.yaml#/checkout_preview"
+
+  # ============================================================================
   # Shipping
   # ============================================================================
   "/api/v1/shipping/methods":
@@ -342,6 +350,10 @@ components:
       "$ref": "./components/schemas.yaml#/Order"
     OrderItem:
       "$ref": "./components/schemas.yaml#/OrderItem"
+    CheckoutQuote:
+      "$ref": "./components/schemas.yaml#/CheckoutQuote"
+    CheckoutWarning:
+      "$ref": "./components/schemas.yaml#/CheckoutWarning"
     Discount:
       "$ref": "./components/schemas.yaml#/Discount"
     DiscountRequest:

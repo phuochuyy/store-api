@@ -17,7 +17,7 @@ Bugs and risks found while reading the code. **Each issue is described only here
 
 When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fixed** line to its details. Don't delete rows, so the history is kept.
 
-**Current status:** 44 issues recorded, 42 fixed, 1 no longer applies, 1 open ([KI-040](#ki-040)).
+**Current status:** 46 issues recorded, 44 fixed, 1 no longer applies, 1 open ([KI-040](#ki-040)).
 
 ## Overview
 
@@ -67,6 +67,8 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 | [KI-042](#ki-042) | High | Updating the profile changes nothing; uploading or removing an avatar always fails | ✅ reproduced | fixed |
 | [KI-043](#ki-043) | High | Reviews can never be approved and expose every reviewer's email | ✅ reproduced | fixed |
 | [KI-044](#ki-044) | High | Email verification answers the password hash; a password change leaves other sessions signed in | ✅ reproduced | fixed |
+| [KI-045](#ki-045) | Medium | Tax uses the wrong rate, or none, when a country has regional or category rates | ✅ reproduced | fixed |
+| [KI-046](#ki-046) | Low | A free-shipping code with no use left still validates | ✅ reproduced | fixed |
 
 ---
 
@@ -591,3 +593,20 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
   - A password change raises `token_version`, which signs out every session, and answers a new token pair for the current device.
   - `resend_verification` answers the same 200 whatever the address, and only sends the email to an unverified account.
   - [auth_spec.rb](../spec/requests/api/v1/auth_spec.rb) covers every auth endpoint against the Swagger schemas.
+
+### KI-045
+**Tax uses the wrong rate, or none, when a country has regional or category rates** · Medium
+
+- **Where:** [tax_calculator_service.rb](../app/services/tax/tax_calculator_service.rb).
+- **Reproduce:**
+  - With one country-wide US rate, a destination with a region (`region=TX`) answers "No tax rate found": only that region's own rates were read. Saved addresses usually have a state, so the checkout would hit this.
+  - Without a region, any region's rate could be picked.
+  - An item without a rate of its own was taxed at another category's rate.
+- **Fixed:** each item takes the most specific rate that applies to it: its category, then the region, then the country-wide rate. An item no rate applies to is not taxed. [tax_calculator_service_spec.rb](../spec/services/tax/tax_calculator_service_spec.rb).
+
+### KI-046
+**A free-shipping code with no use left still validates** · Low
+
+- **Where:** `validate_discount_code` in [discount_service.rb](../app/services/discounts/discount_service.rb).
+- **Reproduce:** `POST /api/v1/discounts/validate` with a free-shipping code whose `used_count` equals its `usage_limit` answers that it is valid. Other types were refused only because their amount came out as zero.
+- **Fixed:** every type answers "Discount usage limit reached". Covered by [checkout_spec.rb](../spec/requests/api/v1/checkout_spec.rb).

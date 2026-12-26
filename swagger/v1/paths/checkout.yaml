@@ -1,0 +1,78 @@
+checkout_preview:
+  post:
+    tags:
+      - Checkout
+    summary: "Preview the price of my cart"
+    description: >-
+      Prices one of the signed-in user's active carts at today's prices, with discount, shipping and tax.
+      Nothing is saved: no order is created, no stock is reserved and no discount use is taken.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [cart_id, shipping_address_id, shipping_method_id]
+            properties:
+              cart_id:
+                type: integer
+              shipping_address_id:
+                type: integer
+                description: One of the user's saved addresses. Its country must be a two-letter ISO code.
+              shipping_method_id:
+                type: integer
+              discount_code:
+                type: string
+    responses:
+      '200':
+        description: "The quote"
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, data, message]
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  required: [quote, warnings, can_checkout]
+                  properties:
+                    quote:
+                      $ref: '../components/schemas.yaml#/CheckoutQuote'
+                    warnings:
+                      type: array
+                      items:
+                        $ref: '../components/schemas.yaml#/CheckoutWarning'
+                    can_checkout:
+                      type: boolean
+                      description: False when a warning is blocking
+                message:
+                  type: string
+      '400':
+        description: "A required parameter is missing"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '401':
+        description: "Not signed in"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '404':
+        description: "The cart or the address is not the user's, or the cart is no longer active"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '422':
+        description: "Empty cart, invalid address, destination without shipping, or a discount code that cannot be used"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
