@@ -25,9 +25,9 @@ module Payments
           return true if payment.refunded?
           return false unless payment.completed?
 
-          metadata = (payment.metadata || {}).merge('refunded_by' => admin.id, 'refunded_at' => Time.current.iso8601,
-                                                    'refund_amount' => payment.amount.to_s('F'))
-          payment.update!(status: 'refunded', metadata: metadata)
+          payment.refunds.create!(amount: payment.amount, status: 'succeeded', idempotency_key: 'manual',
+                                  reason: 'Returned outside the app', requested_by: admin, processed_at: Time.current)
+          payment.update_refund_status!
         end
       end
 

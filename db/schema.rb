@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -421,6 +421,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_000002) do
     t.index ["start_date", "end_date"], name: "index_promotions_on_start_date_and_end_date"
   end
 
+  create_table "refunds", force: :cascade do |t|
+    t.bigint "payment_id", null: false
+    t.bigint "requested_by_id"
+    t.decimal "amount", precision: 10, scale: 2, null: false
+    t.string "status", default: "pending", null: false
+    t.string "reason"
+    t.string "idempotency_key", null: false
+    t.string "gateway_refund_id"
+    t.string "failure_reason"
+    t.datetime "processed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["payment_id", "idempotency_key"], name: "index_refunds_on_payment_id_and_idempotency_key", unique: true
+    t.index ["requested_by_id"], name: "index_refunds_on_requested_by_id"
+    t.check_constraint "amount > 0::numeric", name: "refunds_amount_positive"
+  end
+
   create_table "return_items", force: :cascade do |t|
     t.bigint "return_request_id", null: false
     t.bigint "order_item_id", null: false
@@ -642,6 +659,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_000002) do
   add_foreign_key "product_wishlists", "users"
   add_foreign_key "products", "brands"
   add_foreign_key "products", "categories"
+  add_foreign_key "refunds", "payments"
+  add_foreign_key "refunds", "users", column: "requested_by_id", on_delete: :nullify
   add_foreign_key "return_items", "order_items"
   add_foreign_key "return_items", "return_requests"
   add_foreign_key "return_requests", "orders"

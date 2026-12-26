@@ -1,6 +1,7 @@
 require 'rails_helper'
 
-# Money goes back when a paid order is cancelled, and when a return is completed.
+# Money goes back when an admin refunds a payment, when a paid order is cancelled, and when a return
+# is completed.
 RSpec.describe 'Refunds', type: :request do
   let(:customer) { create(:user) }
   let(:admin) { create(:user, :admin) }
@@ -23,6 +24,80 @@ RSpec.describe 'Refunds', type: :request do
                                               headers: auth_headers(admin)
   end
 
+  def refund(payment, amount, key:)
+    post "/api/v1/payments/#{payment.id}/refund", params: { refund: { amount: amount, reason: 'Late' } }.to_json,
+                                                  headers: auth_headers(admin).merge('Idempotency-Key' => key)
+  end
+
+  describe 'refunding a payment in parts' do
+    let!(:payment) { pay('stripe') } # 200.00
+
+    it 'takes several refunds, until nothing is left' do
+      refund(payment, '49.99', key: 'a')
+      expect(response).to have_http_status(:ok)
+      expect(payment.reload).to have_attributes(status: 'partially_refunded', refundable_amount: 150.01.to_d)
+
+      refund(payment, '150.02', key: 'b')
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to eq('Refund amount exceeds the 150.01 left to refund')
+
+      refund(payment, '150.01', key: 'b')
+      expect(response).to have_http_status(:ok)
+      expect(payment.reload.status).to eq('refunded')
+      expect(order.reload.payment_status).to eq('refunded')
+      expect(payment.refunds.succeeded.pluck(:amount)).to contain_exactly(49.99.to_d, 150.01.to_d)
+    end
+
+    it 'refunds once when the same request is sent twice' do
+      2.times { refund(payment, 50, key: 'a') }
+
+      expect(response).to have_http_status(:ok)
+      expect(payment.refunds.sole.amount).to eq(50)
+
+      refund(payment, 60, key: 'a')
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(payment.refunds.sole.amount).to eq(50)
+    end
+
+    it 'keeps a refund the gateway declined, and lets the money be refunded again' do
+      allow_any_instance_of(Payments::Gateways::FakeGateway)
+        .to receive(:refund).and_return({ success: false, error: 'Card closed' })
+      refund(payment, 200, key: 'a')
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to eq('Card closed')
+      expect(payment.refunds.sole).to have_attributes(status: 'failed', failure_reason: 'Card closed')
+      expect(payment.reload).to have_attributes(status: 'completed', refundable_amount: 200)
+    end
+
+    it 'holds the amount of a refund the gateway did not answer, and finishes it with the same key' do
+      gateway = Payments::Gateways::FakeGateway
+      allow_any_instance_of(gateway).to receive(:refund).and_raise(Timeout::Error)
+      refund(payment, 150, key: 'a')
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(payment.refunds.sole).to be_pending
+
+      allow_any_instance_of(gateway).to receive(:refund).and_call_original
+      refund(payment, 100, key: 'b')
+      expect(response.parsed_body['message']).to eq('Refund amount exceeds the 50.0 left to refund')
+
+      refund(payment, 150, key: 'a')
+      expect(response).to have_http_status(:ok)
+      expect(payment.refunds.sole).to be_succeeded
+      expect(payment.reload.status).to eq('partially_refunded')
+    end
+
+    it 'shows a customer the refunds of their payment, without the notes of the shop' do
+      refund(payment, 50, key: 'a')
+      get "/api/v1/payments/#{payment.id}", headers: auth_headers(customer)
+
+      shown = response.parsed_body['data']
+      expect(shown['payment']['refunded_amount']).to eq('50.0')
+      expect(shown['refunds'].sole).to include('amount' => '50.0', 'status' => 'succeeded')
+      expect(shown['refunds'].sole.keys).not_to include('reason', 'failure_reason')
+    end
+  end
+
   describe 'cancelling an order' do
     it 'refunds a card payment in full' do
       payment = pay('stripe')
@@ -31,6 +106,28 @@ RSpec.describe 'Refunds', type: :request do
       expect(response).to have_http_status(:ok)
       expect(payment.reload.status).to eq('refunded')
       expect(order.reload).to have_attributes(status: 'cancelled', payment_status: 'refunded')
+    end
+
+    it 'refunds the rest of a payment that was already refunded in part' do
+      payment = pay('stripe')
+      refund(payment, 50, key: 'a')
+      cancel
+
+      expect(response).to have_http_status(:ok)
+      expect(payment.refunds.succeeded.pluck(:amount)).to contain_exactly(50, 150)
+      expect(order.reload).to have_attributes(status: 'cancelled', payment_status: 'refunded')
+    end
+
+    it 'does not cancel when the gateway declines the refund' do
+      payment = pay('stripe')
+      allow_any_instance_of(Payments::Gateways::FakeGateway)
+        .to receive(:refund).and_return({ success: false, error: 'Card closed' })
+      cancel
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to eq('Refund failed: Card closed')
+      expect(payment.reload.status).to eq('completed')
+      expect(order.reload).to have_attributes(status: 'pending', payment_status: 'paid')
     end
 
     it 'cancels a cash on delivery payment that was never collected' do
@@ -74,12 +171,11 @@ RSpec.describe 'Refunds', type: :request do
       record(payment, admin)
       expect(response).to have_http_status(:ok)
       expect(order.reload.payment_status).to eq('refunded')
-      audit = payment.reload.metadata
-      expect(audit).to include('refunded_by' => admin.id, 'refund_amount' => payment.amount.to_s('F'))
+      expect(payment.refunds.sole).to have_attributes(requested_by: admin, amount: payment.amount, status: 'succeeded')
 
       record(payment, create(:user, :admin))
       expect(response).to have_http_status(:ok)
-      expect(payment.reload.metadata).to eq(audit)
+      expect(payment.refunds.sole.requested_by).to eq(admin)
     end
 
     it 'rejects customers and uncollected offline payments' do
@@ -121,8 +217,19 @@ RSpec.describe 'Refunds', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(payment.reload.status).to eq('partially_refunded')
-      expect(payment.metadata['refund_amount'].to_d).to eq(100.00)
+      expect(payment.refunds.sole.amount).to eq(100.00)
       expect(order.reload.payment_status).to eq('partially_refunded')
+    end
+
+    it 'refunds a second return of the same order' do
+      payment = pay('stripe')
+      2.times do
+        complete(return_one_unit)
+        expect(response).to have_http_status(:ok)
+      end
+
+      expect(payment.refunds.succeeded.pluck(:amount)).to eq([100, 100])
+      expect(order.reload.payment_status).to eq('refunded')
     end
 
     it 'leaves collected cash to be refunded by hand, and says so' do

@@ -17,7 +17,7 @@ Bugs and risks found while reading the code. **Each issue is described only here
 
 When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fixed** line to its details. Don't delete rows, so the history is kept.
 
-**Current status:** 46 issues recorded, 45 fixed, 1 no longer applies, none open.
+**Current status:** 48 issues recorded, 47 fixed, 1 no longer applies, none open.
 
 ## Overview
 
@@ -69,6 +69,8 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 | [KI-044](#ki-044) | High | Email verification answers the password hash; a password change leaves other sessions signed in | ✅ reproduced | fixed |
 | [KI-045](#ki-045) | Medium | Tax uses the wrong rate, or none, when a country has regional or category rates | ✅ reproduced | fixed |
 | [KI-046](#ki-046) | Low | A free-shipping code with no use left still validates | ✅ reproduced | fixed |
+| [KI-047](#ki-047) | High | After one partial refund the rest of a payment is never refunded | ✅ reproduced | fixed |
+| [KI-048](#ki-048) | Medium | The same item can be returned several times | ✅ reproduced | fixed |
 
 ---
 
@@ -614,3 +616,24 @@ When a bug is fixed, change the *Status* column to `fixed (#PR)` and add a **Fix
 - **Where:** `validate_discount_code` in [discount_service.rb](../app/services/discounts/discount_service.rb).
 - **Reproduce:** `POST /api/v1/discounts/validate` with a free-shipping code whose `used_count` equals its `usage_limit` answers that it is valid. Other types were refused only because their amount came out as zero.
 - **Fixed:** every type answers "Discount usage limit reached". Covered by [checkout_spec.rb](../spec/requests/api/v1/checkout_spec.rb).
+
+### KI-047
+**After one partial refund the rest of a payment is never refunded** · High
+
+- **Where:** `refund_payment` in `payment_processing_core_service.rb`, and [order_refund_service.rb](../app/services/payments/order_refund_service.rb). Both looked only at `completed` payments, and a partial refund makes the payment `partially_refunded`.
+- **Reproduce:**
+  - Refund a part of an order's payment, then cancel the order: it is cancelled and answers success, but the rest of the money stays with the shop.
+  - Complete a second return of the same order: it is marked completed, and nothing is refunded.
+  - A second `POST /payments/:id/refund` answers 422.
+  - Refunds took no lock, so two sent together could both go through and give back more than was paid.
+- **Fixed:** each refund is a row in `refunds`, and a payment can be refunded until its amount is used up ([refund_service.rb](../app/services/payments/refund_service.rb)). The amount is checked under the order's lock. `POST /payments/:id/refund` requires an `Idempotency-Key`, because a repeated request could now pay twice. [refunds_spec.rb](../spec/requests/api/v1/refunds_spec.rb), [refund_concurrency_spec.rb](../spec/models/refund_concurrency_spec.rb).
+- **Existing data:** the migration copies earlier refunds. Orders cancelled, or returned a second time, before this fix may still be owed money. This lists the candidates; check each one:
+  - `Payment.partially_refunded.joins(:order).where(orders: { status: 'cancelled' })`
+  - `ReturnRequest.completed.where(return_type: 'refund').group(:order_id).having('COUNT(*) > 1').count`
+
+### KI-048
+**The same item can be returned several times** · Medium
+
+- **Where:** `quantity_not_exceeding_order_item` in [return_item.rb](../app/models/return_item.rb) compared each return with the ordered quantity, ignoring the item's other returns.
+- **Reproduce:** request a return for the full quantity of an item twice. Both are accepted, and completing both restocks the item twice. With KI-047 fixed, it would also refund it twice.
+- **Fixed:** the quantity in the item's other returns counts, except rejected and cancelled ones. The order is locked while a return is created. [returns_spec.rb](../spec/requests/api/v1/returns_spec.rb).

@@ -20,7 +20,8 @@ module Returns
         validation_result = validate_order_for_return(order)
         return validation_result unless validation_result[:success]
 
-        ActiveRecord::Base.transaction do
+        # Locked, so that two requests sent together cannot return the same item twice.
+        order.with_lock do
           return_request = ReturnRequest.create!(
             order: order,
             user: user,

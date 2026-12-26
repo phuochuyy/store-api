@@ -1,13 +1,13 @@
 # 03 · Data model
 
-> Updated as of commit: `15319f3` (counts re-checked on 2026-12-11) · Source of truth: [db/schema.rb](../../db/schema.rb)
+> Updated as of commit: `15319f3` (counts re-checked on 2026-12-25) · Source of truth: [db/schema.rb](../../db/schema.rb)
 
 This document only summarizes and explains the reasons. For the exact columns, read `schema.rb`.
 
 ## Numbers
-- **36 tables**, 3 of them from Active Storage.
-- **46 foreign keys.** 2 use `on_delete: :cascade` (`product_comparison_items`), 2 use `:nullify` (`jwt_blacklist_tokens`, `payment_webhook_events`).
-- **138 indexes.**
+- **38 tables**, 3 of them from Active Storage.
+- **50 foreign keys.** 3 use `on_delete: :cascade` (`product_comparison_items` twice, `idempotency_keys`), 4 use `:nullify` (`jwt_blacklist_tokens`, `payment_webhook_events`, `orders.cart_id`, `refunds.requested_by_id`).
+- **143 indexes.**
 
 ## Table groups
 
@@ -19,7 +19,7 @@ This document only summarizes and explains the reasons. For the exact columns, r
 | Inventory | `stock_movements`, `stock_alerts` |
 | Cart | `carts`, `cart_items` |
 | Order | `orders`, `order_items`, `idempotency_keys` |
-| Payment | `payments`, `payment_methods`, `payment_webhook_events` |
+| Payment | `payments`, `refunds`, `payment_methods`, `payment_webhook_events` |
 | Pricing | `discounts`, `coupons`, `promotions` |
 | Fulfilment | `shipping_zones`, `shipping_methods`, `shipping_zone_methods`, `tax_rates` |
 | Returns | `return_requests`, `return_items` |
@@ -45,6 +45,7 @@ erDiagram
   order_items }o--o| product_variants : refers
   orders ||--o{ payments : paid_by
   payments }o--|| payment_methods : via
+  payments ||--o{ refunds : refunded_by
   carts |o--o| orders : becomes
   orders }o--o| discounts : applies
   orders }o--o| shipping_methods : ships_with
@@ -61,6 +62,7 @@ erDiagram
   - `(cart_id, product_id, product_variant_id)` on `cart_items`, `NULLS NOT DISTINCT`: one line per variant, and a single line for a product without one (phase E1)
   - `orders.cart_id`, so a cart becomes one order only (phase E2)
   - `(user_id, key)` on `idempotency_keys`
+  - `(payment_id, idempotency_key)` on `refunds`, so a repeated request refunds once (phase E3)
   - `(user_id, product_id)` on `product_reviews` and `product_wishlists`; `(product_review_id, user_id)` on `product_review_votes`
 - **Money:** `decimal(10,2)`. Never float.
 - **Statuses:** stored as `string`, with Rails `enum` using string values, not native PostgreSQL enums.

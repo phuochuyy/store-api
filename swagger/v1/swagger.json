@@ -8954,6 +8954,12 @@
                       "properties": {
                         "payment": {
                           "$ref": "#/components/schemas/Payment"
+                        },
+                        "refunds": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Refund"
+                          }
                         }
                       }
                     },
@@ -9236,8 +9242,8 @@
         "tags": [
           "Payments"
         ],
-        "summary": "Process refund",
-        "description": "Process a refund for a payment",
+        "summary": "Refund an online payment, in full or in part (admin)",
+        "description": "A payment can be refunded several times, until its amount is used up. Offline payments are refunded by hand; see record_manual_refund.",
         "security": [
           {
             "bearerAuth": []
@@ -9253,6 +9259,16 @@
               "type": "integer",
               "example": 1
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A unique value per refund, such as a UUID. Sending the same refund again with the same key answers the first one and gives no more money back. If the gateway did not answer, the same key sends the refund again. After a refund the gateway declined, use a new key.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -9261,14 +9277,25 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "refund"
+                ],
                 "properties": {
-                  "refund_amount": {
-                    "type": "number",
-                    "example": 50.0
-                  },
-                  "reason": {
-                    "type": "string",
-                    "example": "Customer requested refund"
+                  "refund": {
+                    "type": "object",
+                    "required": [
+                      "amount"
+                    ],
+                    "properties": {
+                      "amount": {
+                        "type": "number",
+                        "example": 50.0
+                      },
+                      "reason": {
+                        "type": "string",
+                        "example": "Damaged on arrival"
+                      }
+                    }
                   }
                 }
               }
@@ -9277,7 +9304,7 @@
         },
         "responses": {
           "200": {
-            "description": "Refund processed successfully",
+            "description": "Refunded",
             "content": {
               "application/json": {
                 "schema": {
@@ -9290,30 +9317,11 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "payment": {
+                          "$ref": "#/components/schemas/Payment"
+                        },
                         "refund": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "integer",
-                              "example": 1
-                            },
-                            "payment_id": {
-                              "type": "integer",
-                              "example": 1
-                            },
-                            "refund_amount": {
-                              "type": "number",
-                              "example": 50.0
-                            },
-                            "reason": {
-                              "type": "string",
-                              "example": "Customer requested refund"
-                            },
-                            "status": {
-                              "type": "string",
-                              "example": "processed"
-                            }
-                          }
+                          "$ref": "#/components/schemas/Refund"
                         }
                       }
                     },
@@ -9326,8 +9334,38 @@
               }
             }
           },
+          "400": {
+            "description": "The Idempotency-Key header is missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Administrator access required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Payment not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not refundable, more than what is left to refund, or declined by the gateway",
             "content": {
               "application/json": {
                 "schema": {
@@ -18149,6 +18187,12 @@
             "format": "decimal",
             "example": "205.29"
           },
+          "refunded_amount": {
+            "type": "string",
+            "format": "decimal",
+            "description": "The sum of the refunds that went through",
+            "example": "50.0"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -18184,6 +18228,62 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "Refund": {
+        "type": "object",
+        "required": [
+          "id",
+          "payment_id",
+          "amount",
+          "status",
+          "processed_at",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "payment_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "amount": {
+            "type": "string",
+            "format": "decimal",
+            "example": "50.0"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "succeeded",
+              "failed"
+            ],
+            "description": "`pending`: the gateway has not answered yet; the amount is held",
+            "example": "succeeded"
+          },
+          "processed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Admins only",
+            "example": "Damaged on arrival"
+          },
+          "failure_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Admins only"
           }
         }
       },

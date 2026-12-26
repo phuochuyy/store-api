@@ -143,6 +143,10 @@ payment_by_id:
                   properties:
                     payment:
                       $ref: '../components/schemas.yaml#/Payment'
+                    refunds:
+                      type: array
+                      items:
+                        $ref: '../components/schemas.yaml#/Refund'
                 message:
                   type: string
                   example: "Payment retrieved successfully"
@@ -322,8 +326,10 @@ refund_payment:
   post:
     tags:
       - Payments
-    summary: Process refund
-    description: Process a refund for a payment
+    summary: Refund an online payment, in full or in part (admin)
+    description: >-
+      A payment can be refunded several times, until its amount is used up. Offline payments are refunded
+      by hand; see record_manual_refund.
     security:
       - bearerAuth: []
     parameters:
@@ -334,22 +340,39 @@ refund_payment:
         schema:
           type: integer
           example: 1
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: >-
+          A unique value per refund, such as a UUID. Sending the same refund again with the same key answers the first
+          one and gives no more money back. If the gateway did not answer, the same key sends the refund again. After
+          a refund the gateway declined, use a new key.
+        schema:
+          type: string
+          maxLength: 255
     requestBody:
       required: true
       content:
         application/json:
           schema:
             type: object
+            required:
+              - refund
             properties:
-              refund_amount:
-                type: number
-                example: 50.00
-              reason:
-                type: string
-                example: "Customer requested refund"
+              refund:
+                type: object
+                required:
+                  - amount
+                properties:
+                  amount:
+                    type: number
+                    example: 50.00
+                  reason:
+                    type: string
+                    example: "Damaged on arrival"
     responses:
       '200':
-        description: Refund processed successfully
+        description: Refunded
         content:
           application/json:
             schema:
@@ -361,29 +384,33 @@ refund_payment:
                 data:
                   type: object
                   properties:
+                    payment:
+                      $ref: '../components/schemas.yaml#/Payment'
                     refund:
-                      type: object
-                      properties:
-                        id:
-                          type: integer
-                          example: 1
-                        payment_id:
-                          type: integer
-                          example: 1
-                        refund_amount:
-                          type: number
-                          example: 50.00
-                        reason:
-                          type: string
-                          example: "Customer requested refund"
-                        status:
-                          type: string
-                          example: "processed"
+                      $ref: '../components/schemas.yaml#/Refund'
                 message:
                   type: string
                   example: "Refund processed successfully"
+      '400':
+        description: The Idempotency-Key header is missing
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '403':
+        description: Administrator access required
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Payment not found
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '422':
+        description: Not refundable, more than what is left to refund, or declined by the gateway
         content:
           application/json:
             schema:

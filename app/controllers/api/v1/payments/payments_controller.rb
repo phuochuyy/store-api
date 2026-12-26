@@ -4,10 +4,13 @@ module Api
   module V1
     module Payments
       class PaymentsController < Api::V1::BaseController
+        include Api::Idempotency
+
         # Authorized before the lookup, so a customer gets 403 on admin actions without the payment being looked up.
         before_action -> { authorize!(action_name, Payment) },
                       only: %i[index update destroy refund confirm record_manual_refund]
         before_action :set_payment, only: %i[show update destroy refund confirm record_manual_refund]
+        before_action :require_idempotency_key, only: %i[refund]
         before_action :set_order, only: %i[create]
         before_action :reject_status_change, only: %i[update]
 
@@ -21,7 +24,8 @@ module Api
           data = {
             payment: payment_serializer(@payment),
             order: order_serializer(@payment.order),
-            payment_method: payment_method_serializer(@payment.payment_method)
+            payment_method: payment_method_serializer(@payment.payment_method),
+            refunds: @payment.refunds.sort_by(&:id).map { |refund| refund_serializer(refund) }
           }
 
           render_success(data, 'Payment retrieved successfully')
@@ -56,27 +60,20 @@ module Api
         end
 
         def refund
-          return render_error('Payment cannot be refunded', :unprocessable_content) unless @payment.can_be_refunded?
+          return render_error('Refund amount is required', :unprocessable_content) if refund_params[:amount].blank?
 
-          refund_amount = refund_params[:amount].nil? ? nil : refund_params[:amount].to_f
-          return render_error('Refund amount is required', :unprocessable_content) if refund_amount.nil?
-          return render_error('Refund amount must be positive', :unprocessable_content) if refund_amount <= 0
+          amount = refund_params[:amount].to_s.to_d.round(2)
+          return render_error('Refund amount must be positive', :unprocessable_content) unless amount.positive?
 
-          refund_reason = refund_params[:reason]
-
-          result = ::Payments::PaymentProcessingCoreService.refund_payment(
-            payment: @payment,
-            amount: refund_amount,
-            reason: refund_reason
+          # Prefixed, so an admin's key never meets the keys of returns and cancellations.
+          result = ::Payments::RefundService.refund(
+            payment: @payment, amount: amount, key: "request-#{idempotency_key}",
+            reason: refund_params[:reason], requested_by: current_user
           )
+          return render_error(result[:error], :unprocessable_content) unless result[:success]
 
-          if result[:success]
-            @payment.reload
-            data = { payment: payment_serializer(@payment) }
-            render_success(data, result[:message] || 'Refund processed successfully')
-          else
-            render_error(result[:error], :unprocessable_content, result[:details])
-          end
+          render_success({ payment: payment_serializer(@payment.reload), refund: refund_serializer(result[:refund]) },
+                         result[:message])
         end
 
         def record_manual_refund
@@ -133,7 +130,7 @@ module Api
         end
 
         def build_payments_query
-          payments = Payment.includes(:order, :payment_method)
+          payments = Payment.includes(:order, :payment_method, :refunds)
                             .recent
                             .page(params[:page])
                             .per(params[:per_page] || 20)
@@ -174,8 +171,6 @@ module Api
           }
         end
 
-        # Customers only see payments of their own orders. Another user's payment answers 404,
-        # not 403, so its existence is not confirmed.
         # Another customer's payment or order answers 404, not 403, so its existence is not confirmed.
         def set_payment
           @payment = policy_scope(Payment).find_by(id: params[:id])
@@ -219,6 +214,7 @@ module Api
             amount: payment.amount,
             processing_fee: payment.processing_fee,
             total_amount: payment.total_amount,
+            refunded_amount: payment.refunded_amount,
             status: payment.status,
             transaction_id: payment.transaction_id,
             currency: payment.currency,
@@ -229,6 +225,11 @@ module Api
             payment_method: serialize_payment_method(payment.payment_method),
             order: serialize_payment_order(payment.order)
           }
+        end
+
+        def refund_serializer(refund)
+          serializer = RefundSerializer.new(refund)
+          current_user.admin? ? serializer.as_admin_json : serializer.as_json
         end
 
         def serialize_payment_method(payment_method)
