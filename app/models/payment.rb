@@ -20,6 +20,14 @@
 #
 
 class Payment < ApplicationRecord
+  include RecordsOrderHistory
+
+  # Money that goes back is recorded by its Refund.
+  ORDER_EVENTS = {
+    'pending' => 'payment_started', 'completed' => 'payment_completed', 'failed' => 'payment_failed',
+    'cancelled' => 'payment_cancelled'
+  }.freeze
+
   # Associations
   belongs_to :order
   belongs_to :payment_method
@@ -153,6 +161,15 @@ class Payment < ApplicationRecord
   end
 
   private
+
+  # A payment is completed again when its refund fails after all: no new money came in.
+  def order_event(from)
+    super unless %w[refunded partially_refunded].include?(from)
+  end
+
+  def order_event_details
+    { payment_id: id, amount: amount, currency: currency, payment_method: payment_method.name }
+  end
 
   # Back to completed when the only refund failed after all.
   def status_after_refunds

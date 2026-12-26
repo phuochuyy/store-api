@@ -4635,6 +4635,181 @@
         }
       }
     },
+    "/api/v1/orders/{order_id}/events": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Get the history of an order",
+        "description": "Every change of the order, its payments, refunds and returns, oldest first. Admins also see their notes, failed refunds and who did what.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "description": "Order ID",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order history retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/OrderEvent"
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Order history retrieved successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Order not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/notes": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Add a note to an order (admin only)",
+        "description": "The customer never sees it.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "description": "Order ID",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "note"
+                ],
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "example": "The customer asked for delivery after 6 PM"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Note added successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "$ref": "#/components/schemas/OrderEvent"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Note added successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin access required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Order not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The note is empty or too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/items/{id}": {
       "get": {
         "tags": [
@@ -17322,6 +17497,89 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "OrderEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "event",
+          "from_state",
+          "to_state",
+          "details",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "event": {
+            "type": "string",
+            "enum": [
+              "order_placed",
+              "order_confirmed",
+              "order_shipped",
+              "order_delivered",
+              "order_cancelled",
+              "payment_started",
+              "payment_completed",
+              "payment_failed",
+              "payment_cancelled",
+              "refund_succeeded",
+              "refund_failed",
+              "return_requested",
+              "return_approved",
+              "return_rejected",
+              "return_completed",
+              "return_cancelled",
+              "note"
+            ],
+            "description": "`note` and `refund_failed` are for admins only",
+            "example": "order_shipped"
+          },
+          "from_state": {
+            "type": "string",
+            "nullable": true,
+            "description": "Status of the order, payment, refund or return before the event; null when it was created",
+            "example": "confirmed"
+          },
+          "to_state": {
+            "type": "string",
+            "nullable": true,
+            "description": "Status after the event; null for a note",
+            "example": "shipped"
+          },
+          "details": {
+            "type": "object",
+            "description": "What belongs to the event: a tracking number, a reason, an amount, the text of a note",
+            "additionalProperties": true,
+            "example": {
+              "tracking_number": "TRK1",
+              "carrier": "UPS"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "object",
+            "nullable": true,
+            "description": "Admins only. Who did it; null when the app did, after a webhook or in a job",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
           }
         }
       },

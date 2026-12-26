@@ -9,7 +9,7 @@
 | **Engagement** | `ProductReview`, `ProductReviewVote`, `ProductWishlist`, `ProductComparison` | In the controllers | A review is hidden until an admin approves it. `verified_purchase` is set from delivered orders, never from the request |
 | **Inventory** | `StockMovement`, `StockAlert` | `stock_alerts/` | Movements and alerts exist for products, not for variants |
 | **Cart, checkout** | `Cart`, `CartItem`, `IdempotencyKey` | `carts/`, `checkout/` | |
-| **Orders** | `Order`, `OrderItem` | `orders/` | |
+| **Orders** | `Order`, `OrderItem`, `OrderEvent` | `orders/` | See [history](#order-history) |
 | **Payments** | `Payment`, `Refund`, `PaymentMethod`, `PaymentWebhookEvent` | `payments/` | Simulated without credentials |
 | **Pricing** | `Discount`, `Coupon`, `Promotion` | `discounts/` | |
 | **Shipping, tax** | `ShippingZone`, `ShippingMethod`, `ShippingZoneMethod`, `TaxRate` | `shipping/`, `tax/` | An item takes its most specific tax rate: category, then region, then country |
@@ -33,6 +33,7 @@ erDiagram
   product_variants |o--o{ cart_items : "in"
   product_variants |o--o{ order_items : "in"
   orders ||--o{ order_items : contains
+  orders ||--o{ order_events : "recorded in"
   orders ||--o{ payments : "paid by"
   payment_methods ||--o{ payments : via
   payments ||--o{ refunds : "refunded by"
@@ -53,7 +54,7 @@ These rules are enforced by a database index, so they hold under concurrent requ
 
 ## Stock
 
-- Stock is taken when an item is added to an order, not at confirmation, and given back when the order is cancelled. It is held until then; [expiry](roadmap.md) is planned.
+- Stock is taken when an item is added to an order, not at confirmation, and given back when the order is cancelled. An order nobody pays [expires](#payments).
 - Change it only through `reduce_stock` and `add_stock`, on the product or the variant. They lock the row, so concurrent orders cannot oversell.
 - A product with active variants must be bought as one of them, in a cart and in an order ([variant_selection_service.rb](../app/services/products/variant_selection_service.rb)).
 - Promotion gifts take stock too. A gift is its own order line, priced at 0.
@@ -106,6 +107,15 @@ stateDiagram-v2
   partially_refunded --> refunded
   refunded --> paid: the refund failed after all
 ```
+
+## Order history
+
+`order_events` has one row for every change of status of an order, its payments, refunds and returns, and for the notes of admins.
+
+- [records_order_history.rb](../app/models/concerns/records_order_history.rb) writes it from the models, in the transaction of the change. A new status needs an entry in the model's `ORDER_EVENTS`.
+- The actor is the signed-in user (`Current.user`). Without one, a webhook or a job did it.
+- Customers do not see notes, failed refunds or the actor.
+- Rows cannot be changed. Orders placed before the table existed have no earlier history.
 
 ## Payments
 

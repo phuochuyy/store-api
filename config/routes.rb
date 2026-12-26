@@ -106,6 +106,8 @@ Rails.application.routes.draw do
             delete :remove_discount
           end
           resources :items, only: %i[index show create update destroy], controller: 'items'
+          resources :events, only: :index, controller: 'events'
+          resources :notes, only: :create, controller: 'events'
         end
       end
 

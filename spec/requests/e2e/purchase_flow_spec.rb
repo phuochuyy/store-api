@@ -51,6 +51,12 @@ RSpec.describe 'Purchase flow', type: :request do
     expect(ActionMailer::Base.deliveries.last(4).map(&:subject))
       .to match([/received - /, /Payment received/, /shipped/, /delivered/])
 
+    history = api(:get, "/orders/#{order.id}/events", as: admin)['events']
+    expect(history.map { |event| [event['event'], event.dig('actor', 'id')] }).to eq(
+      [['order_placed', customer.id], ['payment_started', customer.id], ['payment_completed', customer.id],
+       ['order_confirmed', admin.id], ['order_shipped', admin.id], ['order_delivered', admin.id]]
+    )
+
     # The next visit starts with a new, empty cart.
     expect(api(:get, '/carts', as: customer)).to include('cart_items' => [], 'cart' => include('status' => 'active'))
   end

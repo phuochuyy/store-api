@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 # Customers read their own orders and place them through the checkout (CheckoutController). Only
-# admins create an order by hand, change it or move it through its fulfilment steps.
+# admins create an order by hand, change it, move it through its
+# fulfilment steps or add notes to it.
 class OrderPolicy < BasePolicy
-  admin_actions :create, :update, :destroy, :confirm, :cancel, :ship, :deliver
+  admin_actions :create, :update, :destroy, :confirm, :cancel, :ship, :deliver, :add_note
 
   class Scope < BasePolicy::Scope
     def resolve
