@@ -23,7 +23,7 @@ module StockAlerts
           message: 'Stock alert created successfully'
         }
       rescue StandardError => e
-        Rails.logger.error "Stock alert creation error: #{e.message}"
+        ErrorReport.call(e, 'Stock alert creation error')
         {
           success: false,
           error: 'Failed to create stock alert',

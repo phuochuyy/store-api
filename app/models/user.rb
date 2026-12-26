@@ -215,13 +215,13 @@ class User < ApplicationRecord
     self.email_verification_token = SecureRandom.urlsafe_base64(32)
     update!(email_verification_token: email_verification_token)
   rescue StandardError => e
-    Rails.logger.error "Failed to generate email verification token: #{e.message}"
+    ErrorReport.call(e, 'Failed to generate email verification token')
   end
 
   # Callback after_commit (update/destroy): invalidate user JWT cache so tokens reflect fresh data.
   def invalidate_jwt_cache
     Auth::Jwt::CacheService.invalidate_user(id) if id.present?
   rescue StandardError => e
-    Rails.logger.error "Failed to invalidate JWT cache: #{e.message}"
+    ErrorReport.call(e, 'Failed to invalidate JWT cache')
   end
 end

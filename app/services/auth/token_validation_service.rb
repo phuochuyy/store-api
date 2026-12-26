@@ -11,7 +11,7 @@ module Auth
 
         { success: true, user: result[:user] }
       rescue StandardError => e
-        Rails.logger.error "Token validation error: #{e.message}"
+        ErrorReport.call(e, 'Token validation error')
         { success: false, error: 'Authentication failed' }
       end
 
@@ -31,7 +31,7 @@ module Auth
           { success: false, error: policy.denial_message(action) }
         end
       rescue StandardError => e
-        Rails.logger.error "Authorization error: #{e.class}: #{e.message}"
+        ErrorReport.call(e, 'Authorization error')
         { success: false, error: 'Authorization failed' }
       end
 

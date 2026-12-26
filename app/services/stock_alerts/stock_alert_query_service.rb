@@ -20,7 +20,7 @@ module StockAlerts
           pagination: pagination_meta(alerts)
         }
       rescue StandardError => e
-        Rails.logger.error "Stock alert query error: #{e.message}"
+        ErrorReport.call(e, 'Stock alert query error')
         {
           success: false,
           error: 'Failed to retrieve stock alerts',

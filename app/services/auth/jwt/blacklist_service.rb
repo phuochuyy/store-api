@@ -31,7 +31,7 @@ module Auth
           Rails.logger.info "Token blacklisted: #{token[0..20]}..."
           true
         rescue StandardError => e
-          Rails.logger.error "Failed to blacklist token: #{e.message}"
+          ErrorReport.call(e, 'Failed to blacklist token')
           false
         end
 
@@ -46,7 +46,7 @@ module Auth
           begin
             JwtBlacklistToken.blacklisted?(token)
           rescue StandardError => db_error
-            Rails.logger.error "Database error in blacklist check: #{db_error.message}"
+            ErrorReport.call(db_error, 'Database error in blacklist check')
             true
           end
         end
@@ -64,14 +64,14 @@ module Auth
           Rails.logger.info "Token whitelisted: #{token[0..20]}..."
           true
         rescue StandardError => e
-          Rails.logger.error "Failed to whitelist token: #{e.message}"
+          ErrorReport.call(e, 'Failed to whitelist token')
           false
         end
 
         def all_blacklisted_tokens
           JwtBlacklistToken.active
         rescue StandardError => e
-          Rails.logger.error "Failed to get blacklisted tokens: #{e.message}"
+          ErrorReport.call(e, 'Failed to get blacklisted tokens')
           []
         end
 
@@ -81,21 +81,21 @@ module Auth
           Rails.logger.info "Cleared #{count} blacklisted tokens"
           count
         rescue StandardError => e
-          Rails.logger.error "Failed to clear blacklisted tokens: #{e.message}"
+          ErrorReport.call(e, 'Failed to clear blacklisted tokens')
           0
         end
 
         def cleanup_expired_tokens
           JwtBlacklistToken.cleanup_expired
         rescue StandardError => e
-          Rails.logger.error "Failed to cleanup expired tokens: #{e.message}"
+          ErrorReport.call(e, 'Failed to cleanup expired tokens')
           0
         end
 
         def blacklist_stats
           JwtBlacklistToken.stats
         rescue StandardError => e
-          Rails.logger.error "Failed to get blacklist stats: #{e.message}"
+          ErrorReport.call(e, 'Failed to get blacklist stats')
           { total: 0, active: 0, expired: 0, by_type: {}, by_user: {} }
         end
 
@@ -120,8 +120,7 @@ module Auth
           Rails.logger.info "Successfully blacklisted all tokens for user #{user_id_int}"
           true
         rescue StandardError => e
-          Rails.logger.error "Failed to blacklist user tokens: #{e.message}"
-          Rails.logger.error e.backtrace.join("\n")
+          ErrorReport.call(e, 'Failed to blacklist user tokens')
           false
         end
 

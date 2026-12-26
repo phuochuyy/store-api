@@ -82,7 +82,7 @@ module Payments
       def ask_gateway(refund)
         Gateways.for(refund.payment.payment_method).refund(refund)
       rescue StandardError => e
-        Rails.logger.error "Refund #{refund.id} got no answer from the gateway: #{e.class}: #{e.message}"
+        ErrorReport.call(e, "Refund #{refund.id} got no answer from the gateway")
         raise Error, 'The gateway did not answer; the refund will be sent again'
       end
     end

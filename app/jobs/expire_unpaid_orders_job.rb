@@ -8,8 +8,7 @@ class ExpireUnpaidOrdersJob < ApplicationJob
       Orders::OrderExpiryService.expire(order)
     rescue StandardError => e
       # One order must not keep the others from expiring. It is tried again on the next run.
-      Rails.logger.error "Order #{order.id} could not expire: #{e.class}: #{e.message}"
-      Sentry.capture_exception(e)
+      ErrorReport.call(e, "Order #{order.id} could not expire")
     end
   end
 end

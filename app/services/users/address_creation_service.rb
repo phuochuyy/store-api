@@ -19,7 +19,7 @@ module Users
         address = user.user_addresses.build(processed_params)
         build_creation_response(address)
       rescue StandardError => e
-        Rails.logger.error "Address creation error: #{e.message}"
+        ErrorReport.call(e, 'Address creation error')
         {
           success: false,
           error: 'Failed to create address',
@@ -41,7 +41,7 @@ module Users
         end
         build_update_response(address, update_result)
       rescue StandardError => e
-        Rails.logger.error "Address update error: #{e.message}"
+        ErrorReport.call(e, 'Address update error')
         {
           success: false,
           error: 'Failed to update address',
@@ -67,7 +67,7 @@ module Users
           }
         end
       rescue StandardError => e
-        Rails.logger.error "Address deletion error: #{e.message}"
+        ErrorReport.call(e, 'Address deletion error')
         {
           success: false,
           error: 'Failed to delete address',

@@ -45,7 +45,7 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 - Done: [metrics](operations.md#metrics) in Prometheus and Grafana, with alerts.
 - Done: [logs](operations.md#logs) in Loki, found by `request_id`, also those of background jobs.
 - Done: [traces](operations.md#traces) with OpenTelemetry in Tempo, linked with the logs.
-- Errors in GlitchTip (it accepts the Sentry SDK).
+- Done: [errors](operations.md#errors) in GlitchTip, with the same `request_id`.
 - Load tests with k6, and service level objectives such as p95 under 300 ms.
 
 *Done when* the logs, trace and error of a failed request can be found from its `request_id` alone.

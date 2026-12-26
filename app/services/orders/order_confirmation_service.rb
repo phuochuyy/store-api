@@ -28,8 +28,7 @@ module Orders
 
         { success: true, message: 'Order confirmed successfully' }
       rescue StandardError => e
-        Rails.logger.error "Order confirmation error: #{e.message}"
-        Rails.logger.error e.backtrace.join("\n")
+        ErrorReport.call(e, 'Order confirmation error')
 
         { success: false, error: 'Failed to confirm order', details: e.message }
       end
