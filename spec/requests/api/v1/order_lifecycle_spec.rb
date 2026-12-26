@@ -137,4 +137,34 @@ RSpec.describe 'Order lifecycle', type: :request do
     expect(response).to have_http_status(:unprocessable_content)
     expect(Order.find(order_id).payments.count).to eq(1)
   end
+
+  # KI-050: each request loaded the record just before the other one changed it.
+  describe 'changing an order that was cancelled at the same moment' do
+    let(:order) { Order.find(place_order) }
+
+    def cancelled_meanwhile(status)
+      order.update!(status: status)
+      Orders::OrderCancellationService.cancel_order(Order.find(order.id), admin, 'Customer request')
+    end
+
+    after do
+      expect(order.reload).to be_cancelled
+      expect(customer.notifications.pluck(:notification_type)).to contain_exactly('order_placed', 'order_cancelled')
+    end
+
+    it 'does not confirm it' do
+      cancelled_meanwhile('pending')
+      expect(Orders::OrderConfirmationService.confirm_order(order, admin)).to include(success: false)
+    end
+
+    it 'does not ship it' do
+      cancelled_meanwhile('confirmed')
+      expect(Orders::ShippingService.ship_order(order, admin, tracking_number: 'TRK1')).to include(success: false)
+    end
+
+    it 'does not deliver it' do
+      cancelled_meanwhile('shipped')
+      expect(Orders::DeliveryService.deliver_order(order, admin)).to include(success: false)
+    end
+  end
 end

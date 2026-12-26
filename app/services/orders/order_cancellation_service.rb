@@ -45,7 +45,7 @@ module Orders
             cancellation_reason: reason
           )
 
-          create_cancellation_notification(order, cancelled_by, reason)
+          Notifier.cancelled(order, by: cancelled_by)
 
           # Log the cancellation action
           by = cancelled_by ? "user #{cancelled_by.id}" : 'the expiry job'
@@ -97,31 +97,6 @@ module Orders
           raise StandardError, "Failed to restore stock for order item #{item.id}" unless restored
 
           Rails.logger.info "Restored #{item.quantity} units for order item #{item.id}"
-        end
-      end
-
-      # The administrators only hear of orders that somebody cancelled: many customers never pay.
-      # @param order [Order] The cancelled order
-      # @param cancelled_by [User, nil] The user who cancelled the order
-      # @param reason [String] Reason for cancellation
-      def create_cancellation_notification(order, cancelled_by, reason)
-        details = { order_id: order.id, cancelled_by: cancelled_by&.name, cancelled_at: Time.current.iso8601,
-                    reason: reason }
-        because = " Reason: #{reason}" if reason
-        if order.user
-          Notification.create!(
-            user: order.user, notification_type: 'order_cancelled', title: 'Order Cancelled',
-            message: "Your order ##{order.id} has been cancelled.#{because}", metadata: details
-          )
-        end
-        return unless cancelled_by
-
-        User.where(role: 'admin').where.not(id: cancelled_by.id).find_each do |admin|
-          Notification.create!(
-            user: admin, notification_type: 'order_cancelled_admin', title: 'Order Cancelled',
-            message: "Order ##{order.id} has been cancelled by #{cancelled_by.name}.#{because}",
-            metadata: details.merge(customer_name: order.customer_name, total_amount: order.total_amount)
-          )
         end
       end
     end

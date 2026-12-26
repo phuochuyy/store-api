@@ -170,7 +170,11 @@ class Payment < ApplicationRecord
   # fulfillment status: paying or refunding does not move an order along or back.
   def sync_order_payment_status
     new_order_payment_status = order_payment_status_after_change
-    order.update!(payment_status: new_order_payment_status) if new_order_payment_status
+    if new_order_payment_status
+      newly_paid = new_order_payment_status == 'paid' && order.can_be_paid?
+      order.update!(payment_status: new_order_payment_status)
+      Orders::Notifier.paid(order) if newly_paid
+    end
     return unless completed?
 
     order.payments.pending.joins(:payment_method)

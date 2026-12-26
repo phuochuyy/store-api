@@ -5,14 +5,16 @@ module Orders
     class << self
       # @param order_params [Hash] Order parameters
       # @param order_items_params [Array<Hash>] Order items parameters
+      # @param notify [Boolean] Tells the customer. Checkout does it itself, once it has added shipping and tax
       # @return [Hash] Result with success status and order information
-      def create_order(order_params, order_items_params = [])
+      def create_order(order_params, order_items_params = [], notify: false)
         # Perform order creation in transaction to ensure data consistency
         ActiveRecord::Base.transaction do
           order = build_and_save_order(order_params)
           process_order_items(order, order_items_params) if order_items_params.present?
 
           order.update_total_amount
+          Notifier.placed(order) if notify
 
           build_success_response(order)
         end

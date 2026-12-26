@@ -26,7 +26,10 @@ module Checkout
           lock_stock(cart)
           quote = quote!(cart: cart, address: address, shipping_method_id: shipping_method_id,
                          discount_code: discount_code)
-          place_order!(user, cart, address, quote).tap { cart.completed! }
+          place_order!(user, cart, address, quote).tap do |placed|
+            cart.completed!
+            Orders::Notifier.placed(placed)
+          end
         end
         { success: true, order: order }
       rescue Error => e

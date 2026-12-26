@@ -42,7 +42,7 @@ module Api
 
       # PATCH /api/v1/returns/:id/cancel
       def cancel
-        if @return_request.cancel!
+        if @return_request.with_lock { @return_request.cancel! }
           render_success(return_request_serializer(@return_request), 'Return request cancelled successfully')
         else
           render_error('Cannot cancel this return request', :unprocessable_content)
@@ -51,7 +51,7 @@ module Api
 
       # PATCH /api/v1/returns/:id/approve (admin only)
       def approve
-        if @return_request.approve!(admin_notes: params[:admin_notes])
+        if ::Returns::ReturnProcessingService.approve(@return_request, admin_notes: params[:admin_notes])
           render_success(return_request_serializer(@return_request), 'Return request approved successfully')
         else
           render_error('Cannot approve this return request', :unprocessable_content)
@@ -63,7 +63,7 @@ module Api
         rejection_reason = params[:rejection_reason]
         return render_error('Rejection reason is required', :bad_request) if rejection_reason.blank?
 
-        if @return_request.reject!(rejection_reason)
+        if ::Returns::ReturnProcessingService.reject(@return_request, rejection_reason)
           render_success(return_request_serializer(@return_request), 'Return request rejected successfully')
         else
           render_error('Cannot reject this return request', :unprocessable_content)

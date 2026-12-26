@@ -1,5 +1,5 @@
 class EmailVerificationMailer < ApplicationMailer
-  default from: 'noreply@store-api.com'
+  layout false # its templates are whole pages
 
   def verification_email(user)
     @user = user
