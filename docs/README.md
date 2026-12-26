@@ -8,6 +8,7 @@ To install and run the project, start with the [root README](../README.md). The 
 | [operations.md](operations.md) | How-to and reference | configure, run and monitor the services |
 | [architecture.md](architecture.md) | Explanation | see the layers, authentication and authorization, and why they work this way |
 | [domains.md](domains.md) | Explanation | find a feature, and learn the rules for orders, payments and stock |
+| [stock-service.md](stock-service.md) | Design, not built | see how orders and stock could be split, and why they are not |
 | [roadmap.md](roadmap.md) | Plan | see what is missing and what comes next |
 | [known-issues.md](known-issues.md) | Log | see open bugs, and what a `KI-xxx` in the code or a commit means |
 

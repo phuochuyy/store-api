@@ -55,7 +55,7 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 1. **Modules first.** Done: [packages](architecture.md#packages) along the domains, enforced by `packwerk` in CI.
 2. **Domain events.** Done: an [outbox](architecture.md#domain-events), and a job that passes the events on.
 3. **Notifications.** Done: the first [separate service](architecture.md#the-notification-service). The old table `notifications` can be dropped once its rows are copied. Search comes next.
-4. **Orders and stock** stay together. Only the design for splitting them is written down.
+4. **Orders and stock** stay together. Done: [the design](stock-service.md) for splitting them, with the reasons to wait.
 
 *Done when* ordering works with the notification service off, and the service catches up once it is back. It does.
 
