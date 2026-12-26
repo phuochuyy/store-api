@@ -368,6 +368,196 @@
       }
     },
     {
+      "id": 21,
+      "type": "row",
+      "title": "Objectives, last two weeks",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Answered without a 5xx",
+      "description": "The objective is 99.9 %",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1 - (sum(increase(http_request_duration_seconds_count{status=~\"5..\"}[14d])) or vector(0)) / sum(increase(http_request_duration_seconds_count[14d]))",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.999
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 22,
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 0,
+        "y": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Answered within 300 ms",
+      "description": "The objective is 95 %",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(http_request_duration_seconds_bucket{le=\"0.3\"}[14d])) / sum(increase(http_request_duration_seconds_count[14d]))",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.95
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 23,
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 8,
+        "y": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Errors still allowed",
+      "description": "Share of the 0.1 % that may fail. Below zero, the objective is missed",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1 - (sum(increase(http_request_duration_seconds_count{status=~\"5..\"}[14d])) or vector(0)) / sum(increase(http_request_duration_seconds_count[14d])) / 0.001",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 24,
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 16,
+        "y": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      }
+    },
+    {
       "id": 8,
       "type": "row",
       "title": "Requests",
@@ -376,7 +566,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 5
+        "y": 10
       },
       "panels": []
     },
@@ -425,7 +615,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 6
+        "y": 11
       },
       "datasource": {
         "type": "prometheus",
@@ -511,7 +701,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 6
+        "y": 11
       },
       "datasource": {
         "type": "prometheus",
@@ -568,7 +758,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 14
+        "y": 19
       },
       "datasource": {
         "type": "prometheus",
@@ -625,7 +815,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 14
+        "y": 19
       },
       "datasource": {
         "type": "prometheus",
@@ -677,7 +867,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 14
+        "y": 19
       },
       "datasource": {
         "type": "prometheus",
@@ -693,7 +883,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 22
+        "y": 27
       },
       "panels": []
     },
@@ -742,7 +932,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 23
+        "y": 28
       },
       "datasource": {
         "type": "prometheus",
@@ -794,7 +984,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 23
+        "y": 28
       },
       "datasource": {
         "type": "prometheus",
@@ -810,7 +1000,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 31
+        "y": 36
       },
       "panels": []
     },
@@ -877,7 +1067,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 32
+        "y": 37
       },
       "datasource": {
         "type": "prometheus",
@@ -947,7 +1137,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 32
+        "y": 37
       },
       "datasource": {
         "type": "prometheus",
@@ -1035,7 +1225,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 32
+        "y": 37
       },
       "datasource": {
         "type": "prometheus",
