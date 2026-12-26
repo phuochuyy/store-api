@@ -28,9 +28,17 @@ class Rack::Attack
   # The events are signed instead.
   webhooks = '/api/v1/payments/webhooks/'
 
+  # Counted apart, below: someone typing in the search box would use up the requests they need to check out.
+  suggestions = '/api/v1/products/suggestions'
+
   # Throttle all requests by IP (60 requests per minute)
   throttle('req/ip', limit: 60, period: 1.minute) do |req|
-    req.ip unless req.path.start_with?('/api/v1/health', webhooks)
+    req.ip unless req.path.start_with?('/api/v1/health', webhooks, suggestions)
+  end
+
+  # Throttle search suggestions by IP (180 requests per minute, one for each letter typed)
+  throttle('suggestions/ip', limit: 180, period: 1.minute) do |req|
+    req.ip if req.path.start_with?(suggestions)
   end
 
   # Throttle login attempts by IP (5 attempts per 20 seconds)
@@ -65,7 +73,7 @@ class Rack::Attack
 
   # Throttle API requests by IP (100 requests per minute)
   throttle('api/ip', limit: 100, period: 1.minute) do |req|
-    if req.path.start_with?('/api/v1/') && !req.path.start_with?(webhooks)
+    if req.path.start_with?('/api/v1/') && !req.path.start_with?(webhooks, suggestions)
       req.ip
     end
   end
