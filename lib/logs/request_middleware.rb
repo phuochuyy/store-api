@@ -9,6 +9,7 @@ module Logs
 
     def call(env)
       Context.request_id = env['action_dispatch.request_id']
+      Traces.annotate('request_id' => Context.request_id)
       @app.call(env)
     end
   end

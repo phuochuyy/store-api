@@ -10,7 +10,7 @@ Rails and Sidekiq run on the machine; what they depend on runs in Docker.
 | Read replica (optional) | `docker compose --profile replica up -d replica` | 5435 |
 | Redis 7 | `docker compose up -d` | 6379 |
 | Elasticsearch 9 (optional) | `docker compose --profile search up -d elasticsearch` | 9200 |
-| Prometheus, Loki, Alloy and Grafana (optional) | `docker compose --profile monitoring up -d prometheus loki alloy grafana` | 9090, 3100, 12345, 3001 |
+| Prometheus, Loki, Alloy, Tempo and Grafana (optional) | `docker compose --profile monitoring up -d prometheus loki alloy tempo grafana` | 9090, 3100, 12345, 3200 and 4318, 3001 |
 | Rails | `bin/dev` | 3000 |
 | Sidekiq | `bundle exec sidekiq` | |
 
@@ -41,6 +41,7 @@ Development needs none of them. `.env.example` and `application.yml.example` are
 | `MAIL_FROM` | `noreply@store-api.com` | Sender of every email |
 | `SENTRY_DSN`, `APP_VERSION` | none | Error tracking, in production and staging |
 | `METRICS_TOKEN` | none | The token Prometheus sends for `/metrics`. In production the page does not exist without it |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | none | Where to send [traces](#traces). Without it nothing is recorded |
 | `BLOCKED_IPS` | none | Comma-separated addresses to refuse |
 | `SEED_DEMO_DATA` | none | `true` lets the demo seed run in production. **It deletes all existing data** and creates an admin with a known password |
 
@@ -108,25 +109,43 @@ The first start copies the primary, then follows it. In production, set `DATABAS
 - `/health/all` checks the database, Redis and Sidekiq, and fails when one is down. Use it for readiness.
 - `/api/v1/health` answers 200 even when the database is unreachable. It only shows that Rails is up.
 
-## Logs and errors
+## Logs, traces and errors
 
-To see everything a request did, start the [monitoring services](#services) and open <http://localhost:3001/d/store-api-logs>. Enter the request id, which clients get in the `X-Request-ID` header. The lines of the jobs that the request started have the same id.
+To see everything a request did, start the [monitoring services](#services) and open <http://localhost:3001/d/store-api-logs>. Enter the request id, which clients get in the `X-Request-ID` header. The page shows its trace and its log lines, including those of the jobs it started.
+
+### Logs
 
 - **Each line is a JSON object** ([lib/logs](../lib/logs/)). Production writes them to STDOUT. Development writes them to `log/store_api.jsonl`, next to the usual `log/development.log`.
 - **Alloy sends the file to Loki,** which keeps two weeks. `docker-compose.prod.yml` starts neither: in production, have your own collector read the output of the containers.
 - **Never log personal data or tokens.** Email addresses are masked as a safety net; names, street addresses and phone numbers are not.
 - **`request_id` is not a label in Loki,** because each value of a label is stored apart. Filter after the labels: `{app="store-api"} | request_id="…"`.
-- Sentry receives errors. [SentryScrubber](../lib/sentry_scrubber.rb) masks everything named in Rails' `filter_parameters`, at any depth.
-- There are no traces yet.
+
+### Traces
+
+A trace shows what a request spent its time on: queries, Redis, calls to other services and the jobs it started. Rails and Sidekiq both need the address of Tempo:
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 bin/dev
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 bundle exec sidekiq
+```
+
+- **What is recorded** is in [lib/traces.rb](../lib/traces.rb). Health checks and `/metrics` are left out. Traces are kept for two weeks.
+- **Recording costs about 1 to 2 ms per request.** To record a tenth of the requests, set `OTEL_TRACES_SAMPLER=parentbased_traceidratio` and `OTEL_TRACES_SAMPLER_ARG=0.1`. The other requests then have only their logs.
+- **Personal data** is removed before a trace leaves the app ([privacy_filter.rb](../lib/traces/privacy_filter.rb)): email addresses, the values in SQL, and query parameters named in `filter_parameters`.
+- **When Tempo is down,** requests go on as usual and their traces are lost. The log says `Unable to export`.
+
+### Errors
+
+Sentry receives errors. [SentryScrubber](../lib/sentry_scrubber.rb) masks everything named in Rails' `filter_parameters`, at any depth.
 
 ## Metrics
 
-Start the [monitoring services](#services), then open the dashboard on <http://localhost:3001>. No sign-in is needed to look. Prometheus reads `/metrics` from Rails on port 3000, on Linux without further settings. Docker Desktop needs host networking turned on.
+Start the [monitoring services](#services), then open the dashboard on <http://localhost:3001>. No sign-in is needed. Prometheus reads `/metrics` from Rails on port 3000, on Linux without further settings. Docker Desktop needs host networking turned on.
 
 - **What is counted** is in [lib/metrics](../lib/metrics/): requests by action and status, time in the database, refused requests, orders and payments, jobs, web threads and database connections.
 - **Requests are counted in the memory of each web process.** With several Puma workers, each scrape would only see one of them. Orders and payments are counted in Redis, because many of them change in Sidekiq.
 - **Alerts** are in [alerts.yml](../docker/prometheus/alerts.yml) and show on <http://localhost:9090/alerts>. Nothing sends them to anybody yet.
-- **To change the dashboard,** edit it in Grafana (`admin` / `admin`), export its JSON and save it over its file in [dashboards](../docker/grafana/dashboards/).
+- **To change the dashboard,** edit it in Grafana, export its JSON and save it over its file in [dashboards](../docker/grafana/dashboards/).
 - **Labels must have few values.** Never use an id, an email or a path as one: Prometheus stores each value apart.
 - **In production,** set `METRICS_TOKEN` and give it to your own Prometheus. `docker-compose.prod.yml` does not start one.
 

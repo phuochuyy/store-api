@@ -4,3 +4,11 @@ datasources:
     uid: loki
     type: loki
     url: http://localhost:3100
+    jsonData:
+      # A button on each log line that opens its trace.
+      derivedFields:
+        - name: Trace
+          datasourceUid: tempo
+          matcherType: label
+          matcherRegex: trace_id
+          url: $${__value.raw}
