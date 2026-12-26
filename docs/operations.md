@@ -27,7 +27,10 @@ Development needs none of them. `.env.example` and `application.yml.example` are
 | `REQUIRE_EMAIL_VERIFICATION` | `false` | `true` refuses sign-in until the email is verified |
 | `SEARCH_BACKEND`, `ELASTICSEARCH_URL` | `sql`, none | `elasticsearch` turns on Elasticsearch |
 | `STRIPE_SECRET_KEY` | none | Turns on real Stripe payments. Without it they are simulated, and refused in production |
-| `STRIPE_WEBHOOK_SECRET`, `PAYPAL_WEBHOOK_SECRET` | none | Without its secret, a gateway's webhooks answer 503 |
+| `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` | none | The same for PayPal |
+| `PAYPAL_ENVIRONMENT` | `sandbox` | `live` moves real money |
+| `PAYPAL_RETURN_URL` | none | The shop's page where PayPal sends the customer back, whether they approved or not |
+| `STRIPE_WEBHOOK_SECRET`, `PAYPAL_WEBHOOK_ID` | none | Without it, the gateway's webhooks answer 503 |
 | `SENTRY_DSN`, `APP_VERSION` | none | Error tracking, in production and staging |
 | `BLOCKED_IPS` | none | Comma-separated addresses to refuse |
 | `SEED_DEMO_DATA` | none | `true` lets the demo seed run in production. **It deletes all existing data** and creates an admin with a known password |
@@ -52,6 +55,17 @@ You need a Stripe account and the [Stripe CLI](https://docs.stripe.com/stripe-cl
 
 The order's `payment_status` becomes `paid` once the event arrives. A deployed server needs a webhook endpoint in the Stripe dashboard for `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`, `refund.updated`, `refund.failed` and `charge.dispute.created`.
 
+## PayPal in the sandbox
+
+You need a REST app and a personal (buyer) test account from the [PayPal developer dashboard](https://developer.paypal.com/dashboard/).
+
+1. Set `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` in `config/application.yml`, and restart the server.
+2. Place an order and call `POST /api/v1/payments` with a `paypal` payment method.
+3. Open the `approval_url` from the answer and pay with the test account.
+4. Send the same `POST /api/v1/payments` again, as the shop does when the customer comes back. The order's `payment_status` becomes `paid`.
+
+Webhooks also cover customers who never come back. PayPal only sends them to a public HTTPS address, so locally they need a tunnel. Add a webhook to the REST app for `/api/v1/payments/webhooks/paypal`, and set `PAYPAL_WEBHOOK_ID` to its id. It needs these events: `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DECLINED`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.REFUND.FAILED` and `CUSTOMER.DISPUTE.CREATED`. Events from PayPal's webhook simulator are refused, because they are not signed for this webhook.
+
 ## Production
 
 ```bash
@@ -62,7 +76,7 @@ It starts PostgreSQL, Redis and the web server, and migrates the database on sta
 
 - The [Dockerfile](../Dockerfile) builds a development image that runs as root.
 - There is no Sidekiq worker, so jobs and emails are queued and never run. A refund the gateway did not finish is not retried.
-- PayPal and `wallet` payments are refused, because they are only simulated.
+- `wallet` payments are refused, because they are only simulated.
 - No SMTP server is configured.
 
 ## Health checks

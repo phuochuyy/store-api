@@ -121,12 +121,13 @@ module Api
           end
         end
 
-        # client_secret: what the browser needs to pay. It is neither stored nor shown again elsewhere.
+        # client_secret or approval_url: how the customer pays. They are neither stored nor shown elsewhere.
         def build_payment_creation_data(result)
           {
             payment: payment_serializer(result[:payment]),
             order: order_serializer(@order),
-            client_secret: result[:client_secret]
+            client_secret: result[:client_secret],
+            approval_url: result[:approval_url]
           }.compact
         end
 

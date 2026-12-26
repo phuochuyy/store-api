@@ -10,8 +10,8 @@ module Payments
     class << self
       # @param order [Order] The order to pay
       # @param payment_method [PaymentMethod] The payment method to use
-      # @return [Hash] { success: true, payment:, message:, client_secret: } or { success: false, error:, payment: }.
-      #   With a client_secret, the customer still has to pay.
+      # @return [Hash] { success: true, payment:, message: } or { success: false, error:, payment: }. While
+      #   the customer still has to pay, a client_secret: or an approval_url: says how.
       def process_payment(order:, payment_method:)
         return { success: false, error: 'Order not found' } unless order
         return { success: false, error: 'Payment method not found' } unless payment_method
@@ -30,6 +30,12 @@ module Payments
         Rails.logger.error e.backtrace.join("\n")
 
         { success: false, error: 'Payment processing failed' }
+      end
+
+      # Asks the gateway how a payment stands, which also takes the money of one the customer has approved.
+      # @return [Hash] The gateway's answer (see Gateways), with unanswered: true when there was none
+      def refresh(payment)
+        ask_and_settle(payment, Gateways.for(payment.payment_method))
       end
 
       private
@@ -70,43 +76,34 @@ module Payments
       end
 
       def start(order, payment, gateway)
-        answer = ask_gateway(gateway, payment)
-        order.with_lock do
-          payment.reload
-          apply(payment, answer)
-        end
+        answer = ask_and_settle(payment, gateway)
+        payment.reload
         order.reload
         return { success: false, error: answer[:error], payment: payment } if answer[:error]
-        # The order was cancelled meanwhile. Nobody gets the client_secret, so nobody can pay.
-        return { success: false, error: 'Order cannot be paid', payment: payment } if payment.cancelled?
         return { success: true, payment: payment, message: 'Payment processed successfully' } if payment.completed?
+        # The order was cancelled meanwhile. Nobody is told how to pay, and money that did arrive went back.
+        return { success: false, error: 'Order cannot be paid', payment: payment } unless payment.processing?
 
-        { success: true, payment: payment, message: 'Payment started', client_secret: answer[:client_secret] }
+        { success: true, payment: payment, message: 'Payment started', **answer.slice(:client_secret, :approval_url) }
+      end
+
+      def ask_and_settle(payment, gateway)
+        answer = ask_gateway(gateway, payment)
+        # Its details could not be read this time, but the customer can still pay it.
+        return answer if answer[:status] == 'failed' && payment.transaction_id
+
+        refund = payment.order.with_lock { PaymentSettlementService.settle(payment.reload, answer) }
+        RefundService.deliver(refund) if refund
+        answer
       end
 
       # Without an answer the payment fails, and trying again starts a new one. If the gateway did create
-      # it, nobody was given its client_secret.
+      # it, nobody was told how to pay it.
       def ask_gateway(gateway, payment)
         gateway.create_payment(payment)
       rescue StandardError => e
         Rails.logger.error "Payment #{payment.id} got no answer from the gateway: #{e.class}: #{e.message}"
-        { status: 'failed', error: 'The payment gateway did not answer; try again' }
-      end
-
-      # Runs under the order's lock. A webhook, a cancellation or the same request sent twice may have
-      # settled the payment while the gateway was answering.
-      def apply(payment, answer)
-        return unless payment.open?
-        # Its details could not be read this time, but the customer can still pay it.
-        return if answer[:status] == 'failed' && payment.transaction_id
-
-        payment.update!(
-          status: answer[:status],
-          transaction_id: answer[:transaction_id] || payment.transaction_id,
-          gateway_response: answer[:gateway_response],
-          failure_reason: answer[:error],
-          processed_at: (Time.current unless answer[:status] == 'processing')
-        )
+        { status: 'failed', error: 'The payment gateway did not answer; try again', unanswered: true }
       end
     end
   end

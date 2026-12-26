@@ -4,9 +4,10 @@ module Payments
   # The online payment gateways, one adapter each. An adapter answers:
   #
   #   create_payment(payment)
-  #     => { status:, transaction_id:, gateway_response:, client_secret:, error: }
+  #     => { status:, transaction_id:, capture_id:, gateway_response:, client_secret:, approval_url:, error: }
   #        completed:  the money arrived
-  #        processing: the customer still has to pay, with the client_secret; a webhook reports the outcome
+  #        processing: the customer still has to pay, in the browser with the client_secret or on the
+  #                    gateway's site at the approval_url; a webhook reports the outcome
   #        cancelled, failed: it can no longer be paid; see error
   #     A payment that already has a transaction_id is looked up, not created again.
   #   cancel_payment(payment)
@@ -21,10 +22,18 @@ module Payments
   module Gateways
     class NotConfigured < StandardError; end
 
+    # What each real gateway needs to be used; its adapter is created with these.
+    CREDENTIALS = {
+      'stripe' => %w[STRIPE_SECRET_KEY],
+      'paypal' => %w[PAYPAL_CLIENT_ID PAYPAL_CLIENT_SECRET]
+    }.freeze
+
     def self.for(payment_method)
       type = payment_method.gateway_type
-      stripe_key = ENV.fetch('STRIPE_SECRET_KEY', nil)
-      return StripeGateway.new(stripe_key) if type == 'stripe' && stripe_key.present?
+      credentials = CREDENTIALS.fetch(type, []).map { |name| ENV.fetch(name, nil) }
+      if credentials.any? && credentials.all?(&:present?)
+        return const_get("#{type.capitalize}Gateway").new(*credentials)
+      end
       # The fake gateway marks orders paid without any money, so real customers must never reach it.
       raise NotConfigured, "The #{type} gateway is not configured" if Rails.env.production?
 
