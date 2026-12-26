@@ -163,6 +163,16 @@ ProductRequest:
           nullable: true
           maxLength: 160
 
+ProductRef:
+  allOf:
+    - $ref: '#/components/schemas/SluggedRef'
+    - type: object
+      required: [image_url]
+      properties:
+        image_url:
+          type: string
+          nullable: true
+
 ProductFacets:
   type: object
   description: >-

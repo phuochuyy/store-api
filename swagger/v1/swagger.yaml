@@ -89,6 +89,8 @@ paths:
     "$ref": "./paths/products.yaml#/product_by_id"
   "/api/v1/products/search":
     "$ref": "./paths/products.yaml#/search"
+  "/api/v1/products/suggestions":
+    "$ref": "./paths/products.yaml#/suggestions"
   "/api/v1/products/{id}/upload_image":
     "$ref": "./paths/products.yaml#/upload_image"
   "/api/v1/products/{id}/remove_image":
@@ -358,6 +360,8 @@ components:
       "$ref": "./components/schemas.yaml#/CategoryTree"
     CategoryRequest:
       "$ref": "./components/schemas.yaml#/CategoryRequest"
+    ProductRef:
+      "$ref": "./components/schemas.yaml#/ProductRef"
     ProductFacets:
       "$ref": "./components/schemas.yaml#/ProductFacets"
     ProductRequest:

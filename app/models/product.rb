@@ -21,7 +21,7 @@
 class Product < ApplicationRecord
   include Sluggable
 
-  self.reserved_slugs = %w[search reviews wishlists comparisons].freeze # routes under /products
+  self.reserved_slugs = %w[search suggestions reviews wishlists comparisons].freeze # routes under /products
 
   belongs_to :brand
   belongs_to :category
