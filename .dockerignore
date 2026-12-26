@@ -19,6 +19,7 @@ coverage/
 .vscode/
 .rspec
 .rubocop*
+deploy/
 docker/
 docs/
 load_tests/

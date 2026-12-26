@@ -11,7 +11,6 @@ secret() { openssl rand -hex 32; }
 DATABASE_PASSWORD=$(secret) REDIS_PASSWORD=$(secret) SECRET_KEY_BASE=$(secret) NOTIFICATIONS_TOKEN=$(secret)
 export DATABASE_PASSWORD REDIS_PASSWORD SECRET_KEY_BASE NOTIFICATIONS_TOKEN
 compose() { docker compose -p store_api_smoke -f docker-compose.prod.yml "$@"; }
-api() { curl -sS --fail-with-body --max-time 10 -H 'Content-Type: application/json' "http://localhost:$RAILS_PORT$@"; }
 
 finish() {
   status=$?
@@ -26,21 +25,4 @@ trap finish EXIT
 
 compose up -d --no-build --wait --wait-timeout 120 web sidekiq notifications
 
-echo '- Sign up'
-token=$(api /api/v1/auth/register -d '{"name": "Smoke Test", "first_name": "Smoke", "last_name": "Test",
-  "email": "smoke@example.com", "password": "password123", "password_confirmation": "password123"}' |
-  jq -er .data.token)
-
-echo '- The notification service answers'
-api /api/v1/notifications -H "Authorization: Bearer $token" | jq -e '.data.notifications == []' >/dev/null
-
-echo '- Sidekiq has done a job (the email to verify the address)'
-for _ in $(seq 20); do
-  done_jobs=$(api /health/all | grep -oP '"processed":\K\d+')
-  [ "$done_jobs" -gt 0 ] && break
-  sleep 0.5
-done
-[ "$done_jobs" -gt 0 ]
-
-echo '- Everything it needs is reachable'
-! api /health/all | grep FAILED
+bin/check-shop "http://localhost:$RAILS_PORT"
