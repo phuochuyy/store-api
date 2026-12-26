@@ -57,8 +57,9 @@ module Api
       end
 
       def destroy
-        @category.destroy
-        render_success(nil, 'Category deleted successfully')
+        return render_success(nil, 'Category deleted successfully') if @category.destroy
+
+        render_error('Category could not be deleted', :unprocessable_content, @category.errors.full_messages)
       end
 
       private

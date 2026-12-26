@@ -209,7 +209,7 @@ category_by_id:
     tags:
       - Categories
     summary: Delete category
-    description: Delete a category (Admin only)
+    description: "Admins only. A category with products or tax rates cannot be deleted."
     security:
       - bearerAuth: []
     parameters:
@@ -234,6 +234,12 @@ category_by_id:
                 message:
                   type: string
                   example: "Category deleted successfully"
+      '422':
+        description: "The category still has products or tax rates"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Category not found
         content:

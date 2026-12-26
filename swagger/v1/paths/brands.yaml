@@ -205,7 +205,7 @@ brand_by_id:
     tags:
       - Brands
     summary: Delete brand
-    description: Delete a brand (Admin only)
+    description: "Admins only. A brand with products cannot be deleted."
     security:
       - bearerAuth: []
     parameters:
@@ -230,6 +230,12 @@ brand_by_id:
                 message:
                   type: string
                   example: "Brand deleted successfully"
+      '422':
+        description: "The brand still has products"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Brand not found
         content:

@@ -292,7 +292,7 @@ product_variant_by_id:
     tags:
       - Products
     summary: Delete product variant
-    description: Delete a variant (Admin only)
+    description: "Admins only. A variant that was ordered cannot be deleted: set `is_active` to false instead."
     security:
       - bearerAuth: []
     parameters:
@@ -325,6 +325,12 @@ product_variant_by_id:
                 message:
                   type: string
                   example: "Variant deleted successfully"
+      '422':
+        description: "The variant was ordered"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: Unauthorized
         content:

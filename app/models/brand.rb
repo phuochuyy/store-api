@@ -14,7 +14,7 @@ class Brand < ApplicationRecord
 
   include ProductsCount
 
-  has_many :products, dependent: :destroy
+  has_many :products, dependent: :restrict_with_error
 
   validates :name, presence: true, uniqueness: true, length: { minimum: 2, maximum: 50 }
   validates :description, presence: true, length: { minimum: 10, maximum: 500 }
