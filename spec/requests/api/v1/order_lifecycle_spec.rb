@@ -11,8 +11,8 @@ RSpec.describe 'Order lifecycle', type: :request do
   # The last unit in stock: creating the order reserves it, leaving 0.
   let(:product) { create(:product, price: 120.00, stock_quantity: 1) }
 
-  def api(verb, path, as:, body: nil)
-    public_send(verb, path, params: body&.to_json, headers: auth_headers(as))
+  def api(verb, path, as:, body: nil, headers: {})
+    public_send(verb, path, params: body&.to_json, headers: auth_headers(as).merge(headers))
     expect(response).to have_http_status(:success), -> { "#{verb.upcase} #{path}: #{response.status} #{response.body}" }
     response.parsed_body['data']
   end
@@ -109,8 +109,9 @@ RSpec.describe 'Order lifecycle', type: :request do
     ship(order_id)
     deliver(order_id)
 
-    api(:post, "/api/v1/payments/#{payment_id}/refund", as: admin,
-                                                        body: { refund: { amount: 120.00, reason: 'Damaged' } })
+    api(:post, "/api/v1/payments/#{payment_id}/refund",
+        as: admin, headers: { 'Idempotency-Key' => 'refund-1' },
+        body: { refund: { amount: 120.00, reason: 'Damaged' } })
     expect(order_state(order_id)).to eq(%w[delivered refunded])
   end
 

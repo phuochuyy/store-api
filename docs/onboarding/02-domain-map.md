@@ -15,7 +15,7 @@ Use this document to find where a feature lives, which domains it calls into, an
 | **Cart** | `Cart` (`active` / `abandoned` / `completed`), `CartItem` | `carts/cart_service` | One line per product and variant, checked against the variant's stock; a product with active variants can only be added as one of them. The checkout sets `completed` and `orders.cart_id`; a completed cart can no longer change |
 | **Checkout** | `IdempotencyKey` | `checkout/quote_service`, `checkout/checkout_service` | `POST /checkout/preview` prices a cart and writes nothing. `POST /checkout` places the order in one transaction, from the same quote, and needs an `Idempotency-Key` header ([idempotency.rb](../../app/controllers/concerns/api/idempotency.rb)). A free-shipping code is stored as a discount equal to the shipping cost |
 | **Order** | `Order`, `OrderItem` | `orders/order_{creation,confirmation,cancellation}_service`, `shipping_service`, `delivery_service` | The central domain |
-| **Payment** | `Payment`, `PaymentMethod`, `PaymentWebhookEvent` | `payments/payment_processing_core_service` (+ facade, webhook, offline, refund, `payment_method_*`) | **Online gateways are simulated.** Webhooks are HMAC-signed and duplicate events are ignored (#70, [KI-011](../known-issues.md#ki-011)) |
+| **Payment** | `Payment`, `Refund`, `PaymentMethod`, `PaymentWebhookEvent` | `payments/payment_processing_core_service` (+ facade, webhook, offline, refund, `payment_method_*`) | **Online gateways are simulated.** Webhooks are HMAC-signed and duplicate events are ignored (#70, [KI-011](../known-issues.md#ki-011)) |
 | **Pricing** | `Discount`, `Coupon`, `Promotion` | `discounts/*`, `validators/promotion_validator` | `discounts/redeemable_code` finds a discount's own code or a single-use coupon. Usage limits are counted atomically (#58, [KI-010](../known-issues.md#ki-010)). Discount codes and promotions can change only while the order is `pending` and unpaid (#62) |
 | **Fulfilment** | `ShippingZone`, `ShippingMethod`, `ShippingZoneMethod`, `TaxRate` | `shipping/shipping_cost_calculator_service`, `tax/tax_calculator_service` | Each item takes its most specific tax rate: category, then region, then country |
 | **Returns** | `ReturnRequest`, `ReturnItem` | `returns/return_processing_service` | Completing a return refunds through the gateway; offline money is refunded by hand and recorded with `record_manual_refund` (#69, [KI-012](../known-issues.md#ki-012), [KI-033](../known-issues.md#ki-033)) |
@@ -24,7 +24,7 @@ Use this document to find where a feature lives, which domains it calls into, an
 | **Statistics** | No model | No service | Queries are written directly in [statistics_controller.rb](../../app/controllers/api/v1/statistics_controller.rb) |
 
 **Real or simulated**
-- **Payment gateways:** the online gateways (`stripe`, `paypal`, `wallet`) are simulated with `SecureRandom`, so a payment completes at once. With the offline methods (`cash_on_delivery`, `bank_transfer`), the payment waits in `pending` until an admin confirms the money arrived with `POST /payments/:id/confirm` (#60, [KI-025](../known-issues.md#ki-025)).
+- **Payment gateways:** the online gateways (`stripe`, `paypal`, `wallet`) are simulated by `FakeGateway` ([gateways.rb](../../app/services/payments/gateways.rb) lists the adapters), so a payment completes at once. With the offline methods (`cash_on_delivery`, `bank_transfer`), the payment waits in `pending` until an admin confirms the money arrived with `POST /payments/:id/confirm` (#60, [KI-025](../known-issues.md#ki-025)).
 - **Email:** only account verification (`EmailVerificationMailer`) and password reset (`PasswordResetMailer`) emails are really sent. Development uses letter_opener; production SMTP is not configured. Order events produce in-app notifications only.
 - **Background jobs:**
   - `JwtCleanupJob` runs on cron at 02:00 every day, `IdempotencyKeyCleanupJob` at 03:00 ([schedule.yml](../../config/schedule.yml)).
@@ -62,10 +62,11 @@ stateDiagram-v2
   payment_failed --> paid: a later payment succeeds
   paid --> partially_refunded: partial refund
   paid --> refunded: full refund
+  partially_refunded --> refunded: the rest is refunded
 ```
 
 - **Paying** (`can_be_paid?`): the order is not cancelled and is `unpaid` or `payment_failed`, at any fulfilment step. For example, pay first and ship later, or ship first and collect later.
-- **Refunds** go through `POST /payments/:id/refund` and apply only to `completed` payments, so after one partial refund no further refund is possible. A delivered order that is refunded becomes `delivered / refunded`.
+- **Refunds** go through `POST /payments/:id/refund`, with an `Idempotency-Key` header, as often as the payment's amount allows. Each one is a row in `refunds` ([refund_service.rb](../../app/services/payments/refund_service.rb)); a cancelled order or a completed return refunds the same way. A delivered order that is refunded becomes `delivered / refunded`.
 - **`PATCH /orders/:id`** cannot change any status. Sending `status` returns 422 ([KI-008](../known-issues.md#ki-008)).
 
 ### Payment

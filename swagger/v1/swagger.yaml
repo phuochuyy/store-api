@@ -380,6 +380,8 @@ components:
       "$ref": "./components/schemas.yaml#/PaymentMethodStats"
     Payment:
       "$ref": "./components/schemas.yaml#/Payment"
+    Refund:
+      "$ref": "./components/schemas.yaml#/Refund"
     Pagination:
       "$ref": "./components/schemas.yaml#/Pagination"
     AuthResponse:

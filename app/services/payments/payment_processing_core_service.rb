@@ -19,7 +19,7 @@ module Payments
           payment = create_payment_record(order, payment_method, order.total_amount, payment_data)
           next { success: true, payment: payment, message: 'Payment awaiting confirmation' } if payment_method.offline?
 
-          result = process_with_gateway(payment, payment_data)
+          result = Gateways.for(payment_method).create_payment(payment, payment_data)
           update_payment_status(payment, result)
           result.merge(payment: payment)
         end
@@ -28,29 +28,6 @@ module Payments
         Rails.logger.error e.backtrace.join("\n")
 
         { success: false, error: 'Payment processing failed', details: e.message }
-      end
-
-      # Refund a payment
-      # @param payment [Payment] The payment to refund
-      # @param amount [Decimal] Amount to refund (nil for full refund)
-      # @param reason [String] Reason for refund
-      # @return [Hash] Result with success status
-      def refund_payment(payment:, amount: nil, reason: nil)
-        return { success: false, error: 'Payment not found' } unless payment
-        return { success: false, error: 'Payment cannot be refunded' } unless payment.can_be_refunded?
-
-        refund_amount = amount || payment.amount
-        return { success: false, error: 'Refund amount exceeds payment amount' } if refund_amount > payment.amount
-
-        result = process_refund_with_gateway(payment, refund_amount, reason)
-        update_refund_status(payment, result, refund_amount, reason)
-
-        result
-      rescue StandardError => e
-        Rails.logger.error "Payment refund error: #{e.message}"
-        Rails.logger.error e.backtrace.join("\n")
-
-        { success: false, error: 'Payment refund failed', details: e.message }
       end
 
       private
@@ -65,32 +42,6 @@ module Payments
           gateway_response: nil,
           metadata: payment_data
         )
-      end
-
-      def process_with_gateway(payment, payment_data)
-        case payment.payment_method.gateway_type
-        when 'stripe'
-          process_stripe_payment(payment, payment_data)
-        when 'paypal'
-          process_paypal_payment(payment, payment_data)
-        when 'wallet'
-          process_wallet_payment(payment, payment_data)
-        else
-          { success: false, error: "Unsupported gateway type: #{payment.payment_method.gateway_type}" }
-        end
-      end
-
-      def process_refund_with_gateway(payment, refund_amount, reason)
-        case payment.payment_method.gateway_type
-        when 'stripe'
-          process_stripe_refund(payment, refund_amount, reason)
-        when 'paypal'
-          process_paypal_refund(payment, refund_amount, reason)
-        when 'wallet'
-          process_wallet_refund(payment, refund_amount, reason)
-        else
-          { success: false, error: "Unsupported gateway type: #{payment.payment_method.gateway_type}" }
-        end
       end
 
       def update_payment_status(payment, result)
@@ -108,72 +59,6 @@ module Payments
             failure_reason: result[:error]
           )
         end
-      end
-
-      def update_refund_status(payment, result, refund_amount, reason)
-        if result[:success]
-          new_status = refund_amount == payment.amount ? 'refunded' : 'partially_refunded'
-          payment.update!(
-            status: new_status,
-            metadata: (payment.metadata || {}).merge(
-              refund_amount: refund_amount,
-              refund_reason: reason,
-              refunded_at: Time.current.iso8601
-            )
-          )
-        else
-          payment.update!(
-            failure_reason: result[:error]
-          )
-        end
-      end
-
-      def process_stripe_payment(_payment, _payment_data)
-        {
-          success: true,
-          transaction_id: "stripe_#{SecureRandom.hex(8)}",
-          gateway_response: { status: 'succeeded' }
-        }
-      end
-
-      def process_paypal_payment(_payment, _payment_data)
-        {
-          success: true,
-          transaction_id: "paypal_#{SecureRandom.hex(8)}",
-          gateway_response: { status: 'completed' }
-        }
-      end
-
-      def process_wallet_payment(_payment, _payment_data)
-        {
-          success: true,
-          transaction_id: "wallet_#{SecureRandom.hex(8)}",
-          gateway_response: { status: 'approved' }
-        }
-      end
-
-      def process_stripe_refund(_payment, _refund_amount, _reason)
-        {
-          success: true,
-          transaction_id: "stripe_refund_#{SecureRandom.hex(8)}",
-          gateway_response: { status: 'succeeded' }
-        }
-      end
-
-      def process_paypal_refund(_payment, _refund_amount, _reason)
-        {
-          success: true,
-          transaction_id: "paypal_refund_#{SecureRandom.hex(8)}",
-          gateway_response: { status: 'completed' }
-        }
-      end
-
-      def process_wallet_refund(_payment, _refund_amount, _reason)
-        {
-          success: true,
-          transaction_id: "wallet_refund_#{SecureRandom.hex(8)}",
-          gateway_response: { status: 'approved' }
-        }
       end
     end
   end

@@ -88,10 +88,10 @@ Ecommerce
 │   └── 6.8 Internal notes, editing after ordering ........ 🟡 admins can edit items; no notes
 │
 ├── 7. Payments
-│   ├── 7.1 Online gateways (Stripe, PayPal) .............. 🟡 simulated with SecureRandom, complete at once
+│   ├── 7.1 Online gateways (Stripe, PayPal) .............. 🟡 simulated by FakeGateway, complete at once
 │   ├── 7.2 Gateway webhooks .............................. ✅ HMAC-signed, duplicate events ignored
 │   ├── 7.3 Cash on delivery, bank transfer ............... ✅ the payment waits for an admin to confirm the money arrived
-│   ├── 7.4 Online refunds ................................ ✅ full; partial only with Stripe
+│   ├── 7.4 Online refunds ................................ ✅ full or in several parts, one row each in refunds
 │   ├── 7.5 Offline refunds ............................... ✅ an admin records a manual refund (record_manual_refund)
 │   ├── 7.6 Fees per payment method ....................... ✅ /payments/methods/calculate_fees
 │   ├── 7.7 Partial payments, instalments ................. ❌

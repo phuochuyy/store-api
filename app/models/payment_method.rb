@@ -76,7 +76,7 @@ class PaymentMethod < ApplicationRecord
   end
 
   def supports_partial_refunds?
-    %w[stripe].include?(gateway_type)
+    supports_refunds?
   end
 
   private

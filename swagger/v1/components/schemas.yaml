@@ -828,6 +828,11 @@ Payment:
       type: string
       format: decimal
       example: "205.29"
+    refunded_amount:
+      type: string
+      format: decimal
+      description: The sum of the refunds that went through
+      example: "50.0"
     status:
       type: string
       enum: [pending, processing, completed, failed, cancelled, refunded, partially_refunded]
@@ -849,6 +854,42 @@ Payment:
     updated_at:
       type: string
       format: date-time
+
+Refund:
+  type: object
+  required: [id, payment_id, amount, status, processed_at, created_at]
+  properties:
+    id:
+      type: integer
+      example: 1
+    payment_id:
+      type: integer
+      example: 1
+    amount:
+      type: string
+      format: decimal
+      example: "50.0"
+    status:
+      type: string
+      enum: [pending, succeeded, failed]
+      description: "`pending`: the gateway has not answered yet; the amount is held"
+      example: "succeeded"
+    processed_at:
+      type: string
+      format: date-time
+      nullable: true
+    created_at:
+      type: string
+      format: date-time
+    reason:
+      type: string
+      nullable: true
+      description: Admins only
+      example: "Damaged on arrival"
+    failure_reason:
+      type: string
+      nullable: true
+      description: Admins only
 
 # Common schemas
 Pagination:
