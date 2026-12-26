@@ -6,18 +6,20 @@ class CategorySerializer
   def as_json
     {
       id: @category.id,
+      parent_id: @category.parent_id,
       name: @category.name,
+      slug: @category.slug,
       description: @category.description,
-      icon_url: icon_url,
-      products_count: @category.products.count,
-      created_at: @category.created_at&.iso8601,
-      updated_at: @category.updated_at&.iso8601
+      meta_title: @category.meta_title,
+      meta_description: @category.meta_description,
+      products_count: @category.products_count,
+      created_at: @category.created_at,
+      updated_at: @category.updated_at
     }
   end
 
-  private
-
-  def icon_url
-    @category.read_attribute(:icon_url)
+  # For links to a category.
+  def as_ref
+    { id: @category.id, name: @category.name, slug: @category.slug }
   end
 end

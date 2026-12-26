@@ -66,6 +66,8 @@ en:
   errors:
     messages:
       slug_format: "must be lowercase letters, digits and hyphens, with at least one letter"
+      category_loop: "cannot be the category itself or one below it"
+      category_depth: "would make the tree deeper than %{count} levels"
 
   activerecord:
     errors:

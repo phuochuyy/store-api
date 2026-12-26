@@ -72,7 +72,7 @@ class Discount < ApplicationRecord
       applies_to_ids.split(',').map(&:to_i).any? { |id| product_ids.include?(id) }
     when 'categories'
       category_ids = items.map { |item| item.product.category_id }
-      applies_to_ids.split(',').map(&:to_i).any? { |id| category_ids.include?(id) }
+      Category.branch(applies_to_ids.split(',')).ids.intersect?(category_ids)
     when 'brands'
       brand_ids = items.map { |item| item.product.brand_id }
       applies_to_ids.split(',').map(&:to_i).any? { |id| brand_ids.include?(id) }

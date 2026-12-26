@@ -85,11 +85,11 @@ Rails.logger.debug { "Total brands created: #{Brand.count}" }
 
 # Create more categories
 additional_categories = [
-  { name: 'Foldable', description: 'Innovative foldable smartphones' },
+  { name: 'Foldable', description: 'Innovative foldable smartphones', parent: Category.find_by(name: 'Flagship') },
   { name: 'Rugged', description: 'Durable phones for outdoor activities' },
   { name: 'Business', description: 'Professional phones with security features' },
-  { name: 'Student', description: 'Affordable phones for students' },
-  { name: 'Senior', description: 'Easy-to-use phones for seniors' },
+  { name: 'Student', description: 'Affordable phones for students', parent: Category.find_by(name: 'Budget') },
+  { name: 'Senior', description: 'Easy-to-use phones for seniors', parent: Category.find_by(name: 'Budget') },
   { name: 'Accessibility', description: 'Phones with accessibility features' }
 ]
 

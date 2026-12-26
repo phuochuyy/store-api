@@ -187,8 +187,7 @@ module Discounts
 
         # Filter by category IDs if specified
         if conditions['category_ids'].present?
-          order_items = order_items.joins(:product)
-                                   .where(products: { category_id: conditions['category_ids'] })
+          order_items = order_items.joins(:product).merge(Product.in_category(conditions['category_ids']))
         end
 
         order_items

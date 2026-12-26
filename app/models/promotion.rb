@@ -114,7 +114,7 @@ class Promotion < ApplicationRecord
     # Check specific categories
     if conditions_data['category_ids'].present?
       order_category_ids = order.order_items.map { |item| item.product.category_id }
-      return false unless conditions_data['category_ids'].any? { |id| order_category_ids.include?(id) }
+      return false unless Category.branch(conditions_data['category_ids']).ids.intersect?(order_category_ids)
     end
 
     # Check specific brands
@@ -211,7 +211,7 @@ class Promotion < ApplicationRecord
     if benefits_data['product_ids'].present?
       order.order_items.joins(:product).where(products: { id: benefits_data['product_ids'] })
     elsif benefits_data['category_ids'].present?
-      order.order_items.joins(:product).where(products: { category_id: benefits_data['category_ids'] })
+      order.order_items.joins(:product).merge(Product.in_category(benefits_data['category_ids']))
     elsif benefits_data['brand_ids'].present?
       order.order_items.joins(:product).where(products: { brand_id: benefits_data['brand_ids'] })
     else

@@ -3,7 +3,7 @@ categories:
     tags:
       - Categories
     summary: List categories
-    description: Get a paginated list of categories
+    description: By name, whatever their level. The tree endpoint has them all at once
     security:
       - bearerAuth: []
     parameters:
@@ -96,12 +96,50 @@ categories:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
 
+category_tree:
+  get:
+    tags:
+      - Categories
+    summary: Get the category tree
+    description: Every category, by name, each with the ones below it
+    security:
+      - bearerAuth: []
+    responses:
+      '200':
+        description: Category tree retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, data, message]
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  required: [categories]
+                  properties:
+                    categories:
+                      type: array
+                      items:
+                        $ref: '../components/schemas.yaml#/CategoryTree'
+                message:
+                  type: string
+                  example: "Category tree retrieved successfully"
+      '401':
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+
 category_by_id:
   get:
     tags:
       - Categories
     summary: Get category by ID or slug
-    description: Get detailed information about a specific category
+    description: With the categories above and below it, and up to 10 products in it or below it
     security:
       - bearerAuth: []
     parameters:
@@ -128,10 +166,32 @@ category_by_id:
                   properties:
                     category:
                       $ref: '../components/schemas.yaml#/Category'
+                    ancestors:
+                      type: array
+                      description: From the top of the tree down to its parent
+                      items:
+                        $ref: '../components/schemas.yaml#/SluggedRef'
+                    children:
+                      type: array
+                      items:
+                        $ref: '../components/schemas.yaml#/Category'
                     products:
                       type: array
                       items:
-                        $ref: '../components/schemas.yaml#/Product'
+                        type: object
+                        required: [id, name, slug, price, stock_quantity]
+                        properties:
+                          id:
+                            type: integer
+                          name:
+                            type: string
+                          slug:
+                            type: string
+                          price:
+                            type: string
+                            format: decimal
+                          stock_quantity:
+                            type: integer
                 message:
                   type: string
                   example: "Category retrieved successfully"
