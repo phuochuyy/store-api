@@ -4,10 +4,7 @@ module Api
   module V1
     module Products
       class ProductsController < Api::V1::BaseController
-        skip_before_action :authenticate_user!, only: %i[index show search]
-        before_action :identify_user, only: %i[index show search]
-        before_action :authenticate_user!,
-                      only: %i[create update destroy upload_image remove_image add_to_wishlist remove_from_wishlist]
+        allow_guests only: %i[index show search]
         reads_from_replica only: %i[index show search]
         before_action :set_product,
                       only: %i[show update destroy upload_image remove_image add_to_wishlist remove_from_wishlist]

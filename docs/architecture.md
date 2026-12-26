@@ -45,7 +45,9 @@ The brand endpoints are the simplest example of all of them: [controller](../app
 
 ## Authorization
 
-Every v1 controller inherits from `Api::V1::BaseController`, which requires a signed-in user. Public endpoints opt out with `skip_before_action :authenticate_user!`. Those that show admins more than guests, such as the product list, add `before_action :identify_user`. [controller_inheritance_spec.rb](../spec/controllers/api/v1/controller_inheritance_spec.rb) enforces this; only the health check is exempt.
+Every v1 controller inherits from `Api::V1::BaseController`, which requires a signed-in user. Only the health check is exempt.
+
+`allow_guests only: %i[index show]` opens actions to people who are not signed in, such as the catalog. `current_user` is then nil, also when the token has expired, so write `current_user&.admin?`. [guest_catalog_spec.rb](../spec/requests/api/v1/guest_catalog_spec.rb) lists every action that is open: add yours there.
 
 - **Actions:** `authorize!(action, resource)` in a `before_action` raises when access is denied, so the action never runs, and the response is 403. The resource is a record, a class, or a symbol for a policy without a model (`authorize!(:sales, :statistics)`). Policies declare admin-only actions with `admin_actions :confirm, :ship`.
 - **Records:** load customer-owned records through `policy_scope(Order)`. Admins reach every record, customers only their own.
