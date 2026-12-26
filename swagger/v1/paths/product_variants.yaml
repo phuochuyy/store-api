@@ -4,8 +4,7 @@ product_variants:
       - Products
     summary: List product variants
     description: Get all variants for a specific product
-    security:
-      - bearerAuth: []
+    security: []
     parameters:
       - name: product_id
         in: path
@@ -31,12 +30,6 @@ product_variants:
                 message:
                   type: string
                   example: "Variants retrieved successfully"
-      '401':
-        description: Unauthorized
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Product not found
         content:
@@ -147,8 +140,7 @@ product_variant_by_id:
       - Products
     summary: Get product variant
     description: Get a specific variant by ID
-    security:
-      - bearerAuth: []
+    security: []
     parameters:
       - name: product_id
         in: path
@@ -178,12 +170,6 @@ product_variant_by_id:
                 message:
                   type: string
                   example: "Variant retrieved successfully"
-      '401':
-        description: Unauthorized
-        content:
-          application/json:
-            schema:
-              $ref: '../components/schemas.yaml#/ErrorResponse'
       '404':
         description: Variant not found
         content:

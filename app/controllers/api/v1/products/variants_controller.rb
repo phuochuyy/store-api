@@ -4,6 +4,7 @@ module Api
   module V1
     module Products
       class VariantsController < Api::V1::BaseController
+        allow_guests only: %i[index show]
         reads_from_replica only: %i[index show]
         before_action :set_product
         before_action :set_variant, only: %i[show update destroy]
@@ -57,9 +58,10 @@ module Api
         end
 
         def set_variant
-          @variant = @product.product_variants.find(params[:id])
-        rescue ActiveRecord::RecordNotFound
-          render_error('Variant not found', :not_found)
+          variants = @product.product_variants
+          variants = variants.active unless current_user&.admin? # like the list
+          @variant = variants.find_by(id: params[:id])
+          render_error('Variant not found', :not_found) unless @variant
         end
 
         def variant_params
