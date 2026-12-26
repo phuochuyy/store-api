@@ -2,7 +2,7 @@ require 'digest'
 
 module Auth
   # User authentication service: login, register, refresh_token, logout, get_current_user.
-  # Integrates JWT (encode, blacklist, cache) and optional email verification.
+  # Integrates JWT and optional email verification.
   class AuthService
     class << self
       # Login: find user by email (case-insensitive), verify password and optional email_verified; return tokens + user.
@@ -84,8 +84,9 @@ module Auth
         end
       end
 
-      # Refresh token: decode refresh_token, find user, blacklist old token (rotation), issue new tokens.
-      def refresh_token(refresh_token_param, old_access_token: nil, user_id: nil, device_id: nil, ip_address: nil)
+      # A new pair of tokens for a refresh token, which works only once.
+      # @raise [Auth::Jwt::RevokedTokens::Unavailable]
+      def refresh_token(refresh_token_param, old_access_token: nil, device_id: nil, ip_address: nil)
         return { success: false, error: 'Refresh token is required' } if refresh_token_param.blank?
 
         payload = Auth::Jwt::DecodeService.decode_refresh_token(refresh_token_param)
@@ -123,26 +124,11 @@ module Auth
           end
         end
 
-        # TOKEN ROTATION: Blacklist the old refresh token (security best practice)
-        # Check if already blacklisted to avoid errors on concurrent requests
-        unless Auth::Jwt::BlacklistService.blacklisted?(refresh_token_param)
-          Auth::Jwt::BlacklistService.blacklist_token(
-            refresh_token_param,
-            user_id: user_id,
-            token_type: 'refresh',
-            reason: 'Token rotation'
-          )
+        unless Auth::Jwt::RevokedTokens.add(payload) # another request used it at the same moment
+          return { success: false, error: 'Invalid or expired refresh token' }
         end
 
-        # Blacklist old access token if provided
-        if old_access_token.present?
-          Auth::Jwt::BlacklistService.blacklist_token(
-            old_access_token,
-            user_id: user_id,
-            token_type: 'access',
-            reason: 'Token refresh'
-          )
-        end
+        revoke(old_access_token)
 
         # Generate new tokens with same device_id and ip_address from refresh token
         tokens = generate_tokens(
@@ -158,17 +144,9 @@ module Auth
         }
       end
 
-      # Logout: blacklist current token and (if user_id or decoded from token) all tokens for that user.
-      def logout(token = nil, user_id: nil)
-        user_id ||= Auth::Jwt::DecodeService.decode_raw(token)&.dig('user_id') if token.present?
-        if user_id && !Auth::Jwt::BlacklistService.blacklist_user_tokens(user_id, reason: 'User logout')
-          return { success: false, error: 'Could not revoke sessions' }
-        end
-
-        if token.present?
-          Auth::Jwt::BlacklistService.blacklist_token(token, user_id: user_id, token_type: 'access', reason: 'User logout')
-        end
-
+      # Ends every session of the user.
+      def logout(user)
+        user.sign_out_everywhere!
         { success: true, message: 'Logged out successfully' }
       end
 
@@ -191,14 +169,18 @@ module Auth
 
       private
 
+      # The access token that is replaced. It expires soon anyway, so the new tokens are given even if this fails.
+      def revoke(access_token)
+        payload = Auth::Jwt::DecodeService.decode_raw(access_token)
+        Auth::Jwt::RevokedTokens.add(payload) if payload&.key?('jti')
+      rescue Auth::Jwt::RevokedTokens::Unavailable => e
+        ErrorReport.call(e, 'Could not revoke an access token')
+      end
+
       def generate_tokens(user, device_id: nil, ip_address: nil)
         access_token = Auth::Jwt::EncodeService.encode(user, device_id: device_id, ip_address: ip_address)
         refresh_token = Auth::Jwt::EncodeService.encode_refresh_token(user, device_id: device_id,
                                                                             ip_address: ip_address)
-
-        # Track tokens for user (for revoke all functionality)
-        Auth::Jwt::CacheService.track_user_token(user.id, access_token)
-        Auth::Jwt::CacheService.track_user_token(user.id, refresh_token)
 
         {
           token: access_token,

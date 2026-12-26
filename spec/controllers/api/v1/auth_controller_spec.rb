@@ -10,6 +10,10 @@ RSpec.describe Api::V1::AuthController, type: :controller do
     request.headers['Content-Type'] = 'application/json'
   end
 
+  def claims(account, **)
+    { user_id: account.id, email: account.email, jti: SecureRandom.uuid, token_version: 0, ** }
+  end
+
   describe 'POST #login' do
     context 'with valid credentials' do
       it 'returns success with token' do
@@ -316,6 +320,8 @@ RSpec.describe Api::V1::AuthController, type: :controller do
           {
             user_id: customer_user.id,
             email: customer_user.email,
+            jti: SecureRandom.uuid,
+            token_version: 0,
             iat: Time.current.to_i,
             exp: 24.hours.from_now.to_i
           },
@@ -332,7 +338,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
       it 'allows admin to set role' do
         admin_user = create(:user, :admin)
         token = JWT.encode(
-          { user_id: admin_user.id, email: admin_user.email, iat: Time.current.to_i, exp: 24.hours.from_now.to_i },
+          claims(admin_user, iat: Time.current.to_i, exp: 24.hours.from_now.to_i),
           secret_key, 'HS256'
         )
         request.headers['Authorization'] = "Bearer #{token}"
@@ -347,7 +353,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
 
   describe 'POST #logout' do
     let(:token) do
-      JWT.encode({ user_id: user.id, email: user.email, iat: Time.current.to_i, exp: 24.hours.from_now.to_i },
+      JWT.encode(claims(user, iat: Time.current.to_i, exp: 24.hours.from_now.to_i),
                  secret_key, 'HS256')
     end
 
@@ -356,23 +362,14 @@ RSpec.describe Api::V1::AuthController, type: :controller do
     end
 
     context 'with valid token' do
-      it 'blacklists all user tokens' do
-        # Logout now blacklists all tokens for the user (not just current token)
-        # It sets logout timestamp and may or may not create database records
-        post :logout
+      it 'signs out everywhere' do
+        expect { post :logout }.to change { user.reload.token_version }.by(1)
 
         expect(response).to have_http_status(:ok)
         expect(response.parsed_body).to include(
           'success' => true,
           'message' => 'Logged out successfully'
         )
-        # Verify logout timestamp is set (if Redis available)
-        begin
-          logout_timestamp = Auth::Jwt::CacheService.get_user_logout_timestamp(user.id)
-          expect(logout_timestamp).to be_present if logout_timestamp
-        rescue StandardError
-          # Redis may not be available in test
-        end
       end
 
       it 'prevents token reuse after logout' do
@@ -387,9 +384,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         post :logout
         expect(response).to have_http_status(:ok)
 
-        # Second logout with same token - token is already blacklisted
-        # but logout should still succeed (idempotent operation)
-        # Create a new token for second logout since first one is blacklisted
+        # The first token no longer works
         new_token = Auth::Jwt::EncodeService.encode(user.reload)
         request.headers['Authorization'] = "Bearer #{new_token}"
         post :logout
@@ -413,7 +408,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
 
   describe 'GET #me' do
     let(:token) do
-      JWT.encode({ user_id: user.id, email: user.email, iat: Time.current.to_i, exp: 24.hours.from_now.to_i },
+      JWT.encode(claims(user, iat: Time.current.to_i, exp: 24.hours.from_now.to_i),
                  secret_key, 'HS256')
     end
 
@@ -451,8 +446,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         )
       end
 
-      it 'returns unauthorized for blacklisted token' do
-        # First logout to blacklist all user tokens
+      it 'returns unauthorized after signing out' do
         post :logout
 
         # Then try to use the token
@@ -462,7 +456,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
 
       it 'returns unauthorized for expired token' do
         expired_token = JWT.encode(
-          { user_id: user.id, email: user.email, iat: 2.days.ago.to_i, exp: 1.day.ago.to_i },
+          claims(user, iat: 2.days.ago.to_i, exp: 1.day.ago.to_i),
           secret_key, 'HS256'
         )
         request.headers['Authorization'] = "Bearer #{expired_token}"
@@ -473,7 +467,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
 
       it 'returns unauthorized for token with wrong secret' do
         wrong_token = JWT.encode(
-          { user_id: user.id, email: user.email, iat: Time.current.to_i, exp: 24.hours.from_now.to_i },
+          claims(user, iat: Time.current.to_i, exp: 24.hours.from_now.to_i),
           'wrong-secret', 'HS256'
         )
         request.headers['Authorization'] = "Bearer #{wrong_token}"
@@ -485,7 +479,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
       it 'returns unauthorized for token from different user' do
         other_user = create(:user, email: 'other@example.com')
         other_token = JWT.encode(
-          { user_id: other_user.id, email: other_user.email, iat: Time.current.to_i, exp: 24.hours.from_now.to_i },
+          claims(other_user, iat: Time.current.to_i, exp: 24.hours.from_now.to_i),
           secret_key, 'HS256'
         )
         request.headers['Authorization'] = "Bearer #{other_token}"
@@ -544,12 +538,12 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         expect(response.parsed_body['data']).to include('token', 'refresh_token')
       end
 
-      it 'blacklists old token' do
-        user # create user first
-        # Token rotation now blacklists all user tokens via logout timestamp
-        # Database count may not change if tokens weren't previously blacklisted
-        post :refresh_token
+      it 'revokes the old access token' do
+        post :refresh_token, params: { refresh_token: refresh_token }
         expect(response).to have_http_status(:ok)
+
+        get :me
+        expect(response).to have_http_status(:unauthorized)
       end
 
       it 'returns different tokens on each refresh' do
@@ -592,14 +586,6 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         expect(response.parsed_body['data']).to include('token', 'refresh_token')
       end
 
-      it 'blacklists old refresh token (token rotation)' do
-        user # create user first
-        post :refresh_token, params: { refresh_token: refresh_token }
-
-        expect(response).to have_http_status(:ok)
-        expect(Auth::Jwt::BlacklistService.blacklisted?(refresh_token)).to be true
-      end
-
       it 'rejects refresh with mismatched device_id' do
         user # create user first
         request.headers['X-Device-ID'] = 'wrong-device'
@@ -630,23 +616,21 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         expect(response).to have_http_status(:unauthorized)
       end
 
-      it 'returns error for blacklisted refresh token' do
-        user # create user first
-        Auth::Jwt::BlacklistService.blacklist_token(refresh_token, token_type: 'refresh')
+      it 'returns error for a revoked refresh token' do
+        revoke(refresh_token)
         post :refresh_token, params: { refresh_token: refresh_token }
 
         expect(response).to have_http_status(:unauthorized)
         expect(response.parsed_body).to include(
           'success' => false
         )
-        # Blacklisted token returns "Invalid or expired refresh token" (decode returns nil)
         expect(response.parsed_body['message']).to be_present
       end
 
       it 'returns error for refresh token from different user' do
         other_user = create(:user, email: 'other@example.com')
         other_refresh_token = JWT.encode(
-          { user_id: other_user.id, type: 'refresh', iat: Time.current.to_i, exp: 7.days.from_now.to_i },
+          claims(other_user, type: 'refresh', iat: Time.current.to_i, exp: 7.days.from_now.to_i),
           secret_key, 'HS256'
         )
         post :refresh_token, params: { refresh_token: other_refresh_token }
@@ -683,7 +667,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
 
       it 'returns error for expired token' do
         expired_token = JWT.encode(
-          { user_id: user.id, iat: 2.days.ago.to_i, exp: 1.day.ago.to_i },
+          claims(user, iat: 2.days.ago.to_i, exp: 1.day.ago.to_i),
           secret_key, 'HS256'
         )
         post :refresh_token, params: { refresh_token: expired_token }
@@ -698,7 +682,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
 
       it 'returns error for tampered token' do
         valid_token = JWT.encode(
-          { user_id: user.id, type: 'refresh', iat: Time.current.to_i, exp: 7.days.from_now.to_i },
+          claims(user, type: 'refresh', iat: Time.current.to_i, exp: 7.days.from_now.to_i),
           secret_key, 'HS256'
         )
         tampered_token = "#{valid_token[0..-5]}XXXX"
@@ -889,6 +873,8 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         {
           user_id: admin_user.id,
           email: admin_user.email,
+          jti: SecureRandom.uuid,
+          token_version: 0,
           iat: Time.current.to_i,
           exp: 24.hours.from_now.to_i
         },
@@ -947,7 +933,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
 
     context 'with non-admin user' do
       let(:customer_token) do
-        JWT.encode({ user_id: user.id, email: user.email, iat: Time.current.to_i, exp: 24.hours.from_now.to_i },
+        JWT.encode(claims(user, iat: Time.current.to_i, exp: 24.hours.from_now.to_i),
                    secret_key, 'HS256')
       end
 
@@ -1325,6 +1311,8 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         {
           user_id: user.id,
           email: user.email,
+          jti: SecureRandom.uuid,
+          token_version: 0,
           iat: Time.current.to_i,
           exp: 24.hours.from_now.to_i
         },
@@ -1603,6 +1591,8 @@ RSpec.describe Api::V1::AuthController, type: :controller do
           {
             user_id: user.id,
             email: user.email,
+            jti: SecureRandom.uuid,
+            token_version: 0,
             iat: 2.days.ago.to_i,
             exp: 1.day.ago.to_i
           },
@@ -1619,8 +1609,7 @@ RSpec.describe Api::V1::AuthController, type: :controller do
         expect(response).to have_http_status(:unauthorized)
       end
 
-      it 'returns unauthorized for blacklisted token' do
-        # First logout to blacklist the token
+      it 'returns unauthorized after signing out' do
         post :logout
 
         # Then try to change password

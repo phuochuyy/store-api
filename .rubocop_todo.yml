@@ -43,12 +43,10 @@ Metrics/AbcSize:
     - 'packs/shipping/app/controllers/api/v1/shipping_controller.rb'
     - 'packs/tax/app/controllers/api/v1/tax_controller.rb'
     - 'packs/pricing/app/models/discount.rb'
-    - 'packs/accounts/app/models/jwt_blacklist_token.rb'
     - 'packs/catalog/app/models/product.rb'
     - 'packs/pricing/app/models/promotion.rb'
     - 'packs/accounts/app/services/address/address_validation_service.rb'
     - 'packs/accounts/app/services/auth/auth_service.rb'
-    - 'packs/accounts/app/services/auth/jwt/blacklist_service.rb'
     - 'packs/accounts/app/services/auth/jwt/decode_service.rb'
     - 'packs/ordering/app/services/carts/cart_service.rb'
     - 'packs/pricing/app/services/discounts/discount_service.rb'
@@ -83,7 +81,6 @@ Metrics/ClassLength:
     - 'packs/pricing/app/models/promotion.rb'
     - 'packs/inventory/app/models/stock_alert.rb'
     - 'packs/accounts/app/services/auth/auth_service.rb'
-    - 'packs/accounts/app/services/auth/jwt/cache_service.rb'
     - 'packs/ordering/app/services/carts/cart_service.rb'
     - 'packs/pricing/app/validators/promotion_validator.rb'
 
@@ -97,7 +94,6 @@ Metrics/CyclomaticComplexity:
     - 'packs/tax/app/models/tax_rate.rb'
     - 'packs/accounts/app/services/address/address_validation_service.rb'
     - 'packs/accounts/app/services/auth/auth_service.rb'
-    - 'packs/accounts/app/services/auth/jwt/blacklist_service.rb'
     - 'packs/accounts/app/services/auth/jwt/decode_service.rb'
     - 'packs/ordering/app/services/carts/cart_service.rb'
     - 'packs/pricing/app/services/discounts/promotion_benefit_service.rb'
@@ -117,7 +113,6 @@ Metrics/MethodLength:
     - 'packs/catalog/app/models/product.rb'
     - 'packs/accounts/app/services/address/address_validation_service.rb'
     - 'packs/accounts/app/services/auth/auth_service.rb'
-    - 'packs/accounts/app/services/auth/jwt/blacklist_service.rb'
     - 'packs/accounts/app/services/auth/jwt/decode_service.rb'
     - 'packs/ordering/app/services/carts/cart_service.rb'
     - 'packs/ordering/app/services/orders/delivery_service.rb'
@@ -141,16 +136,11 @@ Metrics/PerceivedComplexity:
     - 'packs/pricing/app/models/promotion.rb'
     - 'packs/accounts/app/services/address/address_validation_service.rb'
     - 'packs/accounts/app/services/auth/auth_service.rb'
-    - 'packs/accounts/app/services/auth/jwt/blacklist_service.rb'
     - 'packs/accounts/app/services/auth/jwt/decode_service.rb'
     - 'packs/ordering/app/services/carts/cart_service.rb'
     - 'packs/shipping/app/services/shipping/shipping_cost_calculator_service.rb'
     - 'packs/tax/app/services/tax/tax_calculator_service.rb'
     - 'lib/tasks/swagger_merge.rake'
-
-Naming/AccessorMethodName:
-  Exclude:
-    - 'packs/accounts/app/services/auth/jwt/cache_service.rb'
 
 # Configuration parameters: Mode, AllowedMethods, AllowedPatterns, AllowBangMethods, WaywardPredicates.
 # AllowedMethods: call
@@ -218,7 +208,6 @@ Rails/RedundantActiveRecordAllMethod:
 # ForbiddenMethods: decrement!, decrement_counter, increment!, increment_counter, insert, insert!, insert_all, insert_all!, toggle!, touch, touch_all, update_all, update_attribute, update_column, update_columns, update_counters, upsert, upsert_all
 Rails/SkipsModelValidations:
   Exclude:
-    - 'packs/accounts/app/models/jwt_blacklist_token.rb'
     - 'spec/controllers/api/v1/orders_controller_spec.rb'
     - 'spec/models/user_spec.rb'
 

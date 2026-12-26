@@ -29,14 +29,6 @@ RSpec.describe Auth::AuthService, type: :service do
         expect(payload['ip_hash']).to eq(Digest::SHA256.hexdigest(ip_address)[0..15])
       end
 
-      it 'tracks tokens for user' do
-        result = described_class.login(user.email, 'password123')
-
-        expect(result[:success]).to be true
-        # Tokens should be tracked in cache
-        expect(Auth::Jwt::CacheService.redis.keys("*user_tokens:#{user.id}*")).not_to be_empty
-      end
-
       it 'returns success for case-insensitive email' do
         # Auth::AuthService now uses User.find_by_email which is case-insensitive
         result = described_class.login(user.email.upcase, 'password123')
@@ -155,11 +147,11 @@ RSpec.describe Auth::AuthService, type: :service do
         expect(result[:tokens]).to include(:token, :refresh_token)
       end
 
-      it 'blacklists old refresh token (token rotation)' do
+      it 'revokes the old refresh token (token rotation)' do
         result = described_class.refresh_token(refresh_token)
 
         expect(result[:success]).to be true
-        expect(Auth::Jwt::BlacklistService.blacklisted?(refresh_token)).to be true
+        expect(Auth::Jwt::DecodeService.decode(refresh_token)).to be_nil
       end
 
       it 'generates new tokens with same device_id' do
@@ -206,18 +198,20 @@ RSpec.describe Auth::AuthService, type: :service do
       end
     end
 
-    context 'with token rotation race condition' do
-      it 'handles concurrent refresh attempts gracefully' do
-        # First refresh
-        result1 = described_class.refresh_token(refresh_token)
-        expect(result1[:success]).to be true
-
-        # Second refresh with same token (should fail as token is blacklisted)
-        result2 = described_class.refresh_token(refresh_token)
-
-        expect(result2[:success]).to be false
-        expect(result2[:error]).to include('Invalid or expired refresh token')
+    it 'gives new tokens to one of several requests with the same token at once', :concurrency do
+      refresh_token
+      # All of them have checked the token before the first one uses it.
+      barrier = Concurrent::CyclicBarrier.new(4)
+      allow(Auth::Jwt::DecodeService).to receive(:decode_refresh_token).and_wrap_original do |decode, token|
+        decode.call(token).tap { barrier.wait(5) }
       end
+
+      results = Array.new(4) do
+        Thread.new { ActiveRecord::Base.connection_pool.with_connection { described_class.refresh_token(refresh_token) } }
+      end.map(&:value)
+
+      expect(results.pluck(:success)).to contain_exactly(true, false, false, false)
+      expect(results.pluck(:error).compact.uniq).to eq(['Invalid or expired refresh token'])
     end
 
     context 'with invalid refresh token' do
@@ -246,9 +240,8 @@ RSpec.describe Auth::AuthService, type: :service do
         expect(result[:tokens]).to be_present
       end
 
-      it 'returns failure for already blacklisted refresh token' do
-        # Blacklist the token first
-        Auth::Jwt::BlacklistService.blacklist_token(refresh_token, token_type: 'refresh')
+      it 'returns failure for a revoked refresh token' do
+        revoke(refresh_token)
 
         result = described_class.refresh_token(refresh_token)
 
@@ -260,6 +253,8 @@ RSpec.describe Auth::AuthService, type: :service do
         payload = {
           user_id: 99_999,
           type: 'refresh',
+          jti: SecureRandom.uuid,
+          token_version: 0,
           iat: Time.current.to_i,
           exp: 7.days.from_now.to_i
         }
@@ -274,35 +269,14 @@ RSpec.describe Auth::AuthService, type: :service do
   end
 
   describe '.logout' do
-    let(:token) { Auth::Jwt::EncodeService.encode(user) }
+    it 'ends every session of the user, and nobody else\'s' do
+      tokens = [Auth::Jwt::EncodeService.encode(user), Auth::Jwt::EncodeService.encode_refresh_token(user)]
+      other = Auth::Jwt::EncodeService.encode(create(:user))
 
-    context 'with token provided' do
-      it 'blacklists all user tokens and returns success' do
-        result = described_class.logout(token, user_id: user.id)
+      expect(described_class.logout(user)).to eq(success: true, message: 'Logged out successfully')
 
-        expect(result[:success]).to be true
-        expect(result[:message]).to eq('Logged out successfully')
-        # Logout now sets logout timestamp, which prevents token reuse
-        # Check logout timestamp instead of individual token blacklist
-        begin
-          logout_timestamp = Auth::Jwt::CacheService.get_user_logout_timestamp(user.id)
-          expect(logout_timestamp).to be_present if logout_timestamp
-        rescue StandardError
-          # Redis may not be available, but logout should still succeed
-        end
-        # Token should be rejected when trying to use it
-        decoded = Auth::Jwt::DecodeService.decode(token)
-        expect(decoded).to be_nil
-      end
-    end
-
-    context 'without token' do
-      it 'returns success without blacklisting' do
-        result = described_class.logout(nil)
-
-        expect(result[:success]).to be true
-        expect(result[:message]).to eq('Logged out successfully')
-      end
+      expect(tokens.map { |token| Auth::Jwt::DecodeService.decode(token) }).to all(be_nil)
+      expect(Auth::Jwt::DecodeService.decode(other)).to be_present
     end
   end
 

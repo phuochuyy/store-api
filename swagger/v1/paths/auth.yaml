@@ -133,6 +133,12 @@ me:
           application/json:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
+      '503':
+        description: "Tokens cannot be checked right now"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
 
 logout:
   post:
@@ -164,7 +170,7 @@ logout:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '503':
-        description: "The revocation store is unreachable"
+        description: "Tokens cannot be checked right now"
         content:
           application/json:
             schema:
@@ -219,6 +225,12 @@ refresh_token:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '401':
         description: "Invalid, expired or already used refresh token"
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/ErrorResponse'
+      '503':
+        description: "Tokens cannot be checked right now. Keep the refresh token and try again"
         content:
           application/json:
             schema:
@@ -371,7 +383,7 @@ revoke_all_tokens:
             schema:
               $ref: '../components/schemas.yaml#/ErrorResponse'
       '503':
-        description: "The revocation store is unreachable"
+        description: "Tokens cannot be checked right now"
         content:
           application/json:
             schema:

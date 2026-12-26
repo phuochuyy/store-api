@@ -16,6 +16,8 @@ RSpec.describe Api::V1::Payments::PaymentsController, type: :controller do
       user_id: user.id,
       email: user.email,
       role: user.role,
+      jti: SecureRandom.uuid,
+      token_version: 0,
       iat: Time.current.to_i,
       exp: 1.hour.from_now.to_i
     }

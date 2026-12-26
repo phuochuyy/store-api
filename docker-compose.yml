@@ -71,6 +71,25 @@ services:
     networks:
       - store_api_network
 
+  # Revoked tokens. Port 8000 is taken by GlitchTip.
+  dynamodb:
+    image: amazon/dynamodb-local:3.3.2
+    container_name: store_api_dynamodb
+    restart: unless-stopped
+    user: root # to write to the volume
+    command: -jar DynamoDBLocal.jar -sharedDb -dbPath /data -disableTelemetry
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - dynamodb_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:8000"] # answers 400, because the request is not signed
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - store_api_network
+
   # Optional Elasticsearch for product search (SEARCH_BACKEND=elasticsearch).
   # Not started by default:  docker compose --profile search up -d elasticsearch
   # Security is disabled because this container is for local development only.
@@ -231,6 +250,8 @@ services:
       - grafana_data:/var/lib/grafana
 
 volumes:
+  dynamodb_data:
+    driver: local
   elasticsearch_data:
     driver: local
   prometheus_data:

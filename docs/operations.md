@@ -9,6 +9,7 @@ Rails, Sidekiq and the notification service run on the machine; what they depend
 | PostgreSQL 15 | `docker compose up -d` | 5433 |
 | Read replica (optional) | `docker compose --profile replica up -d replica` | 5435 |
 | Redis 7 | `docker compose up -d` | 6379 |
+| [DynamoDB Local](#dynamodb) | `docker compose up -d` | 8001 |
 | Elasticsearch 9 (optional) | `docker compose --profile search up -d elasticsearch` | 9200 |
 | Prometheus, Loki, Alloy, Tempo, GlitchTip and Grafana (optional) | `docker compose --profile monitoring up -d prometheus loki alloy tempo glitchtip grafana` | 9090, 3100, 12345, 3200 and 4318, 8000, 3001 |
 | Rails | `bin/dev` | 3000 |
@@ -26,7 +27,10 @@ Development needs none of them. `.env.example` and `application.yml.example` are
 | `DATABASE_HOST`, `DATABASE_PORT` | `127.0.0.1`, `5433` | |
 | `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | `store_api_production`, `store_api`, none | Production only |
 | `DATABASE_REPLICA_HOST`, `DATABASE_REPLICA_PORT` | none, `DATABASE_PORT` | The [read replica](#read-replica). Without a host everything uses the primary |
-| `REDIS_URL` | `redis://localhost:6379/0` | Cache, Sidekiq, revoked tokens |
+| `REDIS_URL` | `redis://localhost:6379/0` | Cache, Sidekiq |
+| `AWS_ENDPOINT_URL_DYNAMODB` | `http://localhost:8001`, none in production | Where [DynamoDB](#dynamodb) is. Without it, production uses the real one |
+| `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | none | Production only. On a server in AWS, a role can replace the keys |
+| `REVOKED_TOKENS_TABLE` | `store_api_<environment>_revoked_tokens` | |
 | `JWT_SECRET_KEY` | `secret_key_base` | Signs the tokens |
 | `REQUIRE_EMAIL_VERIFICATION` | `false` | `true` refuses sign-in until the email is verified |
 | `SEARCH_BACKEND`, `ELASTICSEARCH_URL` | `sql`, none | `elasticsearch` turns on Elasticsearch |
@@ -86,11 +90,12 @@ Webhooks also cover customers who never come back. PayPal only sends them to a p
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-It starts PostgreSQL, Redis and the web server, and migrates the database on start. It is not ready for real traffic:
+It starts PostgreSQL, Redis, DynamoDB Local and the web server, and migrates the database on start. It is not ready for real traffic:
 
 - The [Dockerfile](../Dockerfile) builds a development image that runs as root.
 - There is no Sidekiq worker, so jobs are queued and never run. Nobody gets an email, unpaid orders do not expire, and a refund the gateway did not finish is not retried.
 - The [notification service](#notification-service) is not in it, so `/notifications` answers 503.
+- DynamoDB Local is [made for development](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.UsageNotes.html). Set the `AWS_…` [variables](#environment-variables) to use the real one.
 - Online payments are refused for a gateway without credentials.
 - Emails are dropped until `SMTP_ADDRESS` is set.
 
@@ -119,6 +124,19 @@ It also sends the emails, so there is no other process to start. In development 
     psql "$NOTIFICATIONS_DATABASE" -c "\copy notifications ($columns) FROM STDIN"
   ```
 
+## DynamoDB
+
+It holds the [revoked tokens](architecture.md#authentication). Without it, or without its table, everybody who is signed in gets a 503. Create the table once; doing it again changes nothing:
+
+```bash
+bin/rails revoked_tokens:create_table
+```
+
+- **`bin/setup` and the production container** do this themselves, and so do the specs.
+- **Development never uses a real account,** also when the machine has credentials for one.
+- **In production** the app needs `dynamodb:GetItem` and `dynamodb:PutItem` on the table. Creating it also needs `CreateTable`, `DescribeTable` and `UpdateTimeToLive`.
+- **To look inside:** `AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local aws dynamodb scan --region us-east-1 --endpoint-url http://localhost:8001 --table-name store_api_development_revoked_tokens`
+
 ## Read replica
 
 [What reads from it](architecture.md#reading-from-the-replica) is in the architecture. To use it in development:
@@ -136,7 +154,7 @@ The first start copies the primary, then follows it. In production, set `DATABAS
 
 ## Health checks
 
-- `/health/all` checks the database, Redis and Sidekiq, and fails when one is down. Use it for readiness.
+- `/health/all` checks the database, Redis, DynamoDB and Sidekiq, and fails when one is down. Use it for readiness.
 - `/api/v1/health` answers 200 even when the database is unreachable. It only shows that Rails is up.
 
 ## Logs, traces and errors
@@ -203,7 +221,7 @@ Measured over two weeks, at the top of the [dashboard](#metrics):
 
 ### Load tests
 
-[k6](https://k6.io) plays customers who browse, search and order ([shop.js](../load_tests/shop.js)). It needs PostgreSQL, Redis and Docker on Linux, but no server of yours:
+[k6](https://k6.io) plays customers who browse, search and order ([shop.js](../load_tests/shop.js)). It needs PostgreSQL, Redis, DynamoDB Local and Docker on Linux, but no server of yours:
 
 ```bash
 bin/load-test         # a minute of steady visits; fails when it misses an objective
@@ -212,7 +230,7 @@ bin/load-test stress  # more and more visits, to find how many are too many
 ```
 
 - **It starts its own** web server and Sidekiq, in production mode on port 3300. Their logs are in `tmp/load_test`. `RATE=10 bin/load-test` sets the visits per second.
-- **Your data is not touched.** It uses the databases `store_api_load` and `store_api_load_data`, and empties Redis database 15 before each run. [data.rb](../load_tests/data.rb) creates the shop once, with 10,000 products and 100,000 orders.
+- **Your data is not touched.** It uses the databases `store_api_load` and `store_api_load_data` and the DynamoDB table `store_api_load_revoked_tokens`, and empties Redis database 15 before each run. [data.rb](../load_tests/data.rb) creates the shop once, with 10,000 products and 100,000 orders.
 - **Compare runs of the same machine only,** with nothing else busy on it. Run it before and after a change that could make the API slower.
 - **To find out why something is slow,** set `OTEL_EXPORTER_OTLP_ENDPOINT` and look for its [traces](#traces).
 
@@ -243,7 +261,6 @@ Sidekiq runs them; [schedule.yml](../config/schedule.yml) holds the cron schedul
 
 | Job | When |
 |---|---|
-| `JwtCleanupJob` | 02:00 daily |
 | `IdempotencyKeyCleanupJob` | 03:00 daily |
 | `ExpireUnpaidOrdersJob` | Every 5 minutes |
 | `RetryPendingRefundsJob` | Every 10 minutes |

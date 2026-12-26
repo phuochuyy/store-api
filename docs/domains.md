@@ -6,7 +6,7 @@ Each domain is a [package](architecture.md#packages) in [packs/](../packs/).
 
 | Package | Models | Services | Good to know |
 |---|---|---|---|
-| **accounts** | `User`, `UserAddress`, `JwtBlacklistToken`, `PasswordResetToken` | `auth/`, `users/`, `address/` | See [authentication](architecture.md#authentication) |
+| **accounts** | `User`, `UserAddress`, `PasswordResetToken` | `auth/`, `users/`, `address/` | See [authentication](architecture.md#authentication) |
 | **catalog** | `Product`, `ProductVariant`, `VariantOption`, `Brand`, `Category` | `products/`, `brands/`, `search/` | A brand or category with products cannot be deleted, nor a product or variant that was ordered. Archive the product or deactivate the variant instead. See [products on sale](#products-on-sale) |
 | **catalog**, what customers add | `ProductReview`, `ProductReviewVote`, `ProductWishlist`, `ProductComparison` | In the controllers | A review is hidden until an admin approves it. `verified_purchase` is set from delivered orders, never from the request |
 | **inventory** | `StockMovement`, `StockAlert` | `stock_alerts/` | Movements and alerts exist for products, not for variants |

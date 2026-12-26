@@ -69,7 +69,6 @@ class User < ApplicationRecord
   # Callbacks
   before_save :downcase_email
   after_create :generate_email_verification_token
-  after_commit :invalidate_jwt_cache, on: %i[update destroy]
 
   # Scopes
   scope :recent, -> { order(created_at: :desc) }
@@ -202,6 +201,12 @@ class User < ApplicationRecord
     find_by(email_verification_token: token)
   end
 
+  # Every token holds the version it was made for, so all of them stop working. Without validations: whoever has
+  # an old, invalid profile can sign out too.
+  def sign_out_everywhere!
+    increment!(:token_version, touch: true) # rubocop:disable Rails/SkipsModelValidations
+  end
+
   private
 
   # Normalize email before save: always lowercase.
@@ -215,12 +220,5 @@ class User < ApplicationRecord
     update!(email_verification_token: email_verification_token)
   rescue StandardError => e
     ErrorReport.call(e, 'Failed to generate email verification token')
-  end
-
-  # Callback after_commit (update/destroy): invalidate user JWT cache so tokens reflect fresh data.
-  def invalidate_jwt_cache
-    Auth::Jwt::CacheService.invalidate_user(id) if id.present?
-  rescue StandardError => e
-    ErrorReport.call(e, 'Failed to invalidate JWT cache')
   end
 end

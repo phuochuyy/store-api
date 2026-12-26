@@ -4,7 +4,7 @@ module Auth
   module Jwt
     class DecodeService
       class << self
-        # Decode raw JWT token without blacklist check (internal use to avoid circular dependency)
+        # What is in a token that we signed and that has not expired. It may have been revoked: see decode.
         def decode_raw(token)
           return nil if token.blank?
 
@@ -15,39 +15,16 @@ module Auth
           nil
         end
 
+        # @raise [RevokedTokens::Unavailable]
         def decode(token)
-          return nil if token.blank?
-
-          return nil if BlacklistService.blacklisted?(token)
-
           payload = decode_raw(token)
-          return nil unless payload
+          return nil unless payload && payload['jti']
 
           user = User.find_by(id: payload['user_id'])
           return nil unless user && current_session?(payload, user)
+          return nil if RevokedTokens.include?(payload['jti'])
 
           payload
-        end
-
-        def decode_user(token)
-          payload = decode(token)
-          return nil unless payload
-
-          user_id = payload['user_id']
-          return nil unless user_id
-
-          # Try to get from cache first
-          cached_user = CacheService.get_cached_user(user_id)
-          return cached_user if cached_user
-
-          # If not in cache, fetch from database
-          user = User.find_by(id: user_id)
-          # Cache the user if found
-          CacheService.cache_user(user) if user
-
-          user
-        rescue ActiveRecord::RecordNotFound
-          nil
         end
 
         def decode_refresh_token(token)
@@ -101,13 +78,12 @@ module Auth
           exp_time - Time.current
         end
 
+        # @raise [RevokedTokens::Unavailable]
         def validate_token(token)
           return { valid: false, error: 'Token not provided' } if token.blank?
 
-          return { valid: false, error: 'Token has been revoked' } if BlacklistService.blacklisted?(token)
-
           payload = decode_raw(token)
-          unless payload && payload['exp'] && [nil, 'access'].include?(payload['type'])
+          unless payload && payload['exp'] && payload['jti'] && [nil, 'access'].include?(payload['type'])
             return { valid: false, error: 'Invalid token' }
           end
 
@@ -116,26 +92,16 @@ module Auth
           unless current_session?(payload, user)
             return { valid: false, error: 'Token has been revoked (user logged out)' }
           end
+          return { valid: false, error: 'Token has been revoked' } if RevokedTokens.include?(payload['jti'])
 
-          # Cache the user if fetched from database
-          CacheService.cache_user(user)
-
-          result = { valid: true, user: user, payload: payload }
-          # Cache successful validation
-          CacheService.cache_validation(token, result)
-
-          result
+          { valid: true, user: user, payload: payload }
         end
 
         private
 
+        # Signing out raises token_version, which ends every session at once.
         def current_session?(payload, user)
-          return payload['token_version'] == user.token_version if payload.key?('token_version')
-          return false unless user.token_version.zero?
-
-          # Sessions issued before the migration may have an existing Redis logout marker.
-          cutoff = CacheService.get_user_logout_timestamp(user.id)
-          !cutoff || (payload['iat'] && payload['iat'] >= cutoff.to_i)
+          payload['token_version'] == user.token_version
         end
       end
     end

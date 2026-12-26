@@ -16,6 +16,8 @@ RSpec.describe Api::Authentication, type: :controller do
       user_id: user.id,
       email: user.email,
       role: user.role,
+      jti: SecureRandom.uuid,
+      token_version: 0,
       iat: Time.current.to_i,
       exp: 1.hour.from_now.to_i
     }
@@ -60,6 +62,8 @@ RSpec.describe Api::Authentication, type: :controller do
           user_id: user.id,
           email: user.email,
           role: user.role,
+          jti: SecureRandom.uuid,
+          token_version: 0,
           iat: 2.days.ago.to_i,
           exp: 1.day.ago.to_i
         }
@@ -78,9 +82,9 @@ RSpec.describe Api::Authentication, type: :controller do
       end
     end
 
-    context 'with blacklisted token' do
+    context 'with a revoked token' do
       before do
-        Auth::Jwt::BlacklistService.blacklist_token(valid_token)
+        revoke(valid_token)
         request.headers['Authorization'] = "Bearer #{valid_token}"
       end
 

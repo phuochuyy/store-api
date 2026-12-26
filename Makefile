@@ -203,9 +203,6 @@ prod-deploy:
 	docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 
 # Maintenance
-jwt-cleanup:
-	bundle exec rails jwt:cleanup
-
 backup-db:
 	@echo "Creating database backup..."
 	docker compose exec db pg_dump -U store_api store_api_development > backup_$(shell date +%Y%m%d_%H%M%S).sql

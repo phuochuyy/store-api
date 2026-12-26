@@ -10,7 +10,7 @@ The goal is a small but real shop: a customer picks a variant, checks out, pays,
 | 2 · PostgreSQL and search | Done |
 | 3 · Observability | Done |
 | **4 · Towards services** | **In progress** |
-| 5 · DynamoDB | |
+| 5 · DynamoDB | Done |
 | 6 · Containers and infrastructure as code | |
 
 Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phase 4.
@@ -63,7 +63,7 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 
 ## Phase 5 · DynamoDB
 
-Move the revoked tokens to DynamoDB Local: they are read by key, and a TTL replaces the cleanup job. Orders and payments stay in PostgreSQL, because they need transactions across tables.
+The [revoked tokens](architecture.md#authentication) are in DynamoDB: they are read by key, and a TTL replaces the cleanup job. Orders and payments stay in PostgreSQL, because they need transactions across tables.
 
 ## Phase 6 · Containers and infrastructure as code
 

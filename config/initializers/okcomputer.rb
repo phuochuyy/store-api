@@ -23,6 +23,20 @@ end
 
 OkComputer::Registry.register 'redis', RedisCheck.new
 
+# DynamoDB check: nobody who is signed in gets an answer without it
+class RevokedTokensCheck < OkComputer::Check
+  def check
+    # By name, like the listeners in domain_events.rb: the root must not depend on a package.
+    'Auth::Jwt::RevokedTokens'.constantize.include?('health-check')
+    mark_message 'Revoked tokens can be read'
+  rescue StandardError => e
+    mark_failure
+    mark_message "Revoked tokens cannot be read: #{e.message}"
+  end
+end
+
+OkComputer::Registry.register 'revoked_tokens', RevokedTokensCheck.new
+
 # Sidekiq check
 class SidekiqCheck < OkComputer::Check
   def check

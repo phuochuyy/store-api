@@ -67,6 +67,24 @@ services:
       - store_api_prod_network
     # No ports exposed in production for security
 
+  # Revoked tokens. Amazon made it for development only: with AWS_ENDPOINT_URL_DYNAMODB, AWS_REGION and the
+  # credentials of a real account in the environment, the web server uses that instead.
+  dynamodb:
+    image: amazon/dynamodb-local:3.3.2
+    container_name: store_api_dynamodb_prod
+    restart: always
+    user: root # to write to the volume
+    command: -jar DynamoDBLocal.jar -sharedDb -dbPath /data -disableTelemetry
+    volumes:
+      - dynamodb_prod_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:8000"] # answers 400, because the request is not signed
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - store_api_prod_network
+
   web:
     build:
       context: .
@@ -86,6 +104,10 @@ services:
       - DATABASE_REPLICA_HOST=${DATABASE_REPLICA_HOST:-}
       - DATABASE_REPLICA_PORT=5432
       - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+      - AWS_ENDPOINT_URL_DYNAMODB=${AWS_ENDPOINT_URL_DYNAMODB:-http://dynamodb:8000}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-local}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-local}
       - SECRET_KEY_BASE=${SECRET_KEY_BASE}
       - RAILS_MASTER_KEY=${RAILS_MASTER_KEY}
     volumes:
@@ -95,6 +117,8 @@ services:
       db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      dynamodb:
         condition: service_healthy
     entrypoint: ./bin/docker-entrypoint
     command: ./bin/rails server -b 0.0.0.0
@@ -115,6 +139,8 @@ volumes:
   postgres_replica_prod_data:
     driver: local
   redis_prod_data:
+    driver: local
+  dynamodb_prod_data:
     driver: local
 
 networks:

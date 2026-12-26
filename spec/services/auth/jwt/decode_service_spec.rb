@@ -10,6 +10,8 @@ RSpec.describe Auth::Jwt::DecodeService, type: :service do
           user_id: user.id,
           email: user.email,
           role: user.role,
+          jti: SecureRandom.uuid,
+          token_version: 0,
           iat: Time.current.to_i,
           exp: 1.hour.from_now.to_i
         }
@@ -65,6 +67,8 @@ RSpec.describe Auth::Jwt::DecodeService, type: :service do
           user_id: user.id,
           email: user.email,
           role: user.role,
+          jti: SecureRandom.uuid,
+          token_version: 0,
           iat: 2.days.ago.to_i,
           exp: 1.day.ago.to_i
         }
@@ -80,51 +84,20 @@ RSpec.describe Auth::Jwt::DecodeService, type: :service do
         expect(result).to be_nil
       end
 
-      it 'returns nil for token issued before user logout' do
-        # Create token issued 1 hour ago
-        old_payload = {
-          user_id: user.id,
-          email: user.email,
-          role: user.role,
-          iat: 1.hour.ago.to_i,
-          exp: 1.hour.from_now.to_i
-        }
-        old_token = JWT.encode(old_payload, Auth::Jwt::Config::SECRET_KEY, 'HS256')
+      it 'returns nil for a token without an id, because it could not be revoked' do
+        payload = JWT.decode(Auth::Jwt::EncodeService.encode(user), nil, false).first
+        token = ->(claims) { JWT.encode(claims, Auth::Jwt::Config::SECRET_KEY, 'HS256') }
 
-        # Set logout timestamp to 30 minutes ago (after token was issued)
-        logout_time = 30.minutes.ago
-        Auth::Jwt::CacheService.set_user_logout_timestamp(user.id)
-        # Manually set the timestamp to 30 minutes ago for testing
-        timestamp_key = Auth::Jwt::CacheService.user_logout_timestamp_key(user.id)
-        Auth::Jwt::CacheService.redis.setex(timestamp_key, 7.days.to_i, logout_time.to_i.to_s)
-
-        result = described_class.decode(old_token)
-        expect(result).to be_nil
+        expect(described_class.decode(token.call(payload))).to be_present
+        expect(described_class.decode(token.call(payload.except('jti')))).to be_nil
+        expect(described_class.validate_token(token.call(payload.except('jti')))[:error]).to eq('Invalid token')
       end
 
-      it 'returns payload for token issued after user logout' do
-        # Set logout timestamp first
-        logout_time = 1.hour.ago
-        begin
-          timestamp_key = "jwt:auth:logout_timestamp:#{user.id}"
-          Auth::Jwt::CacheService.redis.setex(timestamp_key, 7.days.to_i, logout_time.to_i.to_s)
-        rescue StandardError
-          skip 'Redis not available for logout timestamp test'
-        end
+      it 'returns nil after the user signed out' do
+        token = Auth::Jwt::EncodeService.encode(user)
+        user.sign_out_everywhere!
 
-        # Create token issued after logout
-        new_payload = {
-          user_id: user.id,
-          email: user.email,
-          role: user.role,
-          iat: 30.minutes.ago.to_i,
-          exp: 1.hour.from_now.to_i
-        }
-        new_token = JWT.encode(new_payload, Auth::Jwt::Config::SECRET_KEY, 'HS256')
-
-        result = described_class.decode(new_token)
-        expect(result).to be_present
-        expect(result['user_id']).to eq(user.id)
+        expect(described_class.decode(token)).to be_nil
       end
     end
 
@@ -151,6 +124,8 @@ RSpec.describe Auth::Jwt::DecodeService, type: :service do
       payload = {
         user_id: user.id,
         type: 'refresh',
+        jti: SecureRandom.uuid,
+        token_version: 0,
         iat: Time.current.to_i,
         exp: 7.days.from_now.to_i
       }
@@ -169,6 +144,8 @@ RSpec.describe Auth::Jwt::DecodeService, type: :service do
         user_id: user.id,
         email: user.email,
         role: user.role,
+        jti: SecureRandom.uuid,
+        token_version: 0,
         iat: Time.current.to_i,
         exp: 1.hour.from_now.to_i
       }
@@ -179,71 +156,14 @@ RSpec.describe Auth::Jwt::DecodeService, type: :service do
     end
   end
 
-  describe '.decode_user' do
-    let(:token) { Auth::Jwt::EncodeService.encode(user) }
-
-    context 'with valid token' do
-      it 'returns user from cache if available' do
-        # Cache the user first
-        Auth::Jwt::CacheService.cache_user(user)
-
-        result = described_class.decode_user(token)
-
-        expect(result).to be_a(User)
-        expect(result.id).to eq(user.id)
-      end
-
-      it 'fetches user from database if not cached' do
-        result = described_class.decode_user(token)
-
-        expect(result).to be_a(User)
-        expect(result.id).to eq(user.id)
-        # User should now be cached
-        expect(Auth::Jwt::CacheService.get_cached_user(user.id)).to be_present
-      end
-
-      it 'returns user for valid token' do
-        result = described_class.decode_user(token)
-        expect(result).to eq(user)
-      end
-    end
-
-    context 'with invalid token' do
-      it 'returns nil for invalid token' do
-        result = described_class.decode_user('invalid-token')
-        expect(result).to be_nil
-      end
-
-      it 'returns nil for blacklisted token' do
-        Auth::Jwt::BlacklistService.blacklist_token(token)
-
-        result = described_class.decode_user(token)
-
-        expect(result).to be_nil
-      end
-
-      it 'returns nil for non-existent user' do
-        payload = {
-          user_id: 99_999,
-          email: 'nonexistent@example.com',
-          role: 'customer',
-          iat: Time.current.to_i,
-          exp: 1.hour.from_now.to_i
-        }
-        token = JWT.encode(payload, Auth::Jwt::Config::SECRET_KEY, 'HS256')
-
-        result = described_class.decode_user(token)
-        expect(result).to be_nil
-      end
-    end
-  end
-
   describe '.validate_token' do
     let(:valid_token) do
       payload = {
         user_id: user.id,
         email: user.email,
         role: user.role,
+        jti: SecureRandom.uuid,
+        token_version: 0,
         iat: Time.current.to_i,
         exp: 1.hour.from_now.to_i
       }
@@ -258,25 +178,6 @@ RSpec.describe Auth::Jwt::DecodeService, type: :service do
       expect(result[:payload]).to be_present
     end
 
-    it 'uses cached validation result if available' do
-      # First validation should cache the result
-      result1 = described_class.validate_token(valid_token)
-      expect(result1[:valid]).to be true
-
-      # Second validation should use cache
-      cached_result = Auth::Jwt::CacheService.get_cached_validation(valid_token)
-      expect(cached_result).to be_present
-      expect(cached_result[:valid]).to be true
-    end
-
-    it 'caches user after validation' do
-      described_class.validate_token(valid_token)
-
-      cached_user = Auth::Jwt::CacheService.get_cached_user(user.id)
-      expect(cached_user).to be_present
-      expect(cached_user.id).to eq(user.id)
-    end
-
     it 'returns invalid result for blank token' do
       result = described_class.validate_token('')
 
@@ -289,6 +190,8 @@ RSpec.describe Auth::Jwt::DecodeService, type: :service do
         user_id: user.id,
         email: user.email,
         role: user.role,
+        jti: SecureRandom.uuid,
+        token_version: 0,
         iat: 2.days.ago.to_i,
         exp: 1.day.ago.to_i
       }
@@ -300,58 +203,12 @@ RSpec.describe Auth::Jwt::DecodeService, type: :service do
       expect(result[:error]).to be_present
     end
 
-    it 'returns invalid result for token issued before user logout' do
-      # Create token issued 1 hour ago
-      old_payload = {
-        user_id: user.id,
-        email: user.email,
-        role: user.role,
-        iat: 1.hour.ago.to_i,
-        exp: 1.hour.from_now.to_i
-      }
-      old_token = JWT.encode(old_payload, Auth::Jwt::Config::SECRET_KEY, 'HS256')
+    it 'returns invalid result after the user signed out' do
+      valid_token
+      user.sign_out_everywhere!
 
-      # Set logout timestamp to 30 minutes ago (after token was issued)
-      logout_time = 30.minutes.ago
-      # Manually set the timestamp for testing
-      begin
-        timestamp_key = "jwt:auth:logout_timestamp:#{user.id}"
-        Auth::Jwt::CacheService.redis.setex(timestamp_key, 7.days.to_i, logout_time.to_i.to_s)
-      rescue StandardError
-        skip 'Redis not available for logout timestamp test'
-      end
-
-      result = described_class.validate_token(old_token)
-
-      expect(result[:valid]).to be false
-      expect(result[:error]).to eq('Token has been revoked (user logged out)')
-    end
-
-    it 'returns valid result for token issued after user logout' do
-      # Set logout timestamp first
-      logout_time = 1.hour.ago
-      # Manually set the timestamp for testing
-      begin
-        timestamp_key = "jwt:auth:logout_timestamp:#{user.id}"
-        Auth::Jwt::CacheService.redis.setex(timestamp_key, 7.days.to_i, logout_time.to_i.to_s)
-      rescue StandardError
-        skip 'Redis not available for logout timestamp test'
-      end
-
-      # Create token issued after logout
-      new_payload = {
-        user_id: user.id,
-        email: user.email,
-        role: user.role,
-        iat: 30.minutes.ago.to_i,
-        exp: 1.hour.from_now.to_i
-      }
-      new_token = JWT.encode(new_payload, Auth::Jwt::Config::SECRET_KEY, 'HS256')
-
-      result = described_class.validate_token(new_token)
-
-      expect(result[:valid]).to be true
-      expect(result[:user]).to eq(user)
+      expect(described_class.validate_token(valid_token))
+        .to eq(valid: false, error: 'Token has been revoked (user logged out)')
     end
   end
 
@@ -361,6 +218,8 @@ RSpec.describe Auth::Jwt::DecodeService, type: :service do
         user_id: user.id,
         email: user.email,
         role: user.role,
+        jti: SecureRandom.uuid,
+        token_version: 0,
         iat: Time.current.to_i,
         exp: 1.hour.from_now.to_i
       }
@@ -377,6 +236,8 @@ RSpec.describe Auth::Jwt::DecodeService, type: :service do
         user_id: user.id,
         email: user.email,
         role: user.role,
+        jti: SecureRandom.uuid,
+        token_version: 0,
         iat: 2.days.ago.to_i,
         exp: 1.day.ago.to_i
       }

@@ -31,7 +31,7 @@ fi
 # options (docker-compose.prod.yml runs `./bin/rails server -b 0.0.0.0`), so match on the first two
 # words rather than the last two.
 if [ "${1}" == "./bin/rails" ] && [ "${2}" == "server" ]; then
-  ./bin/rails db:prepare
+  ./bin/rails db:prepare revoked_tokens:create_table
 fi
 
 exec "${@}"

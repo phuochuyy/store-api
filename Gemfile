@@ -12,6 +12,9 @@ gem 'tzinfo-data', platforms: %i[windows jruby]
 gem 'bcrypt', '~> 3.1.7'
 gem 'jwt'
 
+# DynamoDB (for revoked tokens)
+gem 'aws-sdk-dynamodb', '~> 1.191', require: false
+
 # Redis (for caching and background jobs)
 gem 'hiredis-client'
 gem 'redis', '~> 6.1'
