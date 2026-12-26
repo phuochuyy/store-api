@@ -5,7 +5,7 @@
 | Domain | Models | Services | Good to know |
 |---|---|---|---|
 | **Auth, users** | `User`, `UserAddress`, `JwtBlacklistToken`, `PasswordResetToken` | `auth/`, `users/`, `address/` | See [authentication](architecture.md#authentication) |
-| **Catalog** | `Product`, `ProductVariant`, `VariantOption`, `Brand`, `Category` | `products/`, `brands/`, `search/` | A brand or category with products cannot be deleted, nor a product or variant that was ordered. Deactivate the variant instead |
+| **Catalog** | `Product`, `ProductVariant`, `VariantOption`, `Brand`, `Category` | `products/`, `brands/`, `search/` | A brand or category with products cannot be deleted, nor a product or variant that was ordered. Archive the product or deactivate the variant instead. See [products on sale](#products-on-sale) |
 | **Engagement** | `ProductReview`, `ProductReviewVote`, `ProductWishlist`, `ProductComparison` | In the controllers | A review is hidden until an admin approves it. `verified_purchase` is set from delivered orders, never from the request |
 | **Inventory** | `StockMovement`, `StockAlert` | `stock_alerts/` | Movements and alerts exist for products, not for variants |
 | **Cart, checkout** | `Cart`, `CartItem`, `IdempotencyKey` | `carts/`, `checkout/` | |
@@ -57,6 +57,16 @@ These rules are enforced by a database index, so they hold under concurrent requ
 - An order has one invoice at most, and a refund one credit note.
 - A gateway event is applied once (`payment_webhook_events`).
 - A customer reviews a product once, and votes once per review.
+
+## Products on sale
+
+A product is `draft`, `active` or `archived`. Customers find and buy active ones only; admins find them all, with the `status` filter.
+
+- [product_policy.rb](../app/policies/product_policy.rb) decides who finds what. Load products for a customer through `policy_scope(Product)` or `Product.active`, never `Product.find`.
+- `VariantSelectionService` refuses anything else in a cart or an order, orders taken by hand included.
+- A product that leaves the shop stays in the carts it is in, and stops their checkout until it is removed. Wishlists, comparisons and reviews hide it until it is back.
+- `products_count` of a brand or category counts active products, so one that shows 0 can still have products and refuse to be deleted.
+- The Elasticsearch index holds active products only. Admins search with SQL.
 
 ## Stock
 

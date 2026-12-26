@@ -48,6 +48,23 @@ RSpec.describe Products::ProductService, '.search_products' do
         .to eq(current_page: 1, total_pages: 2, total_count: 2, per_page: 1, has_next_page: true, has_prev_page: false)
     end
 
+    it 'holds active products only, and hides one that just left before the index knows' do
+      Product.find_by!(name: 'Leather Case').draft!
+      Product.reindex
+      Product.search_index.refresh
+      expect(Product.search('*').total_count).to eq(2)
+
+      Product.find_by!(name: 'Galaxy S24').update_column(:status, 'archived') # rubocop:disable Rails/SkipsModelValidations
+      expect(names(search({}))).to eq(['iPhone 15 Pro'])
+    end
+
+    it 'finds drafts for admins, with SQL' do
+      Product.find_by!(name: 'Leather Case').draft!
+      result = described_class.search_products(filters: { search: 'leather' }, viewer: create(:user, :admin))
+
+      expect(names(result)).to eq(['Leather Case'])
+    end
+
     it 'reindexes products when their brand is renamed' do
       apple.update!(name: 'Pear')
       Product.search_index.refresh

@@ -8,6 +8,7 @@ class ProductSerializer
       id: @product.id,
       name: @product.name,
       description: @product.description,
+      status: @product.status,
       price: @product.price,
       stock_quantity: @product.stock_quantity,
       in_stock: @product.in_stock?,

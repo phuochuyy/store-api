@@ -72,7 +72,7 @@ module Api
         end
 
         def find_products_for_comparison(product_ids)
-          products = Product.where(id: product_ids)
+          products = Product.active.where(id: product_ids)
           return render_error('One or more products not found', :not_found) if products.count != product_ids.length
 
           products
