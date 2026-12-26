@@ -1,0 +1,67 @@
+# Architecture
+
+Store API is a JSON API (Rails 8.1, API only) for a phone shop. It is a monolith with one PostgreSQL database. Business logic lives in service objects, grouped by domain in `app/services/<domain>/`.
+
+```mermaid
+flowchart LR
+  C[Client] -->|HTTP + Bearer JWT| RA[Rack::Attack<br/>rate limit]
+  RA --> CT[Controller]
+  CT -->|before_action| AU[Authentication<br/>JWT → current_user]
+  CT -->|before_action| AZ[Policy<br/>authorize! / policy_scope]
+  CT --> V[Validator]
+  CT --> S[Service]
+  S --> M[(Models / PostgreSQL)]
+  CT --> SE[Serializer]
+  S -.->|perform_later| J[Sidekiq jobs]
+  S -.-> ES[(Elasticsearch<br/>optional)]
+```
+
+Every endpoint lives under `/api/v1`, except `/api-docs`, `/health` and the public order tracking at `/track/:tracking_number`.
+
+## Layers
+
+| Layer | Does | Doesn't |
+|---|---|---|
+| **Controller** | Reads params with `params.expect`, authorizes, calls a service, renders | Hold business logic |
+| **Validator** ([app/validators](../app/validators/)) | Checks input: `valid?` and `errors` | Write to the database |
+| **Policy** ([app/policies](../app/policies/)) | Says who may do what, and which records a user may reach | |
+| **Service** ([app/services](../app/services/)) | Runs business logic and transactions; answers `{ success: true, ... }` or `{ success: false, error: }` | Render |
+| **Serializer** ([app/serializers](../app/serializers/)) | Turns a record into a hash | Query: preload what it reads |
+| **Model** | Associations, validations, scopes, and rules about its own data | Reach into other domains. Some callbacks still do; see [coupling](domains.md#coupling) |
+
+The brand endpoints are the simplest example of all of them: [controller](../app/controllers/api/v1/brands_controller.rb), [validator](../app/validators/brand_validator.rb), [policy](../app/policies/brand_policy.rb), [service](../app/services/brands/brand_service.rb), [serializer](../app/serializers/brand_serializer.rb).
+
+## Responses
+
+```json
+{ "success": true,  "data": { }, "message": "Brands retrieved successfully" }
+{ "success": false, "message": "Validation failed", "errors": ["Name can't be blank"] }
+```
+
+- `render_success` and `render_error` build them.
+- Lists go through [`Common::Pagination`](../app/controllers/concerns/common/pagination.rb), which caps `per_page` at 100.
+- [ErrorHandling](../app/controllers/concerns/error_handling.rb) turns exceptions into 400, 404, 422 and 500. Rails tries `rescue_from` handlers from the last declared to the first, so the `StandardError` handler must stay first.
+
+## Authorization
+
+Every v1 controller inherits from `Api::V1::BaseController`, which requires a signed-in user. Public endpoints opt out with `skip_before_action :authenticate_user!`. [controller_inheritance_spec.rb](../spec/controllers/api/v1/controller_inheritance_spec.rb) enforces this; only the health check is exempt.
+
+- **Actions:** `authorize!(action, resource)` in a `before_action` raises when access is denied, so the action never runs, and the response is 403. The resource is a record, a class, or a symbol for a policy without a model (`authorize!(:sales, :statistics)`). Policies declare admin-only actions with `admin_actions :confirm, :ship`.
+- **Records:** load customer-owned records through `policy_scope(Order)`. Admins reach every record, customers only their own.
+- **Private records:** carts, wishlists, comparisons, addresses and notifications belong to their owner alone, admins included. Load them through `current_user`'s association.
+- **Another user's record answers 404, not 403,** so the response does not confirm that it exists.
+
+## Authentication
+
+- **Tokens:** JWT, HS256. Access tokens last 30 minutes, refresh tokens 7 days ([config.rb](../app/services/auth/jwt/config.rb)).
+- **Signing out one session** stores the token's SHA-256 in `jwt_blacklist_tokens`, never the token itself, so a leaked table holds nothing usable. Redis caches the revoked tokens.
+- **Signing out every session** raises `users.token_version`, which older tokens no longer match. A password change or reset does the same.
+- **Failing closed:** when neither Redis nor PostgreSQL can say whether a token was revoked, it is refused.
+- **Roles:** `admin` and `customer`.
+
+## Idempotency
+
+A client that times out sends its request again. Where that would charge or refund twice, the endpoint requires an `Idempotency-Key` header:
+
+- `POST /checkout` stores the key, the order and the response in one transaction ([idempotency.rb](../app/controllers/concerns/api/idempotency.rb)). The same request with the same key gets the first response again for 24 hours. Errors are not stored, so the key can be reused after one.
+- `POST /payments/:id/refund` keeps the key on the refund itself ([refund_service.rb](../app/services/payments/refund_service.rb)), because a refund the gateway did not answer must survive the request.
