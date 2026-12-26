@@ -31,6 +31,7 @@ Development needs none of them. `.env.example` and `application.yml.example` are
 | `AWS_ENDPOINT_URL_DYNAMODB` | `http://localhost:8001`, none in production | Where [DynamoDB](#dynamodb) is. Without it, production uses the real one |
 | `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | none | Production only. On a server in AWS, a role can replace the keys |
 | `REVOKED_TOKENS_TABLE` | `store_api_<environment>_revoked_tokens` | |
+| `UPLOADS_BUCKET` | none | Production only. The S3 bucket for [uploaded files](#aws). Without it they are in the folder `storage` |
 | `JWT_SECRET_KEY` | `secret_key_base` | Signs the tokens |
 | `REQUIRE_EMAIL_VERIFICATION` | `false` | `true` refuses sign-in until the email is verified |
 | `SEARCH_BACKEND`, `ELASTICSEARCH_URL` | `sql`, none | `elasticsearch` turns on Elasticsearch |
@@ -140,7 +141,7 @@ helm upgrade --install shop deploy/chart -n store -f my-values.yaml --set image.
 - **Migrations run first,** as Jobs. If one fails, the upgrade stops and the old version goes on: `kubectl -n store logs job/shop-migrate` says why. The old version also works with the new tables for a while, so remove a column only once no running version uses it.
 - **The database user** has to be allowed to create databases, or `store_api_production` and `store_notifications_production` have to exist.
 - **After a change to the Secret,** restart what uses it: `kubectl -n store rollout restart deployment`
-- **Uploaded files** are on a volume that all web servers share. With more than one node, set `storage.accessMode` to `ReadWriteMany` and choose a storage class that offers it. Uninstalling the chart keeps the volume.
+- **Uploaded files** are on a volume that all web servers share. With more than one node, set `storage.accessMode` to `ReadWriteMany` and choose a storage class that offers it. Uninstalling the chart keeps the volume. With the files in [S3](#aws), set `storage.enabled` to `false` instead.
 - **Requests from outside** come through a [Gateway](https://gateway-api.sigs.k8s.io/), which also has to provide HTTPS. Name it in `gateway.name`.
 - **Only the store reaches the notification service,** if the network of the cluster enforces network policies.
 
@@ -154,6 +155,27 @@ bin/kind-cluster down
 ```
 
 This adds the databases from [deploy/kind](../deploy/kind/), with passwords that everybody can read. The container `store-cloud-provider-kind`, which gives the Gateway its address, controls Docker on your machine while the cluster runs.
+
+### AWS
+
+[deploy/terraform](../deploy/terraform/) makes what the shop keeps in AWS: the DynamoDB table of the revoked tokens, an S3 bucket for uploaded files, and a policy that allows the store to use these two and nothing else. It does not make a server or a database.
+
+It needs Terraform, the credentials of an account in the environment, and a private bucket for its state, with versioning:
+
+```bash
+export AWS_REGION=eu-central-1
+cd deploy/terraform
+terraform init -backend-config=bucket=<bucket for the state>
+terraform apply
+```
+
+Attach the policy in `policy_arn` to the user or the role that the store runs as, and give the store the variables in `environment`. With `docker-compose.prod.yml`, also set `AWS_ENDPOINT_URL_DYNAMODB=https://dynamodb.<region>.amazonaws.com`, because it uses DynamoDB Local otherwise.
+
+- **Files uploaded before** stay in the folder `storage`, and the store still reads them from there. Keep the volume.
+- **The bucket is private.** The store answers with links that work for five minutes.
+- **Deleted files** can be brought back for 30 days, also when somebody has the keys of the store. Someone who asks for their data to be erased has to wait as long.
+- **To check it without an account,** `bin/aws-check` runs Terraform against [LocalStack](https://github.com/localstack/localstack), then the shop with what it made. It fails when the policy allows more or less than the shop uses. It takes two minutes and needs the images: `TAG=local docker compose -f docker-compose.prod.yml build && TAG=local bin/aws-check`
+- **LocalStack stays at 4.14,** the last version that runs without an account. It accepts every request, whatever the policy says.
 
 ## Notification service
 
@@ -190,7 +212,7 @@ bin/rails revoked_tokens:create_table
 
 - **`bin/setup` and `migrate` in production** do this themselves, and so do the specs.
 - **Development never uses a real account,** also when the machine has credentials for one.
-- **In production** the app needs `dynamodb:GetItem` and `dynamodb:PutItem` on the table. Creating it also needs `CreateTable`, `DescribeTable` and `UpdateTimeToLive`.
+- **In production,** [Terraform](#aws) makes the table and says what the app may do with it. Without Terraform, the app also needs `dynamodb:CreateTable` and `dynamodb:UpdateTimeToLive`.
 - **To look inside:** `AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local aws dynamodb scan --region us-east-1 --endpoint-url http://localhost:8001 --table-name store_api_development_revoked_tokens`
 
 ## Read replica
@@ -330,6 +352,6 @@ Account emails and search reindexing are jobs too. The notification service has 
 
 ## CI
 
-[ci.yml](../.github/workflows/ci.yml) runs on every PR and every push to `main`: the specs, RuboCop, the security checks, then new [images](#images), with `bin/smoke-test` and on [Kubernetes](#kubernetes). `bin/ci` runs the same checks locally, except those of the images. From `main`, the images are then pushed.
+[ci.yml](../.github/workflows/ci.yml) runs on every PR and every push to `main`: the specs, RuboCop, the security checks, then new [images](#images), with `bin/smoke-test`, on [Kubernetes](#kubernetes) and with [LocalStack](#aws). `bin/ci` runs the same checks locally, except those of the images. From `main`, the images are then pushed.
 
 **When `security` fails on every PR at once,** the cause is outside the PR: a gem got a new advisory, or a new Brakeman version came out (`bin/brakeman` insists on the latest). Update the gem in its own PR.

@@ -42,11 +42,13 @@ spec:
             # Requests still arrive until every node knows that this pod is going.
             preStop: { sleep: { seconds: 5 } }
           resources: {{- toYaml .Values.web.resources | nindent 12 }}
+          {{- if .Values.storage.enabled }}
           volumeMounts:
             - { name: storage, mountPath: /rails/storage }
       volumes:
         - name: storage
           persistentVolumeClaim: { claimName: {{ .Release.Name }}-storage }
+          {{- end }}
 ---
 apiVersion: v1
 kind: Service
@@ -59,6 +61,7 @@ spec:
     app.kubernetes.io/component: web
   ports:
     - { name: http, port: 80, targetPort: http }
+{{- if .Values.storage.enabled }}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -74,6 +77,7 @@ spec:
   {{- end }}
   resources:
     requests: { storage: {{ .Values.storage.size }} }
+{{- end }}
 {{- if gt (int .Values.web.replicas) 1 }}
 ---
 # Emptying a node takes the web servers one by one.

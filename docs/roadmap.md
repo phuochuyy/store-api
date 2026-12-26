@@ -69,7 +69,8 @@ The [revoked tokens](architecture.md#authentication) are in DynamoDB: they are r
 
 1. **Images.** Done: [one each](operations.md#images) for the store and the notification service, a Sidekiq worker, and a push to GHCR from `main`.
 2. **Kubernetes.** Done: [a Helm chart](operations.md#kubernetes), which CI installs on kind.
-3. Terraform against LocalStack, a Packer image, and an Ansible playbook for a virtual machine.
+3. **AWS.** Done: [Terraform](operations.md#aws) makes the DynamoDB table and a bucket for uploaded files. CI checks it with LocalStack.
+4. A Packer image, an Ansible playbook for a virtual machine, and the server itself in Terraform.
 
 ## Not planned
 

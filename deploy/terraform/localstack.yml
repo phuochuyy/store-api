@@ -1,0 +1,15 @@
+# LocalStack in place of AWS. bin/aws-check adds it to docker-compose.prod.yml.
+services:
+  localstack:
+    image: localstack/localstack:4.14.0 # the last one that runs without an account
+    environment:
+      SERVICES: dynamodb,iam,s3,s3control,sts
+    ports:
+      - "127.0.0.1:4566:4566"
+    networks:
+      store_api_prod_network:
+        # Outside of Docker these names lead to this machine. A bucket is part of the name of its host.
+        aliases:
+          - localhost.localstack.cloud
+          - s3.localhost.localstack.cloud
+          - store-api-uploads-000000000000.s3.localhost.localstack.cloud

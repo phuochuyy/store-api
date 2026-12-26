@@ -97,3 +97,4 @@ The cause and the fix are described in the pull request, or in the history of th
 | KI-066 | Medium | An image built on a developer's machine contains the secrets in `config/application.yml` and the uploaded files | #145 |
 | KI-067 | Low | A request that is not valid JSON, or that contains a null character, gets a 500 instead of a 400. So does an unreadable form at sign-in | #146 |
 | KI-068 | Medium | Passwords can be guessed without limit: the limit per email ignores JSON, `/auth/login.json` escapes the one per address too. Password resets have no limit at all | #146 |
+| KI-069 | High | Anybody can store files of any size in the shop without signing in, through `/rails/active_storage/direct_uploads` | #148 |

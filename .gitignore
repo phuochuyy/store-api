@@ -296,3 +296,8 @@ config/local_*.yml
 !.gitkeep
 
 
+
+# Terraform
+.terraform/
+*.tfstate*
+*.tfvars
