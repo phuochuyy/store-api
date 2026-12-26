@@ -143,9 +143,11 @@ module Products
       def apply_full_text_search(products, search_term)
         return products if search_term.blank?
 
-        columns = [Product.arel_table[:name], Product.arel_table[:description],
-                   Brand.arel_table[:name], Category.arel_table[:name]]
-        products.left_joins(:brand, :category).where(Search::Like.contains(columns, search_term))
+        # Ids instead of joins: PostgreSQL can only combine the indexes of one table.
+        text = Search::Like.contains([Product.arel_table[:name], Product.arel_table[:description]], search_term)
+        products.where(text)
+                .or(products.where(brand_id: Search::Like.ids_named(Brand, search_term)))
+                .or(products.where(category_id: Search::Like.ids_named(Category, search_term)))
       end
 
       # Relevance-ranked, typo-tolerant search with the same filters as the SQL search.

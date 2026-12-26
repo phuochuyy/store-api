@@ -8,7 +8,7 @@ The goal is a small but real shop: a customer picks a variant, checks out, pays,
 | 1 · One way to do each thing; Swagger checked by CI | Done |
 | **E · Ecommerce features** | **In progress** |
 | 2 · PostgreSQL and search | Done |
-| **3 · Observability** | **In progress** |
+| 3 · Observability | Done |
 | 4 · Towards services | |
 | 5 · DynamoDB | |
 | 6 · Containers and infrastructure as code | |
@@ -46,7 +46,7 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 - Done: [logs](operations.md#logs) in Loki, found by `request_id`, also those of background jobs.
 - Done: [traces](operations.md#traces) with OpenTelemetry in Tempo, linked with the logs.
 - Done: [errors](operations.md#errors) in GlitchTip, with the same `request_id`.
-- Load tests with k6, and service level objectives such as p95 under 300 ms.
+- Done: [objectives and load tests](operations.md#objectives) with k6.
 
 *Done when* the logs, trace and error of a failed request can be found from its `request_id` alone.
 

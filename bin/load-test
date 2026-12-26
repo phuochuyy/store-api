@@ -1,0 +1,74 @@
+#!/usr/bin/env ruby
+# Load test with k6: bin/load-test [smoke|load|stress]. See docs/operations.md, "Load tests".
+#
+# It starts its own web server and Sidekiq in production mode, with their own databases (store_api_load*) and
+# Redis database (15), and removes nothing else. Development data is not touched.
+require 'digest'
+require 'fileutils'
+require 'net/http'
+require 'pg'
+
+Dir.chdir File.expand_path('..', __dir__)
+
+PROFILE = ARGV.fetch(0, 'load')
+abort 'Usage: bin/load-test [smoke|load|stress]' unless %w[smoke load stress].include?(PROFILE)
+
+K6 = 'grafana/k6:2.4.0'
+PORT = ENV.fetch('PORT', '3300')
+LOGS = 'tmp/load_test'
+DATABASE = 'store_api_load'
+TEMPLATE = 'store_api_load_data' # copied before each run, so that all of them start with the same data
+SERVER = {
+  'RAILS_ENV' => 'production', 'PORT' => PORT, 'SECRET_KEY_BASE' => 'load-test' * 8,
+  'DATABASE_NAME' => DATABASE, 'DATABASE_USERNAME' => 'store_api', 'DATABASE_PASSWORD' => 'userpw',
+  'REDIS_URL' => 'redis://localhost:6379/15',
+  'SMTP_ADDRESS' => '' # sends no email, whatever config/application.yml says
+}.freeze
+
+def prepare_database
+  db = PG.connect(host: ENV.fetch('DATABASE_HOST', '127.0.0.1'), port: ENV.fetch('DATABASE_PORT', '5433'),
+                  user: 'store_api', password: 'userpw', dbname: 'postgres')
+  db.exec('SET client_min_messages = warning')
+  version = Digest::MD5.hexdigest(File.read('db/schema.rb') + File.read('load_tests/data.rb'))
+  ready = db.exec_params("SELECT 1 FROM pg_database WHERE datname = $1 AND shobj_description(oid, 'pg_database') = $2",
+                         [TEMPLATE, version]).any?
+  unless ready
+    puts 'Creating the data. The next runs use it again.'
+    db.exec("DROP DATABASE IF EXISTS #{TEMPLATE}")
+    db.exec("CREATE DATABASE #{TEMPLATE}")
+    system(SERVER.merge('DATABASE_NAME' => TEMPLATE), 'bin/rails', 'runner', 'load_tests/data.rb',
+           out: "#{LOGS}/data.log", exception: true)
+    db.exec("COMMENT ON DATABASE #{TEMPLATE} IS '#{version}'")
+  end
+  db.exec("DROP DATABASE IF EXISTS #{DATABASE}")
+  db.exec("CREATE DATABASE #{DATABASE} TEMPLATE #{TEMPLATE}")
+end
+
+def start(name, *command)
+  spawn(SERVER, *command, %i[out err] => "#{LOGS}/#{name}.log")
+end
+
+def up?
+  Net::HTTP.get_response('127.0.0.1', '/api/v1/health', PORT.to_i).is_a?(Net::HTTPSuccess)
+rescue SystemCallError
+  false
+end
+
+abort "Port #{PORT} is in use. Choose another one with PORT=…" if up?
+FileUtils.mkdir_p(LOGS)
+prepare_database
+system(SERVER, 'ruby', '-rredis', '-e', 'Redis.new(url: ENV["REDIS_URL"]).flushdb', exception: true)
+
+servers = [start('web', 'bundle', 'exec', 'puma', '-C', 'config/puma.rb'), start('sidekiq', 'bundle', 'exec', 'sidekiq')]
+begin
+  60.times { up? ? break : sleep(0.5) }
+  abort "The server did not start. See #{LOGS}/web.log" unless up?
+
+  passed = system('docker', 'run', '--rm', '--network', 'host', '-v', "#{Dir.pwd}/load_tests:/load_tests:ro",
+                  '-e', "PROFILE=#{PROFILE}", '-e', "BASE_URL=http://127.0.0.1:#{PORT}", '-e', "RATE=#{ENV['RATE']}",
+                  K6, 'run', '--quiet', '/load_tests/shop.js')
+ensure
+  servers.each { |pid| Process.kill('TERM', pid) }
+  servers.each { |pid| Process.wait(pid) }
+end
+exit(passed ? 0 : 1)

@@ -36,6 +36,19 @@ RSpec.describe 'Case-insensitive text search' do
       expect(described_class.list_products(filters: { search: '%' })[:products]).to be_empty
       expect(described_class.list_products(filters: { search: 'Pixel_' })[:products]).to be_empty
     end
+
+    # KI-059: with a condition on joined tables, PostgreSQL cannot use the indexes and reads every product.
+    it 'search_products searches without joins' do
+      queries = []
+      record = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?('ILIKE') }
+      ActiveSupport::Notifications.subscribed(record, 'sql.active_record') do
+        described_class.search_products(filters: { search: 'recycled' }, facets: true)
+      end
+
+      queries = queries.grep(/FROM "products"/)
+      expect(queries.size).to be > 1
+      expect(queries.grep(/JOIN/)).to be_empty
+    end
   end
 
   describe Discounts::DiscountService do

@@ -159,6 +159,34 @@ Start the [monitoring services](#services), then open the dashboard on <http://l
 - **Labels must have few values.** Never use an id, an email or a path as one: Prometheus stores each value apart.
 - **In production,** set `METRICS_TOKEN` and give it to your own Prometheus. `docker-compose.prod.yml` does not start one.
 
+## Objectives
+
+Measured over two weeks, at the top of the [dashboard](#metrics):
+
+| Objective | Target |
+|---|---|
+| Answered without a 5xx | 99.9 % of the requests |
+| Answered within 300 ms | 95 % of the requests |
+
+- **Alerts:** `ErrorBudgetBurns` when errors come fast enough to use up in a day what is allowed for two weeks, and `SlowRequests` when the last minutes miss the 300 ms.
+- **Signing in** may take 500 ms in the load test: checking a password is slow on purpose, to make guessing expensive.
+- **The time is counted inside Rails.** A request that waits for a free web thread takes longer for the customer than the dashboard says. The load test measures from the outside, and *Web threads* on the dashboard shows the queue.
+
+### Load tests
+
+[k6](https://k6.io) plays customers who browse, search and order ([shop.js](../load_tests/shop.js)). It needs PostgreSQL, Redis and Docker on Linux, but no server of yours:
+
+```bash
+bin/load-test         # a minute of steady visits; fails when it misses an objective
+bin/load-test smoke   # ten seconds, to see whether everything still answers
+bin/load-test stress  # more and more visits, to find how many are too many
+```
+
+- **It starts its own** web server and Sidekiq, in production mode on port 3300. Their logs are in `tmp/load_test`. `RATE=10 bin/load-test` sets the visits per second.
+- **Your data is not touched.** It uses the databases `store_api_load` and `store_api_load_data`, and empties Redis database 15 before each run. [data.rb](../load_tests/data.rb) creates the shop once, with 10,000 products and 100,000 orders.
+- **Compare runs of the same machine only,** with nothing else busy on it. Run it before and after a change that could make the API slower.
+- **To find out why something is slow,** set `OTEL_EXPORTER_OTLP_ENDPOINT` and look for its [traces](#traces).
+
 ## Rate limits
 
 Defined in [rack_attack.rb](../config/initializers/rack_attack.rb), and off in tests. Beyond a limit the response is 429.
@@ -177,7 +205,7 @@ Search uses SQL by default. With `SEARCH_BACKEND=elasticsearch` it tolerates typ
 
 - Build the index, or rebuild it without downtime: `bin/rails searchkick:reindex CLASS=Product`
 - The index follows product, brand and category changes through background jobs.
-- Suggestions while typing always use SQL, with the `pg_trgm` extension of PostgreSQL. The migration enables it, so the database user must own the database.
+- The SQL search and the suggestions use the `pg_trgm` extension of PostgreSQL. The migration enables it, so the database user must own the database.
 - When Elasticsearch fails or takes longer than 2 seconds, the search falls back to SQL and logs `[search] Elasticsearch unavailable`.
 
 ## Background jobs
