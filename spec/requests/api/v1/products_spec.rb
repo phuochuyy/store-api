@@ -171,6 +171,13 @@ RSpec.describe 'Products API', type: :request do
         end
       end
 
+      response '409', 'the stock is no longer what the administrator saw' do
+        let(:body) { { product: { stock_quantity: 50, stock_quantity_was: iphone.stock_quantity + 1 } } }
+
+        schema ref('ErrorResponse')
+        run_test!
+      end
+
       response '422', 'checked together with the current values' do
         let(:body) { { product: { price: 0 } } }
 

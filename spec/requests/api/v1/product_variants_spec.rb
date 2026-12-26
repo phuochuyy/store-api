@@ -153,6 +153,14 @@ RSpec.describe 'Product variants API', type: :request do
         end
       end
 
+      response '409', 'the stock is no longer what the administrator saw' do
+        let(:Authorization) { admin_authorization }
+        let(:body) { { variant: { stock_quantity: 50, stock_quantity_was: variant.stock_quantity + 1 } } }
+
+        schema ref('ErrorResponse')
+        run_test!
+      end
+
       response '403', 'customers cannot update variants' do
         schema ref('ErrorResponse')
         run_test! do

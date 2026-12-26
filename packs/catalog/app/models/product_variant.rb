@@ -64,6 +64,9 @@ class ProductVariant < ApplicationRecord
     end
   end
 
+  # Variants have no stock movements.
+  def log_stock_edit!(_previous_quantity, _user); end
+
   def add_stock(quantity, reason: nil)
     return false if quantity <= 0
 
