@@ -1,17 +1,88 @@
-# Docker Compose for Production
-# Full stack deployment with Rails app, DB, and Redis
+# The whole shop on one machine: the store, its worker, the notification service and what they depend on.
+# docs/operations.md, "Production", says which variables it needs.
+
+x-store: &store
+  image: ghcr.io/phuochuyy/store-api:${TAG:-latest}
+  build: .
+  restart: always
+  networks:
+    - store_api_prod_network
+  volumes:
+    - storage_prod_data:/rails/storage
+  environment: &store_environment
+    DATABASE_HOST: db
+    DATABASE_PORT: 5432
+    DATABASE_USERNAME: ${DATABASE_USER:-store_api}
+    DATABASE_PASSWORD: ${DATABASE_PASSWORD:?}
+    DATABASE_REPLICA_HOST: ${DATABASE_REPLICA_HOST:-}
+    DATABASE_REPLICA_PORT: 5432
+    REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+    AWS_ENDPOINT_URL_DYNAMODB: ${AWS_ENDPOINT_URL_DYNAMODB:-http://dynamodb:8000}
+    AWS_REGION: ${AWS_REGION:-us-east-1}
+    AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-local}
+    AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-local}
+    NOTIFICATIONS_URL: http://notifications:3400
+    NOTIFICATIONS_TOKEN: ${NOTIFICATIONS_TOKEN:?}
+    SECRET_KEY_BASE: ${SECRET_KEY_BASE:?}
+    # Passed on when they are set
+    BLOCKED_IPS:
+    HOST:
+    JWT_SECRET_KEY:
+    MAIL_FROM:
+    METRICS_TOKEN:
+    OTEL_EXPORTER_OTLP_ENDPOINT:
+    PAYPAL_CLIENT_ID:
+    PAYPAL_CLIENT_SECRET:
+    PAYPAL_ENVIRONMENT:
+    PAYPAL_RETURN_URL:
+    PAYPAL_WEBHOOK_ID:
+    REQUIRE_EMAIL_VERIFICATION:
+    SENTRY_DSN:
+    SHOP_ADDRESS:
+    SHOP_NAME:
+    SHOP_TAX_ID:
+    SMTP_ADDRESS:
+    SMTP_DOMAIN:
+    SMTP_PASSWORD:
+    SMTP_PORT:
+    SMTP_USERNAME:
+    STRIPE_SECRET_KEY:
+    STRIPE_WEBHOOK_SECRET:
+    WEB_CONCURRENCY:
+
+x-notifications: &notifications
+  image: ghcr.io/phuochuyy/store-api-notifications:${TAG:-latest}
+  build: services/notifications
+  restart: always
+  networks:
+    - store_api_prod_network
+  environment:
+    DATABASE_HOST: db
+    DATABASE_PORT: 5432
+    DATABASE_USERNAME: ${DATABASE_USER:-store_api}
+    DATABASE_PASSWORD: ${DATABASE_PASSWORD:?}
+    NOTIFICATIONS_TOKEN: ${NOTIFICATIONS_TOKEN:?}
+    # Rails does not start without one. The service signs nothing with it, and must not have the store's.
+    SECRET_KEY_BASE: ${NOTIFICATIONS_TOKEN:?}
+    STORE_URL: https://${HOST:-example.com}
+    HOST:
+    MAIL_FROM:
+    SMTP_ADDRESS:
+    SMTP_DOMAIN:
+    SMTP_PASSWORD:
+    SMTP_PORT:
+    SMTP_USERNAME:
 
 services:
   db:
     image: postgres:15
-    container_name: store_api_db_prod
     restart: always
     # wal_keep_size: how far behind the replica can fall and still catch up.
     command: postgres -c hba_file=/etc/postgresql/pg_hba.conf -c wal_keep_size=1GB
     environment:
       POSTGRES_DB: store_api_production
       POSTGRES_USER: ${DATABASE_USER:-store_api}
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?}
     volumes:
       - postgres_prod_data:/var/lib/postgresql/data
       - ./docker/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
@@ -29,14 +100,13 @@ services:
   replica:
     image: postgres:15
     profiles: ["replica"]
-    container_name: store_api_replica_prod
     restart: always
     user: postgres
     command: /start-replica.sh
     environment:
       PRIMARY_HOST: db
       PGUSER: ${DATABASE_USER:-store_api}
-      PGPASSWORD: ${DATABASE_PASSWORD}
+      PGPASSWORD: ${DATABASE_PASSWORD:?}
     volumes:
       - postgres_replica_prod_data:/var/lib/postgresql/data
       - ./docker/postgres/start-replica.sh:/start-replica.sh:ro
@@ -53,7 +123,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: store_api_redis_prod
     restart: always
     volumes:
       - redis_prod_data:/data
@@ -71,7 +140,6 @@ services:
   # credentials of a real account in the environment, the web server uses that instead.
   dynamodb:
     image: amazon/dynamodb-local:3.3.2
-    container_name: store_api_dynamodb_prod
     restart: always
     user: root # to write to the volume
     command: -jar DynamoDBLocal.jar -sharedDb -dbPath /data -disableTelemetry
@@ -85,55 +153,66 @@ services:
     networks:
       - store_api_prod_network
 
-  web:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: store_api_web_prod
-    restart: always
-    ports:
-      - "${RAILS_PORT:-3000}:3000"
-    environment:
-      - RAILS_ENV=production
-      - DATABASE_HOST=db
-      # Inside the compose network Postgres listens on 5432 (5433 is only the dev host mapping).
-      - DATABASE_PORT=5432
-      - DATABASE_USERNAME=${DATABASE_USER:-store_api}
-      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
-      - DATABASE_NAME=store_api_production
-      - DATABASE_REPLICA_HOST=${DATABASE_REPLICA_HOST:-}
-      - DATABASE_REPLICA_PORT=5432
-      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
-      - AWS_ENDPOINT_URL_DYNAMODB=${AWS_ENDPOINT_URL_DYNAMODB:-http://dynamodb:8000}
-      - AWS_REGION=${AWS_REGION:-us-east-1}
-      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-local}
-      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-local}
-      - SECRET_KEY_BASE=${SECRET_KEY_BASE}
-      - RAILS_MASTER_KEY=${RAILS_MASTER_KEY}
-    volumes:
-      - ./storage:/rails/storage
-      - ./tmp:/rails/tmp
+  # Prepares the databases, then stops. The rest waits for it.
+  migrate:
+    <<: *store
+    command: bin/rails db:prepare revoked_tokens:create_table
+    restart: "no"
     depends_on:
       db:
         condition: service_healthy
-      redis:
-        condition: service_healthy
       dynamodb:
         condition: service_healthy
-    entrypoint: ./bin/docker-entrypoint
-    command: ./bin/rails server -b 0.0.0.0
+
+  web:
+    <<: *store
+    ports:
+      - "${RAILS_PORT:-3000}:3000"
+    depends_on: &store_needs
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
     healthcheck:
-      # /health/all (OkComputer) fails when the database or Redis is unreachable;
-      # /api/v1/health answers 200 even then.
-      test: ["CMD", "curl", "-f", "http://localhost:3000/health/all"]
+      # /health/all fails when something the store needs is unreachable; /api/v1/health answers 200 even then.
+      test: ["CMD", "curl", "-fs", "http://localhost:3000/health/all"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
-    networks:
-      - store_api_prod_network
+      start_period: 60s
+      start_interval: 2s
+
+  sidekiq:
+    <<: *store
+    command: bundle exec sidekiq
+    stop_grace_period: 30s # jobs get 25 seconds to finish, then go back to the queue
+    depends_on: *store_needs
+
+  notifications_migrate:
+    <<: *notifications
+    command: bin/rails db:prepare
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Not reachable from outside: it believes whoever has the token.
+  notifications:
+    <<: *notifications
+    depends_on:
+      notifications_migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:3400/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
 
 volumes:
+  storage_prod_data:
+    driver: local
   postgres_prod_data:
     driver: local
   postgres_replica_prod_data:

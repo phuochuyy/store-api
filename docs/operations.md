@@ -86,18 +86,36 @@ Webhooks also cover customers who never come back. PayPal only sends them to a p
 
 ## Production
 
+[docker-compose.prod.yml](../docker-compose.prod.yml) runs the whole shop on one machine: the store, Sidekiq, the notification service, PostgreSQL, Redis and DynamoDB Local. It needs four secrets, in a file `.env` next to it, which git ignores:
+
 ```bash
-docker compose -f docker-compose.prod.yml up -d
+for name in DATABASE_PASSWORD REDIS_PASSWORD SECRET_KEY_BASE NOTIFICATIONS_TOKEN; do
+  echo "$name=$(openssl rand -hex 32)"
+done >> .env
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-It starts PostgreSQL, Redis, DynamoDB Local and the web server, and migrates the database on start. It is not ready for real traffic:
+- **Set `HOST` too,** the name of the shop, for the links in emails. The [other variables](#environment-variables) can go into the same file.
+- **The databases are prepared** by `migrate` and `notifications_migrate`, which run first and then stop.
+- **HTTPS** has to come from a proxy in front of port 3000 (`RAILS_PORT` changes it). Rails believes that every request came over HTTPS.
+- **More workers:** `docker compose -f docker-compose.prod.yml up -d --scale sidekiq=3`
+- **Uploaded files** are in the volume `storage_prod_data`.
 
-- The [Dockerfile](../Dockerfile) builds a development image that runs as root.
-- There is no Sidekiq worker, so jobs are queued and never run. Nobody gets an email, unpaid orders do not expire, and a refund the gateway did not finish is not retried.
-- The [notification service](#notification-service) is not in it, so `/notifications` answers 503.
+Before it is ready for real traffic:
+
 - DynamoDB Local is [made for development](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.UsageNotes.html). Set the `AWS_…` [variables](#environment-variables) to use the real one.
 - Online payments are refused for a gateway without credentials.
 - Emails are dropped until `SMTP_ADDRESS` is set.
+- Everything is on one machine, and nothing backs up the databases.
+
+### Images
+
+The store and the notification service have an image each ([Dockerfile](../Dockerfile), [Dockerfile](../services/notifications/Dockerfile)). The web server, Sidekiq and the migrations run from the same one.
+
+- **CI pushes them** from `main` to `ghcr.io/phuochuyy/store-api` and `ghcr.io/phuochuyy/store-api-notifications`, as `latest` and under the id of the commit. To run one of them instead of building: `TAG=<commit> docker compose -f docker-compose.prod.yml up -d --no-build`
+- **They run as a user** who can only write to `log`, `storage` and `tmp`.
+- **Settings and secrets come from the environment.** [.dockerignore](../.dockerignore) keeps the files that may hold secrets, such as `config/application.yml`, out of the image.
+- **To check them,** `bin/smoke-test` starts everything with an empty database, signs a customer up and removes it all again. CI does this before it pushes. Locally, build first: `TAG=local docker compose -f docker-compose.prod.yml build && TAG=local bin/smoke-test`
 
 ## Notification service
 
@@ -132,7 +150,7 @@ It holds the [revoked tokens](architecture.md#authentication). Without it, or wi
 bin/rails revoked_tokens:create_table
 ```
 
-- **`bin/setup` and the production container** do this themselves, and so do the specs.
+- **`bin/setup` and `migrate` in production** do this themselves, and so do the specs.
 - **Development never uses a real account,** also when the machine has credentials for one.
 - **In production** the app needs `dynamodb:GetItem` and `dynamodb:PutItem` on the table. Creating it also needs `CreateTable`, `DescribeTable` and `UpdateTimeToLive`.
 - **To look inside:** `AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local aws dynamodb scan --region us-east-1 --endpoint-url http://localhost:8001 --table-name store_api_development_revoked_tokens`
@@ -274,6 +292,6 @@ Account emails and search reindexing are jobs too. The notification service has 
 
 ## CI
 
-[ci.yml](../.github/workflows/ci.yml) runs on every PR and every push to `main`: the specs, RuboCop, the security checks, then a build of the Docker image. `bin/ci` runs the same checks locally, except the image build.
+[ci.yml](../.github/workflows/ci.yml) runs on every PR and every push to `main`: the specs, RuboCop, the security checks, then `bin/smoke-test` with new [images](#images). `bin/ci` runs the same checks locally, except the last one. From `main`, the images are then pushed.
 
 **When `security` fails on every PR at once,** the cause is outside the PR: a gem got a new advisory, or a new Brakeman version came out (`bin/brakeman` insists on the latest). Update the gem in its own PR.
