@@ -392,6 +392,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Tokens cannot be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -444,7 +454,7 @@
             }
           },
           "503": {
-            "description": "The revocation store is unreachable",
+            "description": "Tokens cannot be checked right now",
             "content": {
               "application/json": {
                 "schema": {
@@ -534,6 +544,16 @@
           },
           "401": {
             "description": "Invalid, expired or already used refresh token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Tokens cannot be checked right now. Keep the refresh token and try again",
             "content": {
               "application/json": {
                 "schema": {
@@ -795,7 +815,7 @@
             }
           },
           "503": {
-            "description": "The revocation store is unreachable",
+            "description": "Tokens cannot be checked right now",
             "content": {
               "application/json": {
                 "schema": {

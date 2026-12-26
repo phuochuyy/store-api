@@ -7,6 +7,7 @@ module Api
 
     included do
       before_action :authenticate_user!
+      rescue_from 'Auth::Jwt::RevokedTokens::Unavailable', with: :cannot_authenticate
     end
 
     class_methods do
@@ -30,11 +31,19 @@ module Api
       @current_user = Current.user = result[:user]
     end
 
-    # Who is asking, when they send a valid token. Anybody else is a guest.
+    # Who is asking, when they send a valid token. Anybody else is a guest, also while tokens cannot be checked:
+    # the shop stays open.
     def identify_user
       token = extract_token
       result = Auth::TokenValidationService.authenticate(token) if token
       @current_user = Current.user = result[:user] if result&.dig(:success)
+    rescue Auth::Jwt::RevokedTokens::Unavailable => e
+      ErrorReport.call(e, 'Tokens cannot be checked')
+    end
+
+    def cannot_authenticate(exception)
+      ErrorReport.call(exception, 'Tokens cannot be checked')
+      render_error('Signing in is not available right now. Please try again later.', :service_unavailable)
     end
 
     def current_user

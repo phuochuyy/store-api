@@ -93,17 +93,9 @@ module Api
         current_token = extract_token
         refresh_token_param = params[:refresh_token] || current_token
 
-        # If we have a token in header, try to authenticate to get current_user
-        # This allows us to get user_id for token rotation
-        if current_token
-          auth_result = Auth::TokenValidationService.authenticate(current_token)
-          @current_user = auth_result[:user] if auth_result[:success]
-        end
-
         result = Auth::AuthService.refresh_token(
           refresh_token_param,
           old_access_token: current_token,
-          user_id: current_user&.id,
           device_id: device_id,
           ip_address: request.remote_ip
         )
@@ -116,13 +108,9 @@ module Api
         end
       end
 
-      # POST /api/v1/auth/logout — Logout: blacklist token and (if user_id present) all tokens for that user.
+      # POST /api/v1/auth/logout — Sign out everywhere.
       def logout
-        token = extract_token
-        user_id = current_user&.id
-        result = Auth::AuthService.logout(token, user_id: user_id)
-        return render_error(result[:error], :service_unavailable) unless result[:success]
-
+        result = Auth::AuthService.logout(current_user)
         render_success(nil, result[:message])
       end
 
@@ -176,10 +164,7 @@ module Api
         user = User.find_by(id: user_id)
         return render_error('User not found', :not_found) unless user
 
-        unless Auth::Jwt::BlacklistService.blacklist_user_tokens(user.id, reason: 'Admin revoked all tokens')
-          return render_error('Could not revoke sessions', :service_unavailable)
-        end
-
+        user.sign_out_everywhere!
         render_success(nil, 'All tokens for user have been revoked')
       end
 

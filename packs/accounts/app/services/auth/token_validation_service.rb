@@ -3,6 +3,8 @@
 module Auth
   class TokenValidationService
     class << self
+      # @raise [Auth::Jwt::RevokedTokens::Unavailable] The token may be good: a client that heard otherwise
+      #   would make the customer sign in again
       def authenticate(token)
         return { success: false, error: 'Token is blank' } if token.blank?
 
@@ -10,6 +12,8 @@ module Auth
         return { success: false, error: result[:error] } unless result[:valid]
 
         { success: true, user: result[:user] }
+      rescue Auth::Jwt::RevokedTokens::Unavailable
+        raise
       rescue StandardError => e
         ErrorReport.call(e, 'Token validation error')
         { success: false, error: 'Authentication failed' }
