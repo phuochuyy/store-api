@@ -11,8 +11,8 @@
 
 class Category < ApplicationRecord
   include ReindexesProductsOnRename
-
   include ProductsCount
+  include Sluggable
 
   has_many :products, dependent: :restrict_with_error
   has_many :tax_rates, dependent: :restrict_with_error

@@ -67,19 +67,22 @@ module Api
       private
 
       def set_category
-        @category = Category.find_by(id: params[:id])
+        @category = Category.lookup(params[:id])
         render_error('Category not found', :not_found) unless @category
       end
 
       def category_params
-        params.expect(category: %i[name description])
+        params.expect(category: %i[name description slug meta_title meta_description])
       end
 
       def category_serializer(category)
         {
           id: category.id,
           name: category.name,
+          slug: category.slug,
           description: category.description,
+          meta_title: category.meta_title,
+          meta_description: category.meta_description,
           products_count: category.products_count,
           created_at: category.created_at,
           updated_at: category.updated_at
@@ -90,6 +93,7 @@ module Api
         {
           id: product.id,
           name: product.name,
+          slug: product.slug,
           price: product.price,
           stock_quantity: product.stock_quantity
         }
