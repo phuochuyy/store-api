@@ -301,3 +301,6 @@ config/local_*.yml
 .terraform/
 *.tfstate*
 *.tfvars
+
+# Ansible: it may hold secrets
+/deploy/ansible/inventory.yml

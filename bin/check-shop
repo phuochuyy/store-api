@@ -35,7 +35,7 @@ page=$(curl -sS --fail-with-body --max-time 10 ${options[@]+"${options[@]}"} -H 
   -F "avatar=@$picture;type=image/png" "$url/api/v1/users/profile/avatar" | jq -er '.. | .avatar_url? // empty')
 # This leads to the file. The shop believes that it is behind a proxy with HTTPS.
 file=$(api "$page" -o /dev/null -w '%{redirect_url}')
-curl -sS --fail --max-time 10 ${options[@]+"${options[@]}"} "${file/#https:/http:}" | cmp - "$picture"
+curl -sS --fail --max-time 10 ${options[@]+"${options[@]}"} "${file/#https:/${url%%:*}:}" | cmp - "$picture"
 api /api/v1/users/profile/avatar -X DELETE -H "Authorization: Bearer $token" >/dev/null
 
 echo '- Everything it needs is reachable'

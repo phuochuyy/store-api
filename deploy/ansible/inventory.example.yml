@@ -1,0 +1,12 @@
+# Copy it to inventory.yml, which git ignores, and encrypt that when it holds secrets: ansible-vault encrypt inventory.yml
+shop:
+  hosts:
+    shop.example.com:
+      ansible_user: debian
+  vars:
+    # Any variable of the store, from docs/operations.md. Only HOST is needed: the name that customers type, which has
+    # to lead to this machine before the first start.
+    shop_settings:
+      HOST: shop.example.com
+      # SMTP_ADDRESS: smtp.example.com
+      # STRIPE_SECRET_KEY: sk_live_...

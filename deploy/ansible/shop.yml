@@ -1,0 +1,99 @@
+# Runs a version of the shop on a machine that machine.yml has prepared:
+#   ansible-playbook shop.yml -e version=<id of a commit on main>
+- name: Run the shop
+  hosts: shop
+  become: true
+  vars:
+    shop_folder: /opt/store-api
+    shop_secrets: [DATABASE_PASSWORD, REDIS_PASSWORD, SECRET_KEY_BASE, NOTIFICATIONS_TOKEN]
+  tasks:
+    - name: Check the settings
+      ansible.builtin.assert:
+        that:
+          - version is defined
+          - shop_settings.HOST is defined
+        fail_msg: "Give the version with -e version=<commit>, and HOST in shop_settings in the inventory."
+
+    - name: Make the folders
+      ansible.builtin.file:
+        path: "{{ shop_folder }}/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: [docker/postgres, docker/caddy]
+
+    - name: Copy the files for Docker Compose
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../{{ item }}"
+        dest: "{{ shop_folder }}/{{ item }}"
+        mode: preserve
+      loop:
+        - docker-compose.prod.yml
+        - docker/postgres/pg_hba.conf
+        - docker/postgres/start-replica.sh
+        - docker/caddy/Caddyfile
+
+    # They never leave the machine. The databases are on it too, and only open with the same password.
+    - name: Make the secrets, once
+      ansible.builtin.shell:
+        cmd: |
+          umask 077
+          for name in {{ shop_secrets | join(' ') }}; do echo "$name=$(openssl rand -hex 32)"; done > secrets.new
+          mv secrets.new secrets
+        chdir: "{{ shop_folder }}"
+        creates: "{{ shop_folder }}/secrets"
+
+    - name: Read the secrets
+      ansible.builtin.slurp:
+        src: "{{ shop_folder }}/secrets"
+      register: shop_secrets_file
+      no_log: true
+
+    # With COMPOSE_... in it, `docker compose` needs no options in this folder.
+    - name: Write the settings of the new version
+      ansible.builtin.copy:
+        dest: "{{ shop_folder }}/.env.next"
+        content: |
+          COMPOSE_FILE=docker-compose.prod.yml
+          COMPOSE_PROFILES=https
+          COMPOSE_PROJECT_NAME=store-api
+          RAILS_PORT=127.0.0.1:3000
+          TAG={{ version }}
+          {{ shop_secrets_file.content | b64decode | trim }}
+          {% for name, value in shop_settings.items() %}
+          {{ name }}="{{ value | string | regex_replace('([$"\\])', '\\\1') }}"
+          {% endfor %}
+        mode: "0600"
+      no_log: true
+      diff: false
+
+    # The old version still answers meanwhile and must be able to work with the new tables. When a migration fails,
+    # the playbook stops here and the old version goes on.
+    - name: Prepare the databases
+      ansible.builtin.command:
+        cmd: docker compose --env-file .env.next run --rm {{ item }}
+        chdir: "{{ shop_folder }}"
+      loop: [migrate, notifications_migrate]
+      register: shop_migration
+      changed_when: "'migrated' in shop_migration.stdout or 'Created database' in shop_migration.stdout"
+
+    - name: Switch to the new settings
+      ansible.builtin.copy:
+        src: "{{ shop_folder }}/.env.next"
+        dest: "{{ shop_folder }}/.env"
+        remote_src: true
+        mode: "0600"
+      no_log: true
+      diff: false
+
+    - name: Start the new version and wait until it works
+      ansible.builtin.command:
+        cmd: docker compose up -d --no-build --remove-orphans --wait --wait-timeout 180 web sidekiq notifications proxy
+        chdir: "{{ shop_folder }}"
+      register: shop_start
+      # The containers that prepare the databases are started every time.
+      changed_when: shop_start.stderr is search('Recreated|-(web|sidekiq|notifications|proxy)-1 +Started')
+
+    - name: Remove the images of older versions
+      ansible.builtin.command: docker image prune --all --force
+      register: shop_prune
+      changed_when: "'Total reclaimed space: 0B' not in shop_prune.stdout"

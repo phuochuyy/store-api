@@ -70,7 +70,8 @@ The [revoked tokens](architecture.md#authentication) are in DynamoDB: they are r
 1. **Images.** Done: [one each](operations.md#images) for the store and the notification service, a Sidekiq worker, and a push to GHCR from `main`.
 2. **Kubernetes.** Done: [a Helm chart](operations.md#kubernetes), which CI installs on kind.
 3. **AWS.** Done: [Terraform](operations.md#aws) makes the DynamoDB table and a bucket for uploaded files. CI checks it with LocalStack.
-4. A Packer image, an Ansible playbook for a virtual machine, and the server itself in Terraform.
+4. **Virtual machine.** Done: [Ansible](operations.md#virtual-machine) runs the shop on a server with HTTPS, and Packer makes an image for it.
+5. The server in AWS: the same image as an AMI, and Terraform for the machine and its network.
 
 ## Not planned
 

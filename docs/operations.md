@@ -98,7 +98,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 - **Set `HOST` too,** the name of the shop, for the links in emails. The [other variables](#environment-variables) can go into the same file.
 - **The databases are prepared** by `migrate` and `notifications_migrate`, which run first and then stop.
-- **HTTPS** has to come from a proxy in front of port 3000 (`RAILS_PORT` changes it). Rails believes that every request came over HTTPS.
+- **HTTPS:** add `--profile https` and set `RAILS_PORT=127.0.0.1:3000`. [Caddy](https://caddyserver.com/) then answers on ports 80 and 443 with a certificate that it gets itself, once `HOST` leads to the machine. With a proxy of your own instead, point it at port 3000. Rails believes that every request came over HTTPS.
 - **More workers:** `docker compose -f docker-compose.prod.yml up -d --scale sidekiq=3`
 - **Uploaded files** are in the volume `storage_prod_data`.
 
@@ -155,6 +155,34 @@ bin/kind-cluster down
 ```
 
 This adds the databases from [deploy/kind](../deploy/kind/), with passwords that everybody can read. The container `store-cloud-provider-kind`, which gives the Gateway its address, controls Docker on your machine while the cluster runs.
+
+### Virtual machine
+
+[deploy/ansible](../deploy/ansible/) runs the [Compose file](#production) on a server with Debian 13, with HTTPS. It needs Ansible on your machine, a server that you reach over SSH, and the name of the shop leading to it:
+
+```bash
+cd deploy/ansible
+cp inventory.example.yml inventory.yml       # then write your server and settings into it
+ansible-playbook machine.yml                 # once: Docker, security updates, no passwords over SSH
+ansible-playbook shop.yml -e version=<commit> # every new version, and every change of the settings
+```
+
+- **Migrations run first,** while the old version still answers. If one fails, the playbook stops and the old version goes on.
+- **During an update** requests wait for the new version, about ten seconds, instead of failing.
+- **To go back,** give the id of the older version. That does not undo its migrations.
+- **The images** come from GHCR. While they are private, sign in on the server once: `sudo docker login ghcr.io`, with a token that may only read packages.
+- **The secrets** are made on the server and stay in `/opt/store-api/secrets`. Keep a copy: without this file the playbook makes new ones, which do not fit the databases. Those in your inventory belong in Ansible Vault: `ansible-vault encrypt inventory.yml`
+- **On the server,** `docker compose ps` and `docker compose logs web` work in `/opt/store-api`, as root.
+- **Only ports 22, 80 and 443** serve anything. Customers reach it over IPv4 only, so the name must have no AAAA record.
+- **Nothing backs up the databases.**
+
+[deploy/packer](../deploy/packer/) makes an image of a machine after `machine.yml`, a qcow2 file for KVM and the clouds that accept one. It takes four minutes, and needs Packer, Ansible, and QEMU with KVM:
+
+```bash
+cd deploy/packer && packer init . && packer build .   # tmp/machine/store-api.qcow2
+```
+
+It contains no password, key or secret. cloud-init sets up the user and the keys on the first start. To see whether the image and the playbooks work, `TAG=local bin/machine-check` runs the shop on a virtual machine with it, restarts that, and removes it. [machine.yml](../.github/workflows/machine.yml) does the same in CI when any of this changes.
 
 ### AWS
 
