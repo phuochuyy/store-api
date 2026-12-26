@@ -2,4 +2,3 @@ enforce_dependencies: true
 dependencies:
   - '.'
   - 'packs/accounts'
-  - 'packs/notifications'

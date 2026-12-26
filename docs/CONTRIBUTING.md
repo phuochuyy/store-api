@@ -40,6 +40,7 @@ bundle exec rspec                                 # everything
 bundle exec rspec spec/models/order_spec.rb:42    # one example
 COVERAGE=true bundle exec rspec                   # with coverage, as CI runs it
 ELASTICSEARCH_URL=http://localhost:9200 bundle exec rspec   # with the Elasticsearch specs
+(cd services/notifications && bundle exec rspec)  # the notification service
 ```
 
 **Every endpoint gets a contract spec** that checks its responses against the Swagger schemas. Cover at least:

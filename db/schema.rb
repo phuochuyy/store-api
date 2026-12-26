@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000011) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -166,6 +166,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000011) do
     t.string "request_id"
     t.datetime "created_at", null: false
     t.datetime "published_at"
+    t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
     t.index ["id"], name: "index_domain_events_waiting", where: "(published_at IS NULL)"
     t.index ["published_at"], name: "index_domain_events_on_published_at"
   end
@@ -714,7 +715,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000011) do
   add_foreign_key "invoices", "orders"
   add_foreign_key "invoices", "payments"
   add_foreign_key "jwt_blacklist_tokens", "users", on_delete: :nullify
-  add_foreign_key "notifications", "users"
   add_foreign_key "order_events", "orders"
   add_foreign_key "order_events", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "order_items", "orders"

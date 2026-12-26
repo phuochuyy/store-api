@@ -33,12 +33,6 @@ packs/inventory:
     - dependency
     files:
     - packs/accounts/app/models/user.rb
-packs/notifications:
-  "::Notification":
-    violations:
-    - dependency
-    files:
-    - packs/accounts/app/models/user.rb
 packs/ordering:
   "::Cart":
     violations:

@@ -35,7 +35,7 @@ RSpec.describe 'Reading from the replica', type: :request do
   end
 
   it "reads a customer's own things from the primary" do
-    %w[/carts /orders /notifications /users/addresses /products/reviews /products/wishlists].each do |path|
+    %w[/carts /orders /users/addresses /products/reviews /products/wishlists].each do |path|
       expect(reads_there?(path, as: customer)).to be(false), path
     end
   end

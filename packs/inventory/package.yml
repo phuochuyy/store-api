@@ -3,4 +3,3 @@ dependencies:
   - '.'
   - 'packs/accounts'
   - 'packs/catalog'
-  - 'packs/notifications'

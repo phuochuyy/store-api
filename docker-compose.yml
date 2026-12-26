@@ -140,6 +140,7 @@ services:
     volumes:
       - ./docker/alloy:/etc/alloy:ro
       - ./log:/var/log/store_api:ro
+      - ./services/notifications/log:/var/log/notifications:ro
       - alloy_data:/var/lib/alloy/data
 
   # Rails and Sidekiq send traces here when OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318

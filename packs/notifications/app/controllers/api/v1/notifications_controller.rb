@@ -2,92 +2,65 @@
 
 module Api
   module V1
+    # Passes the request on to the notification service, for the user who is signed in.
     class NotificationsController < Api::V1::BaseController
       before_action :authenticate_user!
-      before_action :set_notification, only: %i[show update destroy mark_read]
+
+      rescue_from ::Notifications::Service::Unavailable, with: :unavailable
+      rescue_from ::Notifications::Service::Refused do |error|
+        ErrorReport.call(error, 'The notification service refused a request')
+        unavailable
+      end
+
+      FILTERS = %w[page per_page notification_type read start_date end_date].freeze
 
       def index
-        notifications = filtered_notifications.recent
-        notifications = paginate(notifications, page: params[:page] || 1, per_page: params[:per_page] || 20)
-
-        data = {
-          notifications: notifications.map { |notification| notification_serializer(notification) },
-          pagination: pagination_meta(notifications),
-          unread_count: current_user.notifications.unread.count
-        }
-
-        render_success(data, 'Notifications retrieved successfully')
-      rescue Date::Error
-        render_error('start_date and end_date must be dates (YYYY-MM-DD)', :unprocessable_content)
+        pass_on :get, query: request.query_parameters.slice(*FILTERS)
       end
 
       def show
-        data = { notification: notification_serializer(@notification) }
-        render_success(data, 'Notification retrieved successfully')
+        pass_on :get, one
       end
 
       def update
-        update_params = notification_params.except(:read, :read_at)
-
-        if @notification.update(update_params)
-          data = { notification: notification_serializer(@notification) }
-          render_success(data, 'Notification updated successfully')
-        else
-          render_error('Failed to update notification', :unprocessable_content, @notification.errors.full_messages)
-        end
+        fields = params.expect(notification: [:notification_type, :title, :message, { metadata: {} }])
+        pass_on :patch, one, body: { notification: fields }
       end
 
       def destroy
-        if @notification.destroy
-          render_success(nil, 'Notification deleted successfully')
-        else
-          render_error('Failed to delete notification', :unprocessable_content, @notification.errors.full_messages)
-        end
+        pass_on :delete, one
       end
 
       def mark_read
-        @notification.mark_as_read!
-        data = { notification: notification_serializer(@notification) }
-        render_success(data, 'Notification marked as read')
+        pass_on :post, "#{one}/mark_read"
       end
 
       def mark_all_read
-        count = Notification.mark_all_as_read_for_user(current_user)
-        render_success({ count: count }, "#{count} notifications marked as read")
+        pass_on :post, '/mark_all_read'
       end
 
       private
 
-      def filtered_notifications
-        notifications = current_user.notifications.includes(:user)
-        if params[:notification_type].present?
-          notifications = notifications.where(notification_type: params[:notification_type])
-        end
-        notifications = notifications.where(read: params[:read]) if params[:read].present?
-        return notifications unless params[:start_date].present? && params[:end_date].present?
-
-        range = Date.iso8601(params[:start_date]).beginning_of_day..Date.iso8601(params[:end_date]).end_of_day
-        notifications.where(created_at: range)
+      # The service believes whatever user is in the path, so nothing else of the request may get into it.
+      def one
+        "/#{params[:id].to_i}"
       end
 
-      def set_notification
-        @notification = current_user.notifications.find_by(id: params[:id])
-        render_error('Notification not found', :not_found) unless @notification
+      def pass_on(verb, path = '', **)
+        answer = ::Notifications::Service.call(verb, "/users/#{current_user.id}/notifications#{path}", **)
+        render json: with_user(answer.body), status: answer.status
       end
 
-      def notification_params
-        params.expect(
-          notification: [:notification_type,
-                         :title,
-                         :message,
-                         :read,
-                         :read_at,
-                         { metadata: {} }]
-        )
+      # The service does not know the names of its users.
+      def with_user(body)
+        data = body['data'] || {}
+        user = current_user.slice(:id, :name, :email)
+        [data['notification'], *data['notifications']].compact.each { |notification| notification['user'] = user }
+        body
       end
 
-      def notification_serializer(notification)
-        NotificationSerializer.serialize(notification)
+      def unavailable
+        render_error('Notifications are not available right now. Please try again later.', :service_unavailable)
       end
     end
   end

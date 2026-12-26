@@ -7272,6 +7272,16 @@
               }
             }
           },
+          "503": {
+            "description": "The notification service is off. The rest of the API works without it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -7341,6 +7351,16 @@
                       "example": "Notification retrieved successfully"
                     }
                   }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The notification service is off. The rest of the API works without it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -7461,6 +7481,16 @@
           },
           "422": {
             "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The notification service is off. The rest of the API works without it",
             "content": {
               "application/json": {
                 "schema": {
@@ -7593,6 +7623,16 @@
               }
             }
           },
+          "503": {
+            "description": "The notification service is off. The rest of the API works without it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -7658,6 +7698,16 @@
                       "example": "Notification deleted successfully"
                     }
                   }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The notification service is off. The rest of the API works without it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -7745,6 +7795,16 @@
               }
             }
           },
+          "503": {
+            "description": "The notification service is off. The rest of the API works without it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -7813,6 +7873,16 @@
                       "example": "3 notifications marked as read"
                     }
                   }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The notification service is off. The rest of the API works without it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }

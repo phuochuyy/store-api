@@ -26,7 +26,6 @@ class User < ApplicationRecord
     Cart.find_or_create_for_user(self)
   end
 
-  has_many :notifications, dependent: :destroy
   has_many :user_addresses, dependent: :destroy
   has_many :password_reset_tokens, dependent: :destroy
   has_many :orders, dependent: :destroy

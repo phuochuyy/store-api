@@ -5,7 +5,6 @@ RSpec.describe ExpireUnpaidOrdersJob do
   include ActiveSupport::Testing::TimeHelpers
   include StripeHelpers
   include PaypalHelpers
-  include JobHelper
 
   let(:customer) { create(:user) }
   let!(:admin) { create(:user, :admin) }
@@ -43,12 +42,11 @@ RSpec.describe ExpireUnpaidOrdersJob do
     expect(discount.reload.used_count).to eq(0)
   end
 
-  it 'tells the customer, and does not bother the administrators' do
+  it 'says why, and that nobody did it' do
     run
-    run_jobs
 
-    expect(customer.notifications.sole.message).to include('It was not paid in time')
-    expect(admin.notifications.where(notification_type: 'order_cancelled_admin')).to be_empty
+    expect(DomainEvent.find_by!(name: 'order_cancelled').payload)
+      .to include('by' => nil, 'reason' => 'It was not paid in time')
   end
 
   it 'waits 30 minutes' do
