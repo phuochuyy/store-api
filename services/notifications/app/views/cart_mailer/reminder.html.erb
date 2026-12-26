@@ -1,0 +1,9 @@
+<h1><%= t('announcements.cart_reminder.title') %></h1>
+<p>Hello <%= @user[:name] %>,</p>
+<p><%= t('announcements.cart_reminder.message') %></p>
+<ul>
+  <% @items.each do |item| %>
+    <li><%= item[:quantity] %> × <%= item[:name] %></li>
+  <% end %>
+</ul>
+<p>You get this email because email notifications are on in your profile. You can turn them off there.</p>

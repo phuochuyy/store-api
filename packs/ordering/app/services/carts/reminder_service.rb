@@ -20,11 +20,21 @@ module Carts
           next false unless due.exists?(cart.id) && cart.cart_items.for_sale.exists?
 
           cart.update!(reminded_at: Time.current)
-          Notification.create!(user: cart.user, notification_type: 'cart_reminder', metadata: { cart_id: cart.id },
-                               title: I18n.t('cart_reminder.title'), message: I18n.t('cart_reminder.message'))
-          # Last, inside the transaction: when it cannot be queued, the cart is tried again the next day.
-          CartMailer.reminder(cart).deliver_later if cart.user.email_notifications_enabled?
+          DomainEvent.publish('cart_left', { cart_id: cart.id, user: customer(cart.user), items: items(cart) })
           true
+        end
+      end
+
+      private
+
+      def customer(user)
+        user.slice(:id, :name, :email).merge(wants_email: user.email_notifications_enabled?)
+      end
+
+      # What can still be bought.
+      def items(cart)
+        cart.cart_items.for_sale.includes(:product, :product_variant).order(:id).map do |item|
+          { name: [item.product.name, item.product_variant&.name].compact.join(' - '), quantity: item.quantity }
         end
       end
     end

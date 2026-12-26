@@ -1,0 +1,24 @@
+# A database of its own, on the same PostgreSQL server as the store in development. Neither reads the other's.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  connect_timeout: 5
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+  host: <%= ENV.fetch("DATABASE_HOST", "127.0.0.1") %>
+  port: <%= ENV.fetch("DATABASE_PORT", "5433") %>
+  username: store_api
+  password: userpw
+
+development:
+  <<: *default
+  database: store_notifications_development
+
+test:
+  <<: *default
+  database: store_notifications_test
+
+production:
+  <<: *default
+  database: <%= ENV.fetch("DATABASE_NAME", "store_notifications_production") %>
+  username: <%= ENV.fetch("DATABASE_USERNAME", "store_api") %>
+  password: <%= ENV["DATABASE_PASSWORD"] %>

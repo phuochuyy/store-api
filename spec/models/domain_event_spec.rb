@@ -5,7 +5,7 @@ RSpec.describe DomainEvent do
   include ActiveSupport::Testing::TimeHelpers
   include JobHelper
 
-  let(:listener) { class_double(Notifications::OrderUpdates, handle: nil) }
+  let(:listener) { class_double(Notifications::Service, handle: nil) }
   let(:handled) { [] }
 
   before do

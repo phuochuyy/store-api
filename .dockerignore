@@ -24,6 +24,9 @@ log/*
 tmp/*
 *.log
 
+# Services with an image of their own
+services/
+
 # Dependencies
 node_modules/
 vendor/bundle

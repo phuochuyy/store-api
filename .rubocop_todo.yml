@@ -37,7 +37,6 @@ Lint/UnusedMethodArgument:
 Metrics/AbcSize:
   Exclude:
     - 'packs/accounts/app/controllers/api/v1/auth_controller.rb'
-    - 'packs/notifications/app/controllers/api/v1/notifications_controller.rb'
     - 'packs/ordering/app/controllers/api/v1/orders/orders_controller.rb'
     - 'packs/payments/app/controllers/api/v1/payments/payments_controller.rb'
     - 'packs/returns/app/controllers/api/v1/returns_controller.rb'
@@ -47,7 +46,6 @@ Metrics/AbcSize:
     - 'packs/accounts/app/models/jwt_blacklist_token.rb'
     - 'packs/catalog/app/models/product.rb'
     - 'packs/pricing/app/models/promotion.rb'
-    - 'packs/notifications/app/serializers/notification_serializer.rb'
     - 'packs/accounts/app/services/address/address_validation_service.rb'
     - 'packs/accounts/app/services/auth/auth_service.rb'
     - 'packs/accounts/app/services/auth/jwt/blacklist_service.rb'
@@ -62,7 +60,6 @@ Metrics/AbcSize:
     - 'packs/ordering/app/services/orders/shipping_service.rb'
     - 'packs/returns/app/services/returns/return_processing_service.rb'
     - 'packs/shipping/app/services/shipping/shipping_cost_calculator_service.rb'
-    - 'packs/inventory/app/services/stock_alerts/stock_notification_service.rb'
     - 'packs/tax/app/services/tax/tax_calculator_service.rb'
     - 'packs/accounts/app/services/users/address_data_service.rb'
     - 'packs/accounts/app/services/users/profile_data_service.rb'
@@ -94,7 +91,6 @@ Metrics/ClassLength:
 Metrics/CyclomaticComplexity:
   Exclude:
     - 'packs/accounts/app/controllers/api/v1/auth_controller.rb'
-    - 'packs/notifications/app/controllers/api/v1/notifications_controller.rb'
     - 'packs/shipping/app/controllers/api/v1/shipping_controller.rb'
     - 'packs/pricing/app/models/discount.rb'
     - 'packs/pricing/app/models/promotion.rb'
@@ -108,7 +104,6 @@ Metrics/CyclomaticComplexity:
     - 'packs/pricing/app/services/discounts/promotion_service.rb'
     - 'packs/returns/app/services/returns/return_processing_service.rb'
     - 'packs/shipping/app/services/shipping/shipping_cost_calculator_service.rb'
-    - 'packs/inventory/app/services/stock_alerts/stock_notification_service.rb'
     - 'packs/tax/app/services/tax/tax_calculator_service.rb'
     - 'lib/tasks/swagger_merge.rake'
 
@@ -116,7 +111,6 @@ Metrics/CyclomaticComplexity:
 Metrics/MethodLength:
   Exclude:
     - 'packs/accounts/app/controllers/api/v1/auth_controller.rb'
-    - 'packs/notifications/app/controllers/api/v1/notifications_controller.rb'
     - 'packs/returns/app/controllers/api/v1/returns_controller.rb'
     - 'packs/shipping/app/controllers/api/v1/shipping_controller.rb'
     - 'packs/tax/app/controllers/api/v1/tax_controller.rb'
@@ -134,7 +128,6 @@ Metrics/MethodLength:
     - 'packs/payments/app/services/payments/payment_method_validation_service.rb'
     - 'packs/returns/app/services/returns/return_processing_service.rb'
     - 'packs/shipping/app/services/shipping/shipping_cost_calculator_service.rb'
-    - 'packs/inventory/app/services/stock_alerts/stock_notification_service.rb'
     - 'packs/tax/app/services/tax/tax_calculator_service.rb'
     - 'packs/accounts/app/services/users/address_data_service.rb'
     - 'lib/tasks/swagger_merge.rake'

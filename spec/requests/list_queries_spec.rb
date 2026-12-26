@@ -27,9 +27,6 @@ RSpec.describe 'List endpoints load their associations in a fixed number of quer
         UserAddress.create!(user: user, full_name: user.full_name, address_line1: '1 Main St', city: 'Austin',
                             postal_code: '73301', country: 'US', address_type: 'shipping')
       end
-      2.times do |i|
-        Notification.create!(user: user, notification_type: 'order_update', title: "Update #{i}", message: 'Shipped')
-      end
 
       cart = create(:cart, user: user)
       products.each { |product| cart.add_product(product, 1) }
@@ -72,7 +69,7 @@ RSpec.describe 'List endpoints load their associations in a fixed number of quer
     customer: %w[
       /api/v1/products /api/v1/products/search?q=a /api/v1/brands /api/v1/categories
       /api/v1/products/reviews /api/v1/products/wishlists /api/v1/products/comparisons
-      /api/v1/carts /api/v1/orders /api/v1/returns /api/v1/notifications /api/v1/users/addresses
+      /api/v1/carts /api/v1/orders /api/v1/returns /api/v1/users/addresses
       /api/v1/promotions /api/v1/payments/methods /api/v1/shipping/methods
     ],
     admin: %w[

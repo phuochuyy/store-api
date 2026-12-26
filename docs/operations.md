@@ -2,7 +2,7 @@
 
 ## Services
 
-Rails and Sidekiq run on the machine; what they depend on runs in Docker.
+Rails, Sidekiq and the notification service run on the machine; what they depend on runs in Docker.
 
 | Service | Start it with | Port |
 |---|---|---|
@@ -13,6 +13,7 @@ Rails and Sidekiq run on the machine; what they depend on runs in Docker.
 | Prometheus, Loki, Alloy, Tempo, GlitchTip and Grafana (optional) | `docker compose --profile monitoring up -d prometheus loki alloy tempo glitchtip grafana` | 9090, 3100, 12345, 3200 and 4318, 8000, 3001 |
 | Rails | `bin/dev` | 3000 |
 | Sidekiq | `bundle exec sidekiq` | |
+| [Notification service](#notification-service) (optional) | `cd services/notifications && bin/rails server` | 3400 |
 
 If port 5433 is taken, map another one and set `DATABASE_PORT`. `make help` lists shortcuts for everyday tasks.
 
@@ -39,6 +40,8 @@ Development needs none of them. `.env.example` and `application.yml.example` are
 | `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | `587`, none, none | The connection always uses STARTTLS |
 | `SMTP_DOMAIN` | `HOST` | The name the app gives itself to the mail server |
 | `MAIL_FROM` | `noreply@store-api.com` | Sender of every email |
+| `NOTIFICATIONS_URL` | `http://localhost:3400` | Where the [notification service](#notification-service) is |
+| `NOTIFICATIONS_TOKEN` | `development`, none in production | What the store shows to the service. Both need the same |
 | `SENTRY_DSN` | none | Where to send [errors](#errors). Without it they are only in the log |
 | `APP_VERSION` | `1.0.0` | The release named in errors and traces |
 | `METRICS_TOKEN` | none | The token Prometheus sends for `/metrics`. In production the page does not exist without it |
@@ -86,9 +89,35 @@ docker compose -f docker-compose.prod.yml up -d
 It starts PostgreSQL, Redis and the web server, and migrates the database on start. It is not ready for real traffic:
 
 - The [Dockerfile](../Dockerfile) builds a development image that runs as root.
-- There is no Sidekiq worker, so jobs are queued and never run. Nobody gets a notification or an email, unpaid orders do not expire, and a refund the gateway did not finish is not retried.
+- There is no Sidekiq worker, so jobs are queued and never run. Nobody gets an email, unpaid orders do not expire, and a refund the gateway did not finish is not retried.
+- The [notification service](#notification-service) is not in it, so `/notifications` answers 503.
 - Online payments are refused for a gateway without credentials.
 - Emails are dropped until `SMTP_ADDRESS` is set.
+
+## Notification service
+
+[What it does](architecture.md#the-notification-service) is in the architecture. The first time:
+
+```bash
+cd services/notifications
+bundle install
+bin/rails db:prepare
+bin/rails server
+```
+
+It also sends the emails, so there is no other process to start. In development they open in the browser.
+
+- **Its settings** are `NOTIFICATIONS_TOKEN`, `STORE_URL` (`http://localhost:3000`, for the links in emails), and the `DATABASE_…`, `SMTP_…` and `MAIL_FROM` variables of the store. In production its database is `store_notifications_production`.
+- **Don't expose it.** It believes whoever has the token, for every user.
+- **Its log** is `log/notifications.jsonl` in its own folder, with the same request ids as the store's. It has no metrics, traces or GlitchTip of its own; `/up` says whether it runs.
+- **Emails** that fail are tried again for a day and a half. After that they are in its table `solid_queue_failed_executions`.
+- **Notifications from before the service** are still in the store's database. Copy them once:
+
+  ```bash
+  columns="user_id, notification_type, title, message, read, metadata, read_at, sent_at, created_at, updated_at"
+  psql "$STORE_DATABASE" -c "\copy (SELECT $columns FROM notifications ORDER BY id) TO STDOUT" |
+    psql "$NOTIFICATIONS_DATABASE" -c "\copy notifications ($columns) FROM STDIN"
+  ```
 
 ## Read replica
 
@@ -221,11 +250,10 @@ Sidekiq runs them; [schedule.yml](../config/schedule.yml) holds the cron schedul
 | `AbandonedCartJob` | 10:00 daily |
 | `RelayDomainEventsJob` | After each [domain event](architecture.md#domain-events), and every minute |
 | `DomainEventCleanupJob` | 04:00 daily |
-| `StockAlertNotificationJob` | When a stock alert is raised |
 
-Emails and search reindexing are jobs too.
+Account emails and search reindexing are jobs too. The notification service has [its own](../services/notifications/config/recurring.yml).
 
-**When notifications are missing:** the alert `EventsWait` means that events are not passed on, so check Redis and Sidekiq. If events do not wait, the listener fails: look for `DeliverDomainEventJob` in the [errors](#errors) and among the retries. Both catch up on their own once the cause is gone.
+**When notifications are missing,** the alert `EventsWait` fires. Check Redis, Sidekiq and the [notification service](#notification-service), in this order. If all of them run, look for `DeliverDomainEventJob` in the [errors](#errors). Everything catches up on its own once the cause is gone: within a minute if the service was off, later if it answered with an error.
 
 ## CI
 

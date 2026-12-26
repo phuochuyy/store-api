@@ -24,7 +24,6 @@ StockMovement.destroy_all
 StockAlert.destroy_all
 CartItem.destroy_all
 Cart.destroy_all
-Notification.destroy_all
 UserAddress.destroy_all
 User.destroy_all
 Product.destroy_all

@@ -2,7 +2,6 @@ require 'rails_helper'
 
 # A customer who left items in the cart for a day is reminded of them, once.
 RSpec.describe AbandonedCartJob do
-  include ActiveJob::TestHelper
   include ActiveSupport::Testing::TimeHelpers
 
   let(:customer) { create(:user, preferences: { 'notifications' => { 'email' => true } }) }
@@ -12,23 +11,24 @@ RSpec.describe AbandonedCartJob do
 
   before do
     cart.add_product(shirt, 2, variant: large)
-    ActionMailer::Base.deliveries.clear
   end
 
   def run(after: 25.hours)
-    travel(after) { perform_enqueued_jobs { described_class.perform_now } }
+    travel(after) { described_class.perform_now }
   end
 
-  def emails = ActionMailer::Base.deliveries
-  def reminders = Notification.where(notification_type: 'cart_reminder')
+  def reminders = DomainEvent.where(name: 'cart_left')
+  def items = reminders.sole.payload['items']
 
-  it 'reminds the customer by email and in the app' do
+  it 'publishes who left what' do
     run
 
-    expect(emails.sole).to have_attributes(to: [customer.email], subject: 'You left something in your cart - Store API')
-    expect(emails.sole.text_part.decoded).to include('2 x Shirt - Large')
-    expect(emails.sole.html_part.decoded).to include('2 × Shirt - Large')
-    expect(reminders.sole).to have_attributes(user: customer, metadata: { 'cart_id' => cart.id })
+    payload = reminders.sole.payload
+    expect(payload).to eq(
+      'cart_id' => cart.id, 'items' => [{ 'name' => 'Shirt - Large', 'quantity' => 2 }],
+      'user' => { 'id' => customer.id, 'name' => customer.name, 'email' => customer.email, 'wants_email' => true }
+    )
+    expect(Shape.differences(payload, NotificationServiceHelper::EVENTS.fetch('cart_left'))).to eq([])
   end
 
   it 'keeps the cart for when they come back' do
@@ -43,16 +43,14 @@ RSpec.describe AbandonedCartJob do
     travel(26.hours) { cart.reload.add_product(shirt, 1, variant: large) }
     run(after: 3.days)
 
-    expect(emails.size).to eq(1)
     expect(reminders.count).to eq(1)
   end
 
-  it 'reminds only in the app when they did not turn emails on' do
+  it 'says when they did not turn emails on' do
     customer.update!(preferences: {})
     run
 
-    expect(emails).to be_empty
-    expect(reminders.count).to eq(1)
+    expect(reminders.sole.payload['user']).to include('wants_email' => false)
   end
 
   it 'waits for 24 hours without a change, whatever the change was' do
@@ -89,31 +87,20 @@ RSpec.describe AbandonedCartJob do
 
     mug.update!(stock_quantity: 1)
     run(after: 49.hours)
-    expect(emails.sole.text_part.decoded).to include('1 x Mug')
-    expect(emails.sole.text_part.decoded).not_to include('Shirt')
-  end
-
-  it 'sends no email for a cart ordered while the email was queued' do
-    travel(25.hours) { described_class.perform_now }
-    cart.reload.completed!
-    perform_enqueued_jobs
-
-    expect(emails).to be_empty
+    expect(items).to eq([{ 'name' => 'Mug', 'quantity' => 1 }])
   end
 
   it 'goes on with the other carts when one fails, and tries that one again the next day' do
-    create(:cart).add_product(shirt)
-    failing = true
-    allow(CartMailer).to receive(:reminder).and_wrap_original do |original, *args|
-      failing ? raise(RedisClient::CannotConnectError) : original.call(*args)
+    other = create(:cart).tap { |left| left.add_product(shirt) }
+    allow(DomainEvent).to receive(:publish).and_wrap_original do |original, name, payload|
+      payload[:cart_id] == cart.id ? raise(ActiveRecord::StatementInvalid) : original.call(name, payload)
     end
     run
     expect(cart.reload.reminded_at).to be_nil
-    expect(reminders.sole.user).not_to eq(customer)
+    expect(reminders.sole.payload['cart_id']).to eq(other.id)
 
-    failing = false
+    allow(DomainEvent).to receive(:publish).and_call_original
     run(after: 49.hours)
-    expect(emails.sole.to).to eq([customer.email])
     expect(reminders.count).to eq(2)
   end
 end

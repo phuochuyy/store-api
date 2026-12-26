@@ -48,7 +48,7 @@ groups:
         expr: max(domain_events_waiting_seconds) > 300
         for: 5m
         annotations:
-          summary: An order, payment or return changed {{ $value | humanizeDuration }} ago, and nobody was told.
+          summary: Something happened {{ $value | humanizeDuration }} ago, and the notification service has not been told.
 
       - alert: RefundFailed
         expr: max(increase(shop_events_total{event="refund_failed"}[1h])) > 0

@@ -1,6 +1,6 @@
 # Architecture
 
-Store API is a JSON API (Rails 8.1, API only) for a phone shop. It is a monolith with one PostgreSQL database. Its code is split into [packages](#packages), one for each domain.
+Store API is a JSON API (Rails 8.1, API only) for a phone shop. It is a monolith with one PostgreSQL database, and a small [notification service](#the-notification-service) next to it. The code of the monolith is split into [packages](#packages), one for each domain.
 
 ```mermaid
 flowchart LR
@@ -14,6 +14,7 @@ flowchart LR
   M -.-> R[(Read replica<br/>optional)]
   CT --> SE[Serializer]
   S -.->|perform_later,<br/>events| J[Sidekiq jobs]
+  J -.->|HTTP| N[Notification service]
   S -.-> ES[(Elasticsearch<br/>optional)]
 ```
 
@@ -29,10 +30,10 @@ An arrow means "may use". The drawing leaves out the shortcuts, such as from `re
 flowchart TD
   returns --> payments --> invoices --> ordering
   statistics --> ordering
-  ordering --> pricing & shipping & tax & notifications
+  ordering --> pricing & shipping & tax
   pricing & tax --> catalog
   inventory --> catalog
-  catalog --> notifications --> accounts
+  catalog & notifications --> accounts
 ```
 
 - **[Packwerk](https://github.com/Shopify/packwerk) enforces it,** in CI and with `bin/check-packages`. The `package.yml` of a package lists what it may use, without circles.
@@ -49,15 +50,43 @@ flowchart LR
   S[Service] -->|same transaction| DB[(Order and<br/>domain_events)]
   DB --> R[RelayDomainEventsJob<br/>after the commit, and every minute]
   R --> D[DeliverDomainEventJob<br/>one for each listener]
-  D --> L[Notifications::OrderUpdates]
+  D -->|HTTP| L[Notification service]
 ```
 
 - **To publish,** call `DomainEvent.publish(name, payload)` in the transaction of the change, or `Orders::Events.publish` for anything about an order. The event exists exactly when the change does, also when Redis is down.
-- **To listen,** add a class with a `handle(event)` method to [domain_events.rb](../config/initializers/domain_events.rb).
-- **Put all that a listener needs in the payload.** It describes the moment of the event, and the listener may run later, or one day in another service.
-- **A listener that fails is tried again** for about three weeks, without holding up the others. What it writes to the database is saved once, because it shares a transaction with `domain_event_deliveries`. What it does elsewhere, such as queueing an email, can happen twice.
+- **To listen,** add a class with a `handle(event)` method to [domain_events.rb](../config/initializers/domain_events.rb). So far there is one, [Notifications::Service](../packs/notifications/app/services/notifications/service.rb).
+- **Put all that a listener needs in the payload.** It describes the moment of the event, and the listener may run later, or in another service.
+- **A listener that fails is tried again** for about three weeks, without holding up the others. One that raises `DomainEvent::TryLater`, because something is off, is tried again every minute. What it writes to the database is saved once, because it shares a transaction with `domain_event_deliveries`. What it does elsewhere can happen twice.
 - **The order is not guaranteed.** An event can arrive before an older one.
 - **Events are deleted after 30 days,** because they hold names and addresses.
+
+## The notification service
+
+[services/notifications](../services/notifications/) is a Rails app of its own. It decides [who is told what](domains.md#who-is-told-what), keeps the in-app notifications and sends the emails about orders. The store works without it: events wait, and `/notifications` answers 503.
+
+```mermaid
+flowchart LR
+  C[Client] --> A["/api/v1/notifications"]
+  subgraph Store
+    A
+    J[DeliverDomainEventJob]
+  end
+  subgraph Notification service
+    U["/users/:id/notifications"]
+    E["POST /events"]
+    DB[(Its own<br/>PostgreSQL database)]
+    Q[Solid Queue]
+  end
+  J --> E --> DB --> Q --> M[Mail server]
+  A --> U --> DB
+```
+
+- **It shares nothing but HTTP** with the store: no code, no tables. It knows users only by their id, so the store adds their name and email to the answers.
+- **Only the store calls it,** with the token in `NOTIFICATIONS_TOKEN`. The store has already checked who the user is.
+- **An event that arrives twice is told once.** The event, the notifications and the queued emails are saved in one transaction, because the queue is in the same database. That is why it uses Solid Queue and not Sidekiq.
+- **[The contract](../services/notifications/contract/)** has an example of every event and answer. The specs of both sides compare with it, so a change on one side fails until the example and the other side follow.
+- **To add an event:** first the example, a method in the [Announcer](../services/notifications/app/services/announcer.rb) and its words, then publish it in the store. Deploy in that order too.
+- **Emails about accounts,** such as a password reset, stay in the store: signing in must not depend on another service.
 
 ## Layers
 

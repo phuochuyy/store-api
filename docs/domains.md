@@ -17,7 +17,7 @@ Each domain is a [package](architecture.md#packages) in [packs/](../packs/).
 | **pricing** | `Discount`, `Coupon`, `Promotion` | `discounts/` | |
 | **shipping**, **tax** | `ShippingZone`, `ShippingMethod`, `ShippingZoneMethod`, `TaxRate` | `shipping/`, `tax/` | An item takes its most specific tax rate: category, then those [above it](#category-tree), then region, then country |
 | **returns** | `ReturnRequest`, `ReturnItem` | `returns/` | |
-| **notifications** | `Notification` | [order_updates.rb](../packs/notifications/app/services/notifications/order_updates.rb) for orders, payments and returns; the others create their own | See [who is told what](#who-is-told-what) |
+| **notifications** | None: they are in the [notification service](architecture.md#the-notification-service) | [service.rb](../packs/notifications/app/services/notifications/service.rb) sends it the events | See [who is told what](#who-is-told-what) |
 | **statistics** | None | None | Queries are in the [controller](../packs/statistics/app/controllers/api/v1/statistics_controller.rb). Revenue leaves out cancelled orders |
 
 ## Data model
@@ -220,11 +220,13 @@ stateDiagram-v2
 | Refund failed | | In-app |
 | Return approved, rejected or completed | Email and in-app | |
 | Cart left for a day | In-app, and email if they turned it on | |
+| Review approved or rejected | In-app | |
+| Stock critical or gone | | In-app |
 
-- [order_updates.rb](../packs/notifications/app/services/notifications/order_updates.rb) sends all of these except the cart reminder; the words are in [en.yml](../config/locales/en.yml), under `order_updates`.
-- It listens for [domain events](architecture.md#domain-events), so both kinds arrive a moment after the change, and only while Sidekiq runs. Whatever was missed is sent once it is back.
+- The [Announcer](../services/notifications/app/services/announcer.rb) of the notification service decides this; the words are in its [en.yml](../services/notifications/config/locales/en.yml).
+- It hears of everything through [domain events](architecture.md#domain-events), so people are told a moment after the change, and only while Sidekiq and the service run. What they missed is sent once both are back.
 - Emails go to the order's address (`customer_email`), so an order without an account gets them too.
-- A cart gets one reminder ([reminder_service.rb](../packs/ordering/app/services/carts/reminder_service.rb)). It is not about an order, so the email needs `email_notifications_enabled`, off by default, in the profile.
+- A cart gets one reminder ([reminder_service.rb](../packs/ordering/app/services/carts/reminder_service.rb)). It is not about an order, so the email needs `email_notifications_enabled`, off by default, in the profile. It is dropped when the event arrives more than 6 hours late, as they may have ordered since.
 
 ## Coupling
 
@@ -237,6 +239,5 @@ What ties the domains together today, and would have to change to split the mono
 | Payment → order | Model callback | Medium: a domain event |
 | Cancellation and returns → payment | Direct call | Medium: a domain event |
 | Stock → alerts | Model callback | Medium |
-| Orders, payments, returns → notifications | [Domain events](architecture.md#domain-events) | Easy: the first candidate |
-| Stock, reviews, cart reminder → notifications | Direct `Notification.create!` | Easy: more events |
+| Everything → notifications | [Domain events](architecture.md#domain-events) | Done: a [service](architecture.md#the-notification-service) |
 | Product → search index | Background job | Easy: already asynchronous |

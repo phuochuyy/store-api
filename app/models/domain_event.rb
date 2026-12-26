@@ -6,7 +6,13 @@
 class DomainEvent < ApplicationRecord
   KEPT_FOR = 30.days # the payload has names and addresses
 
+  # Raised by a listener that needs something which is off for now. It gets the event again every minute.
+  class TryLater < StandardError; end
+
+  has_many :deliveries, class_name: 'DomainEventDelivery', dependent: :delete_all
+
   scope :waiting, -> { where(published_at: nil) }
+  scope :unhandled, -> { where.missing(:deliveries) } # by any listener
   scope :old, -> { where(published_at: ..KEPT_FOR.ago) }
 
   class << self

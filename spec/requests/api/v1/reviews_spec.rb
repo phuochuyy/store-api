@@ -280,7 +280,8 @@ RSpec.describe 'Product reviews API', type: :request do
         schema envelope({ review: ref('ProductReview') })
         run_test! do
           expect(pending.reload.status).to eq('approved')
-          expect(pending.user.notifications.pluck(:notification_type)).to eq(['review_approved'])
+          expect(DomainEvent.sole.name).to eq('review_approved')
+          expect(DomainEvent.sole.payload['review']).to include('user_id' => pending.user_id)
         end
       end
 

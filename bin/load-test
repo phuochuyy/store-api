@@ -22,6 +22,7 @@ SERVER = {
   'RAILS_ENV' => 'production', 'PORT' => PORT, 'SECRET_KEY_BASE' => 'load-test' * 8,
   'DATABASE_NAME' => DATABASE, 'DATABASE_USERNAME' => 'store_api', 'DATABASE_PASSWORD' => 'userpw',
   'REDIS_URL' => 'redis://localhost:6379/15',
+  'NOTIFICATIONS_URL' => 'http://127.0.0.1:9', 'NOTIFICATIONS_TOKEN' => 'none', # nobody there: the events wait
   'SMTP_ADDRESS' => '' # sends no email, whatever config/application.yml says
 }.freeze
 

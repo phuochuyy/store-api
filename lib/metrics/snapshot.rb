@@ -43,8 +43,8 @@ module Metrics
     end
 
     def outbox
-      oldest = DomainEvent.waiting.minimum(:created_at)
-      gauge(:domain_events_waiting_seconds, 'How long the oldest domain event has waited to be passed on',
+      oldest = DomainEvent.unhandled.minimum(:created_at)
+      gauge(:domain_events_waiting_seconds, 'How long the oldest domain event has waited for a listener to handle it',
             oldest ? Time.current - oldest : 0)
     rescue ActiveRecord::ActiveRecordError => e
       Rails.logger.warn("[metrics] #{e.class}: #{e.message}")

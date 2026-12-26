@@ -21,6 +21,10 @@
 !/log/.keep
 !/tmp/.keep
 
+/services/*/log/*
+/services/*/tmp/*
+!/services/*/log/.keep
+
 # Ignore pidfiles, but keep the directory.
 /tmp/pids/*
 !/tmp/pids/
@@ -144,7 +148,7 @@ $RECYCLE.BIN/
 
 # RVM / rbenv
 .rvmrc
-.ruby-version
+# .ruby-version is tracked: CI reads it
 .ruby-gemset
 .rbenv-version
 

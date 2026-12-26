@@ -1,0 +1,13 @@
+source 'https://rubygems.org'
+
+gem 'bootsnap', require: false
+gem 'lograge'
+gem 'pg', '~> 1.7'
+gem 'puma', '>= 5.0'
+gem 'rails', '~> 8.1.4'
+gem 'solid_queue', '~> 1.7' # emails wait in PostgreSQL, so there is no Redis
+
+group :development, :test do
+  gem 'letter_opener' # shows the emails in the browser
+  gem 'rspec-rails'
+end

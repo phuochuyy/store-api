@@ -1,0 +1,60 @@
+en:
+  # What the Announcer says, in the app and in emails.
+  announcements:
+    order_placed:
+      title: "Order #%{id} received"
+      message: "Thank you for your order #%{id}."
+    payment_received:
+      title: "Payment received for order #%{id}"
+      message: "We received your payment of %{amount} for order #%{id}."
+    order_confirmed:
+      title: "Order Confirmed"
+      message: "Your order #%{id} has been confirmed and is being processed."
+    order_confirmed_admin:
+      title: "Order Confirmed"
+      message: "Order #%{id} has been confirmed by %{by}."
+    order_shipped:
+      title: "Order #%{id} shipped"
+      message: "Your order #%{id} has been shipped. %{tracking}"
+    order_shipped_admin:
+      title: "Order Shipped"
+      message: "Order #%{id} has been shipped by %{by}."
+    order_delivered:
+      title: "Order #%{id} delivered"
+      message: "Your order #%{id} has been delivered successfully!"
+    order_delivered_admin:
+      title: "Order Delivered"
+      message: "Order #%{id} has been delivered by %{by}."
+    order_cancelled:
+      title: "Order #%{id} cancelled"
+      message: "Your order #%{id} has been cancelled. %{reason}"
+    order_cancelled_admin:
+      title: "Order Cancelled"
+      message: "Order #%{id} has been cancelled by %{by}. %{reason}"
+    order_refunded:
+      title: "Refund for order #%{id}"
+      message: "We refunded %{amount} for order #%{id}. It can take a few days to reach your account."
+    refund_failed_admin:
+      title: "Refund Failed"
+      message: "The refund of %{amount} for order #%{id} did not go through and must be sent again. %{reason}"
+    return_approved:
+      title: "Return approved for order #%{id}"
+      message: "Your return for order #%{id} has been approved. Please send the items back to us."
+    return_rejected:
+      title: "Return declined for order #%{id}"
+      message: "We cannot accept your return for order #%{id}. %{reason}"
+    return_completed:
+      title: "Return completed for order #%{id}"
+      message: "We received the items you returned from order #%{id}, and your return is complete."
+    cart_reminder:
+      title: "You left something in your cart"
+      message: "The items in your cart are still available, but we cannot hold them for you."
+    review_approved:
+      title: "Your review was approved"
+      message: "Your review of %{product} was approved."
+    review_rejected:
+      title: "Your review was rejected"
+      message: "Your review of %{product} was rejected."
+    stock_alert:
+      title: "Stock Alert: %{product}"
+      message: "%{text}"

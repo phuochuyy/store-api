@@ -53,11 +53,11 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 ## Phase 4 · Towards services
 
 1. **Modules first.** Done: [packages](architecture.md#packages) along the domains, enforced by `packwerk` in CI.
-2. **Domain events.** Done for orders, payments and returns: an [outbox](architecture.md#domain-events), and a job that passes the events on. The cart reminder, stock alerts and reviews still create their notifications directly.
-3. **Notifications** become the first separate service, because they are the least [coupled](domains.md#coupling). Search comes next.
+2. **Domain events.** Done: an [outbox](architecture.md#domain-events), and a job that passes the events on.
+3. **Notifications.** Done: the first [separate service](architecture.md#the-notification-service). The old table `notifications` can be dropped once its rows are copied. Search comes next.
 4. **Orders and stock** stay together. Only the design for splitting them is written down.
 
-*Done when* ordering works with the notification service off, and the service catches up once it is back.
+*Done when* ordering works with the notification service off, and the service catches up once it is back. It does.
 
 **Message broker:** start with the outbox and Sidekiq, which the project already has. Move to RabbitMQ when several consumers need the same events. Kafka is too much at this scale.
 
@@ -67,7 +67,7 @@ Move the revoked tokens to DynamoDB Local: they are read by key, and a TTL repla
 
 ## Phase 6 · Containers and infrastructure as code
 
-- A production image (multi-stage, not root), a Sidekiq worker, and images pushed to GHCR from `main`.
+- A production image (multi-stage, not root) for the store and the notification service, a Sidekiq worker, and images pushed to GHCR from `main`.
 - A Helm chart on kind.
 - Terraform against LocalStack, a Packer image, and an Ansible playbook for a virtual machine.
 

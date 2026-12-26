@@ -108,13 +108,57 @@ jobs:
           bundler-cache: true
 
       - name: Scan for common Rails security vulnerabilities
-        run: bin/brakeman --no-pager --exit-on-warn --exit-on-error
+        run: |
+          bin/brakeman --no-pager --exit-on-warn --exit-on-error
+          bin/brakeman --path services/notifications --no-pager --exit-on-warn --exit-on-error
 
       - name: Scan gems for known vulnerabilities
-        run: bin/bundler-audit check --update
+        run: |
+          bin/bundler-audit check --update
+          bin/bundler-audit check services/notifications
+
+  notifications:
+    name: notification service
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: store_api
+          POSTGRES_PASSWORD: userpw
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U store_api"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+
+    env:
+      RAILS_ENV: test
+      DATABASE_PORT: 5432
+
+    defaults:
+      run:
+        working-directory: services/notifications
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+          working-directory: services/notifications
+
+      - name: Prepare the database
+        run: bin/rails db:create db:schema:load
+
+      - name: Run RSpec
+        run: bundle exec rspec
 
   docker:
-    needs: [ test, lint, security ]
+    needs: [ test, lint, security, notifications ]
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout code

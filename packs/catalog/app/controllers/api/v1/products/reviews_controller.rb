@@ -86,7 +86,7 @@ module Api
 
           ProductReview.transaction do
             @review.update!(status: status)
-            notify_author(@review)
+            DomainEvent.publish("review_#{status}", { review: event_data(@review) })
           end
           render_success({ review: review_serializer(@review) }, "Review #{status}")
         end
@@ -119,13 +119,8 @@ module Api
           @review.status == 'approved'
         end
 
-        def notify_author(review)
-          Notification.create!(
-            user: review.user,
-            notification_type: "review_#{review.status}",
-            title: "Your review was #{review.status}",
-            message: "Your review of #{review.product.name} was #{review.status}."
-          )
+        def event_data(review)
+          { id: review.id, user_id: review.user_id, product_name: review.product.name }
         end
 
         # verified_purchase is set from the author's delivered orders, never from the request.
