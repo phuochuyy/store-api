@@ -38,7 +38,7 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 ## Phase 2 · PostgreSQL and search
 
 - A read replica in Compose, with Rails sending reads to it.
-- Autocomplete in the product search. Its [facets](domains.md#search-and-facets) (brand, category, price range) are done.
+- Done: [facets and suggestions](domains.md#search-and-facets) in the product search.
 
 ## Phase 3 · Observability
 

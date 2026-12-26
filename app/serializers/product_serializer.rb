@@ -24,6 +24,11 @@ class ProductSerializer
     }
   end
 
+  # For links to a product.
+  def as_ref
+    { id: @product.id, name: @product.name, slug: @product.slug, image_url: image_url }
+  end
+
   private
 
   def image_url

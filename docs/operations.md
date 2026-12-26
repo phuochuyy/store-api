@@ -101,7 +101,8 @@ Defined in [rack_attack.rb](../config/initializers/rack_attack.rb), and off in t
 
 | Requests | Limit |
 |---|---|
-| All except payment webhooks, per IP | 60 per minute |
+| All except payment webhooks and search suggestions, per IP | 60 per minute |
+| Search suggestions, per IP | 180 per minute |
 | Sign-in, per IP and per email | 5 per 20 seconds |
 | Sign-up, per IP | 3 per hour |
 | Password reset, per IP | 5 per hour |
@@ -112,6 +113,7 @@ Search uses SQL by default. With `SEARCH_BACKEND=elasticsearch` it tolerates typ
 
 - Build the index, or rebuild it without downtime: `bin/rails searchkick:reindex CLASS=Product`
 - The index follows product, brand and category changes through background jobs.
+- Suggestions while typing always use SQL, with the `pg_trgm` extension of PostgreSQL. The migration enables it, so the database user must own the database.
 - When Elasticsearch fails or takes longer than 2 seconds, the search falls back to SQL and logs `[search] Elasticsearch unavailable`.
 
 ## Background jobs

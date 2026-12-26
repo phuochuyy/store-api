@@ -1583,6 +1583,83 @@
         }
       }
     },
+    "/api/v1/products/suggestions": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Complete a search",
+        "description": "Public. Up to 5 products, 3 brands and 3 categories with a word that starts with the text, or with a close name when there are none. Can be cached for a minute. Up to 180 requests per minute.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "What was typed so far. Nothing is suggested below 2 characters",
+            "schema": {
+              "type": "string"
+            },
+            "example": "ip"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suggestions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "products",
+                        "brands",
+                        "categories"
+                      ],
+                      "properties": {
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ProductRef"
+                          }
+                        },
+                        "brands": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/SluggedRef"
+                          }
+                        },
+                        "categories": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/SluggedRef"
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Suggestions retrieved successfully"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products/{id}/upload_image": {
       "post": {
         "tags": [
@@ -17582,6 +17659,25 @@
             }
           }
         }
+      },
+      "ProductRef": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SluggedRef"
+          },
+          {
+            "type": "object",
+            "required": [
+              "image_url"
+            ],
+            "properties": {
+              "image_url": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        ]
       },
       "ProductFacets": {
         "type": "object",

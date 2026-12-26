@@ -97,6 +97,8 @@ A category with others below it cannot be deleted. `GET /categories/tree` return
 - SQL and Elasticsearch must give the same facets. `facets_spec.rb` runs the same examples on both, so a new filter needs its facet, its SQL and its aggregation.
 - `brand_id` and `category_id` take several ids, separated by commas.
 
+`GET /products/suggestions?search=ip` completes what someone is typing ([suggestions.rb](../app/services/search/suggestions.rb)): products, brands and categories with a word that starts with it, or close names when there are none. It only suggests what has active products. The answer is the same for everybody and is cached for a minute, so never add anything about the user to it.
+
 ## Stock
 
 - Stock is taken when an item is added to an order, not at confirmation, and given back when the order is cancelled. An order nobody pays [expires](#payments).

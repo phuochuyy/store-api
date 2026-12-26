@@ -54,6 +54,8 @@ Rails.application.routes.draw do
           end
         end
 
+        get 'suggestions', to: 'suggestions#index'
+
         # Match collection names before the dynamic product ID.
         resources :products, controller: 'products', path: '' do
           collection do

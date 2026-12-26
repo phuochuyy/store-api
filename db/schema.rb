@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000008) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000009) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "pg_trgm"
 
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
@@ -447,6 +448,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000008) do
     t.string "meta_description"
     t.index ["brand_id"], name: "index_products_on_brand_id"
     t.index ["category_id"], name: "index_products_on_category_id"
+    t.index ["name"], name: "index_products_on_name_trigram", opclass: :gin_trgm_ops, using: :gin
     t.index ["price", "stock_quantity"], name: "index_products_on_price_and_stock_quantity"
     t.index ["price"], name: "index_products_on_price"
     t.index ["slug"], name: "index_products_on_slug", unique: true
