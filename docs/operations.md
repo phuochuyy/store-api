@@ -7,6 +7,7 @@ Rails and Sidekiq run on the machine; what they depend on runs in Docker.
 | Service | Start it with | Port |
 |---|---|---|
 | PostgreSQL 15 | `docker compose up -d` | 5433 |
+| Read replica (optional) | `docker compose --profile replica up -d replica` | 5435 |
 | Redis 7 | `docker compose up -d` | 6379 |
 | Elasticsearch 9 (optional) | `docker compose --profile search up -d elasticsearch` | 9200 |
 | Rails | `bin/dev` | 3000 |
@@ -22,6 +23,7 @@ Development needs none of them. `.env.example` and `application.yml.example` are
 |---|---|---|
 | `DATABASE_HOST`, `DATABASE_PORT` | `127.0.0.1`, `5433` | |
 | `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | `store_api_production`, `store_api`, none | Production only |
+| `DATABASE_REPLICA_HOST`, `DATABASE_REPLICA_PORT` | none, `DATABASE_PORT` | The [read replica](#read-replica). Without a host everything uses the primary |
 | `REDIS_URL` | `redis://localhost:6379/0` | Cache, Sidekiq, revoked tokens |
 | `JWT_SECRET_KEY` | `secret_key_base` | Signs the tokens |
 | `REQUIRE_EMAIL_VERIFICATION` | `false` | `true` refuses sign-in until the email is verified |
@@ -83,6 +85,21 @@ It starts PostgreSQL, Redis and the web server, and migrates the database on sta
 - There is no Sidekiq worker, so jobs and emails are queued and never run. Unpaid orders do not expire, and a refund the gateway did not finish is not retried.
 - Online payments are refused for a gateway without credentials.
 - Emails are dropped until `SMTP_ADDRESS` is set.
+
+## Read replica
+
+[What reads from it](architecture.md#reading-from-the-replica) is in the architecture. To use it in development:
+
+```bash
+docker compose --profile replica up -d
+DATABASE_REPLICA_HOST=127.0.0.1 DATABASE_REPLICA_PORT=5435 bin/rails server
+```
+
+The first start copies the primary, then follows it. In production, set `DATABASE_REPLICA_HOST=replica` and add `--profile replica`. Both servers then run on the same machine, which shows the setup but does not protect against losing it.
+
+- The log says `[replica] Not usable, reading from the primary` when it is down or behind, and `[replica] Reading from the replica` once it is back.
+- How far behind it is, in the primary: `SELECT state, replay_lag FROM pg_stat_replication;`
+- A replica that was off for too long cannot catch up: its log says `requested WAL segment ... has already been removed`. Copy the primary again with `docker compose --profile replica up -d -V --force-recreate replica`. In production, remove the volume `postgres_replica_prod_data` instead.
 
 ## Health checks
 

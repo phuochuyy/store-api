@@ -1,6 +1,7 @@
 module Api
   module V1
     class BrandsController < Api::V1::BaseController
+      reads_from_replica only: %i[index show]
       before_action :set_brand, only: %i[show update destroy]
       before_action -> { authorize!(action_name, @brand || Brand) }, only: %i[create update destroy]
 
