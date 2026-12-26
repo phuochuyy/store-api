@@ -1,26 +1,26 @@
-Hello <%= @order.customer_name %>,
+Hello <%= @order[:customer_name] %>,
 
 <%= @message %>
-<% if @items -%>
+<% if @type == 'order_placed' -%>
 
-<% @items.each do |item| -%>
-<%= item.quantity %> x <%= order_item_name(item) %>: <%= @order.money(item.total_price) %>
+<% @order[:items].each do |item| -%>
+<%= item[:quantity] %> x <%= item[:name] %>: <%= money(@order, item[:total_price]) %>
 <% end -%>
 
 <% order_amounts(@order).each do |label, amount| -%>
-<%= label %>: <%= @order.money(amount) %>
+<%= label %>: <%= money(@order, amount) %>
 <% end -%>
-Total: <%= @order.money(@order.total_amount) %>
-<% if (address = @order.shipping_address_lines).any? -%>
+Total: <%= money(@order, @order[:total_amount]) %>
+<% if (address = @order[:shipping_address]).any? -%>
 
 We will ship it to:
 <%= address.join("\n") %>
 <% end -%>
 <% end -%>
-<% if @type == 'order_shipped' && @order.tracking_number.present? -%>
+<% if @type == 'order_shipped' && @data[:tracking_number].present? -%>
 
-<% if @order.carrier.present? -%>
-Carrier: <%= @order.carrier %>
+<% if @data[:carrier].present? -%>
+Carrier: <%= @data[:carrier] %>
 <% end -%>
-Track your order: <%= track_order_url(@order.tracking_number) %>
+Track your order: <%= track_order_url(@data[:tracking_number]) %>
 <% end -%>

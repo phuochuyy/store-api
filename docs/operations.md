@@ -86,7 +86,7 @@ docker compose -f docker-compose.prod.yml up -d
 It starts PostgreSQL, Redis and the web server, and migrates the database on start. It is not ready for real traffic:
 
 - The [Dockerfile](../Dockerfile) builds a development image that runs as root.
-- There is no Sidekiq worker, so jobs and emails are queued and never run. Unpaid orders do not expire, and a refund the gateway did not finish is not retried.
+- There is no Sidekiq worker, so jobs are queued and never run. Nobody gets a notification or an email, unpaid orders do not expire, and a refund the gateway did not finish is not retried.
 - Online payments are refused for a gateway without credentials.
 - Emails are dropped until `SMTP_ADDRESS` is set.
 
@@ -152,7 +152,7 @@ SENTRY_DSN=http://57043a9157043a9157043a9157043a91@localhost:8000/1
 
 Start the [monitoring services](#services), then open the dashboard on <http://localhost:3001>. No sign-in is needed. Prometheus reads `/metrics` from Rails on port 3000, on Linux without further settings. Docker Desktop needs host networking turned on.
 
-- **What is counted** is in [lib/metrics](../lib/metrics/): requests by action and status, time in the database, refused requests, orders and payments, jobs, web threads and database connections.
+- **What is counted** is in [lib/metrics](../lib/metrics/): requests by action and status, time in the database, refused requests, orders and payments, jobs, waiting domain events, web threads and database connections.
 - **Requests are counted in the memory of each web process.** With several Puma workers, each scrape would only see one of them. Orders and payments are counted in Redis, because many of them change in Sidekiq.
 - **Alerts** are in [alerts.yml](../docker/prometheus/alerts.yml) and show on <http://localhost:9090/alerts>. Nothing sends them to anybody yet.
 - **To change the dashboard,** edit it in Grafana, export its JSON and save it over its file in [dashboards](../docker/grafana/dashboards/).
@@ -219,9 +219,13 @@ Sidekiq runs them; [schedule.yml](../config/schedule.yml) holds the cron schedul
 | `ExpireUnpaidOrdersJob` | Every 5 minutes |
 | `RetryPendingRefundsJob` | Every 10 minutes |
 | `AbandonedCartJob` | 10:00 daily |
+| `RelayDomainEventsJob` | After each [domain event](architecture.md#domain-events), and every minute |
+| `DomainEventCleanupJob` | 04:00 daily |
 | `StockAlertNotificationJob` | When a stock alert is raised |
 
 Emails and search reindexing are jobs too.
+
+**When notifications are missing:** the alert `EventsWait` means that events are not passed on, so check Redis and Sidekiq. If events do not wait, the listener fails: look for `DeliverDomainEventJob` in the [errors](#errors) and among the retries. Both catch up on their own once the cause is gone.
 
 ## CI
 

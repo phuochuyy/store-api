@@ -17,7 +17,7 @@ module Orders
           process_order_items(order, order_items_params) if order_items_params.present?
 
           order.update_total_amount
-          Notifier.placed(order) if notify
+          Events.publish('order_placed', order) if notify
 
           build_success_response(order)
         end

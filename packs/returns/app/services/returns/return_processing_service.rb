@@ -52,7 +52,7 @@ module Returns
       def approve(return_request, admin_notes: nil)
         return_request.with_lock do
           return_request.approve!(admin_notes: admin_notes).tap do |approved|
-            Orders::Notifier.return_approved(return_request) if approved
+            publish('return_approved', return_request) if approved
           end
         end
       end
@@ -61,7 +61,7 @@ module Returns
       def reject(return_request, rejection_reason)
         return_request.with_lock do
           return_request.reject!(rejection_reason).tap do |rejected|
-            Orders::Notifier.return_rejected(return_request) if rejected
+            publish('return_rejected', return_request) if rejected
           end
         end
       end
@@ -90,7 +90,7 @@ module Returns
 
           # Mark as completed
           return_request.complete!
-          Orders::Notifier.return_completed(return_request)
+          publish('return_completed', return_request)
         end
         return { success: false, error: 'Return request must be approved' } unless settlement
 
@@ -107,6 +107,11 @@ module Returns
       end
 
       private
+
+      def publish(name, return_request)
+        Orders::Events.publish(name, return_request.order,
+                               return_request: return_request.slice(:id, :rejection_reason))
+      end
 
       def validate_order_for_return(order)
         # Check if order is eligible for return (typically within 30 days)

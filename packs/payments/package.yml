@@ -3,5 +3,4 @@ dependencies:
   - '.'
   - 'packs/accounts'
   - 'packs/invoices'
-  - 'packs/notifications'
   - 'packs/ordering'

@@ -70,7 +70,7 @@ module Payments
       def record_outcome(refund)
         refund.payment.reload.update_refund_status!
         Invoices::CreditNoteService.follow(refund)
-        refund.succeeded? ? Orders::Notifier.refunded(refund) : Orders::Notifier.refund_failed(refund)
+        Orders::Events.publish("refund_#{refund.status}", refund.payment.order, refund: refund.for_event)
       end
 
       def check_same_amount!(refund, amount)

@@ -53,7 +53,7 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 ## Phase 4 · Towards services
 
 1. **Modules first.** Done: [packages](architecture.md#packages) along the domains, enforced by `packwerk` in CI.
-2. **Domain events** instead of callbacks and direct calls. Events are written to an outbox table in the same transaction as the data, and a job publishes them.
+2. **Domain events.** Done for orders, payments and returns: an [outbox](architecture.md#domain-events), and a job that passes the events on. The cart reminder, stock alerts and reviews still create their notifications directly.
 3. **Notifications** become the first separate service, because they are the least [coupled](domains.md#coupling). Search comes next.
 4. **Orders and stock** stay together. Only the design for splitting them is written down.
 
