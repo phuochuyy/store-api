@@ -12,6 +12,7 @@ A log of bugs found while working on the project. The code, specs and commits re
 ## Open
 
 - **KI-056, Low.** `POST /api/v1/auth/register` also accepts the fields inside a `user` object, but always answers 400 to it: `params.expect(user: [permitted_params])` in `AuthController#user_params` asks for a list of users. The documented form, without `user`, works.
+- **KI-060, Medium.** A visitor who has not signed in can list and search products, but gets 401 for their variants and reviews, and for brands and categories. A shop cannot show its menu or the prices of the variants to guests. Their controllers need `skip_before_action :authenticate_user!` for reading, and `ReviewsController` must then cope without `current_user`.
 
 To add one, take the next number and describe here where the bug is, how to reproduce it and what it causes. Once it is fixed, move it to the table below. Keep the row: its number is used elsewhere.
 
@@ -87,3 +88,4 @@ The cause and the fix are described in the pull request, or in the history of th
 | KI-055 | Medium | The log holds the email address of everybody who signs up or in, and of failed attempts | #133 |
 | KI-057 | High | Error tracking never hears of a 500, nor of an exception a service turns into an answer | #135 |
 | KI-058 | Medium | A service that rescues an unexpected exception shows its message to the client, such as SQL or the address of the database | #136 |
+| KI-059 | Medium | The product search reads every product, seven times with facets: a quarter of a second for 10,000 products | #137 |

@@ -8,13 +8,17 @@ groups:
         annotations:
           summary: Prometheus cannot reach the API.
 
-      - alert: ManyErrors
+      # The objective is 99.9 % over two weeks. The last hour shows that it matters, the last 5 minutes that it
+      # still goes on. At least 5 errors, or a single one would raise the alert in a quiet night.
+      - alert: ErrorBudgetBurns
         expr: |
-          sum(rate(http_request_duration_seconds_count{status=~"5.."}[5m]))
-            / sum(rate(http_request_duration_seconds_count[5m])) > 0.05
-        for: 5m
+          sum(rate(http_request_duration_seconds_count{status=~"5.."}[1h]))
+            / sum(rate(http_request_duration_seconds_count[1h])) > 14 * 0.001
+          and sum(rate(http_request_duration_seconds_count{status=~"5.."}[5m]))
+            / sum(rate(http_request_duration_seconds_count[5m])) > 14 * 0.001
+          and sum(increase(http_request_duration_seconds_count{status=~"5.."}[1h])) > 5
         annotations:
-          summary: '{{ $value | humanizePercentage }} of the requests end in a 5xx.'
+          summary: '{{ $value | humanizePercentage }} of the requests end in a 5xx. At this rate, one day uses up the errors allowed for two weeks.'
 
       - alert: SlowRequests
         expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 0.3
