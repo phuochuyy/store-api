@@ -39,7 +39,7 @@ class PaymentMethod < ApplicationRecord
     paypal: 'paypal',
     bank_transfer: 'bank_transfer',
     cash_on_delivery: 'cash_on_delivery'
-  }
+  }, validate: { allow_nil: true } # its presence is checked above
 
   scope :active, -> { where(is_active: true) }
   scope :offline, -> { where(gateway_type: OFFLINE_GATEWAY_TYPES) }

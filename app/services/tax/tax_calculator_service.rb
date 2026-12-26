@@ -34,8 +34,7 @@ module Tax
           tax_breakdown: breakdown.select { |line| line[:tax_amount].positive? }
         }
       rescue StandardError => e
-        ErrorReport.call(e, 'Tax calculation error')
-        { success: false, error: 'Failed to calculate tax', details: e.message }
+        ErrorReport.answer(e, 'Failed to calculate tax')
       end
 
       private

@@ -28,9 +28,7 @@ module Orders
 
         { success: true, message: 'Order confirmed successfully' }
       rescue StandardError => e
-        ErrorReport.call(e, 'Order confirmation error')
-
-        { success: false, error: 'Failed to confirm order', details: e.message }
+        ErrorReport.answer(e, 'Failed to confirm order')
       end
 
       private
