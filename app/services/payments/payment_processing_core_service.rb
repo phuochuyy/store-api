@@ -38,6 +38,18 @@ module Payments
         ask_and_settle(payment, Gateways.for(payment.payment_method))
       end
 
+      # Cancels an open payment at its gateway, then here.
+      # @return [Payment, nil] nil when it is too late, or the gateway did not answer
+      def withdraw(payment, reason:)
+        return unless Gateways.cancel(payment)
+
+        payment.order.with_lock do
+          payment.reload
+          payment.mark_as_cancelled!(reason: reason) if payment.open?
+        end
+        payment
+      end
+
       private
 
       def check_payable!(order, payment_method)
@@ -48,12 +60,9 @@ module Payments
       # The gateway is asked first: if it is too late to cancel, the customer has just paid.
       def withdraw_other_payments(order, payment_method)
         order.payments.open_online.reject { |payment| reusable?(payment, order, payment_method) }.each do |payment|
-          raise Error, 'A payment for this order is already being processed' unless Gateways.cancel(payment)
+          next if withdraw(payment, reason: 'Replaced by another payment')
 
-          order.with_lock do
-            payment.reload
-            payment.mark_as_cancelled!(reason: 'Replaced by another payment') if payment.open?
-          end
+          raise Error, 'A payment for this order is already being processed'
         end
       end
 

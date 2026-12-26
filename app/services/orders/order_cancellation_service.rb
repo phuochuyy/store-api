@@ -12,11 +12,27 @@ module Orders
         return { success: false, error: 'Order not found' } unless order
         return { success: false, error: 'User not found' } unless cancelled_by
 
+        cancel(order, cancelled_by, reason)
+      end
+
+      # Cancels an order that was not paid in time, unless that has changed meanwhile.
+      # @return [Hash] Result with success status and details
+      def expire_order(order)
+        cancel(order, nil, 'It was not paid in time') do
+          { success: false, error: 'Order has not expired' } unless OrderExpiryService.expired.exists?(order.id)
+        end
+      end
+
+      private
+
+      # @param cancelled_by [User, nil] nil when nobody did, because the order expired
+      # @yieldreturn [Hash, nil] Under the order's lock: a reason to leave the order alone
+      def cancel(order, cancelled_by, reason)
         # Stock and the discount's use go back with the cancellation, or none do. The order is locked, so
         # that two requests sent together cannot give them back twice.
         validation_result = settlement = nil
         order.with_lock do
-          validation_result = validate_order_for_cancellation(order)
+          validation_result = (yield if block_given?) || validate_order_for_cancellation(order)
           next unless validation_result[:success]
 
           restore_stock_quantities(order)
@@ -32,7 +48,8 @@ module Orders
           create_cancellation_notification(order, cancelled_by, reason)
 
           # Log the cancellation action
-          Rails.logger.info "Order #{order.id} cancelled by user #{cancelled_by.id}. Reason: #{reason}"
+          by = cancelled_by ? "user #{cancelled_by.id}" : 'the expiry job'
+          Rails.logger.info "Order #{order.id} cancelled by #{by}. Reason: #{reason}"
         end
 
         return validation_result unless settlement
@@ -48,8 +65,6 @@ module Orders
 
         { success: false, error: 'Failed to cancel order', details: e.message }
       end
-
-      private
 
       # @param order [Order] The order to validate
       # @return [Hash] Validation result
@@ -85,42 +100,27 @@ module Orders
         end
       end
 
+      # The administrators only hear of orders that somebody cancelled: many customers never pay.
       # @param order [Order] The cancelled order
-      # @param cancelled_by [User] The user who cancelled the order
+      # @param cancelled_by [User, nil] The user who cancelled the order
       # @param reason [String] Reason for cancellation
       def create_cancellation_notification(order, cancelled_by, reason)
+        details = { order_id: order.id, cancelled_by: cancelled_by&.name, cancelled_at: Time.current.iso8601,
+                    reason: reason }
+        because = " Reason: #{reason}" if reason
         if order.user
           Notification.create!(
-            user: order.user,
-            notification_type: 'order_cancelled',
-            title: 'Order Cancelled',
-            message: "Your order ##{order.id} has been cancelled.#{" Reason: #{reason}" if reason}",
-            metadata: {
-              order_id: order.id,
-              cancelled_by: cancelled_by.name,
-              cancelled_at: Time.current.iso8601,
-              reason: reason
-            }
+            user: order.user, notification_type: 'order_cancelled', title: 'Order Cancelled',
+            message: "Your order ##{order.id} has been cancelled.#{because}", metadata: details
           )
         end
+        return unless cancelled_by
 
-        admin_users = User.where(role: 'admin')
-        admin_users.each do |admin|
-          next if admin.id == cancelled_by.id # Don't notify the person who cancelled
-
+        User.where(role: 'admin').where.not(id: cancelled_by.id).find_each do |admin|
           Notification.create!(
-            user: admin,
-            notification_type: 'order_cancelled_admin',
-            title: 'Order Cancelled',
-            message: "Order ##{order.id} has been cancelled by #{cancelled_by.name}.#{" Reason: #{reason}" if reason}",
-            metadata: {
-              order_id: order.id,
-              cancelled_by: cancelled_by.name,
-              cancelled_at: Time.current.iso8601,
-              reason: reason,
-              customer_name: order.customer_name,
-              total_amount: order.total_amount
-            }
+            user: admin, notification_type: 'order_cancelled_admin', title: 'Order Cancelled',
+            message: "Order ##{order.id} has been cancelled by #{cancelled_by.name}.#{because}",
+            metadata: details.merge(customer_name: order.customer_name, total_amount: order.total_amount)
           )
         end
       end

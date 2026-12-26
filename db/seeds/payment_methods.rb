@@ -49,18 +49,6 @@ payment_methods_data = [
       delivery_fee: 5.00,
       instructions: 'Payment will be collected upon delivery'
     }
-  },
-  {
-    name: 'Digital Wallet',
-    description: 'Pay with your digital wallet',
-    gateway_type: 'wallet',
-    processing_fee_percentage: 1.5,
-    processing_fee_fixed: 0.25,
-    gateway_config: {
-      wallet_provider: 'generic',
-      api_key: 'wallet_api_key_123',
-      api_secret: 'wallet_api_secret_123'
-    }
   }
 ]
 

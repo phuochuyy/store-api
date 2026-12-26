@@ -13,7 +13,7 @@ payment_methods:
         required: false
         schema:
           type: string
-          enum: [stripe, paypal, bank_transfer, cash_on_delivery, wallet]
+          enum: [stripe, paypal, bank_transfer, cash_on_delivery]
     responses:
       '200':
         description: Payment methods retrieved successfully

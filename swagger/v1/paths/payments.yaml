@@ -69,9 +69,6 @@ payments:
       PayPal's webhook does. Without PayPal credentials the payment is simulated.
 
 
-      **wallet**: simulated. The payment is completed and the order paid at once.
-
-
       **cash_on_delivery, bank_transfer**: paid outside the app. The payment stays pending and the order
       unpaid until an admin confirms the money arrived with POST /api/v1/payments/{id}/confirm.
 
