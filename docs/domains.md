@@ -17,7 +17,7 @@ Each domain is a [package](architecture.md#packages) in [packs/](../packs/).
 | **pricing** | `Discount`, `Coupon`, `Promotion` | `discounts/` | |
 | **shipping**, **tax** | `ShippingZone`, `ShippingMethod`, `ShippingZoneMethod`, `TaxRate` | `shipping/`, `tax/` | An item takes its most specific tax rate: category, then those [above it](#category-tree), then region, then country |
 | **returns** | `ReturnRequest`, `ReturnItem` | `returns/` | |
-| **notifications** | `Notification` | [notifier.rb](../packs/notifications/app/services/orders/notifier.rb) for orders, payments and returns; the others create their own | See [who is told what](#who-is-told-what) |
+| **notifications** | `Notification` | [order_updates.rb](../packs/notifications/app/services/notifications/order_updates.rb) for orders, payments and returns; the others create their own | See [who is told what](#who-is-told-what) |
 | **statistics** | None | None | Queries are in the [controller](../packs/statistics/app/controllers/api/v1/statistics_controller.rb). Revenue leaves out cancelled orders |
 
 ## Data model
@@ -221,8 +221,8 @@ stateDiagram-v2
 | Return approved, rejected or completed | Email and in-app | |
 | Cart left for a day | In-app, and email if they turned it on | |
 
-- [notifier.rb](../packs/notifications/app/services/orders/notifier.rb) sends all of these except the cart reminder; the words are in [en.yml](../config/locales/en.yml), under `order_updates`.
-- In-app notifications are saved in the transaction of the change. Emails are queued once it has committed, and one that cannot be queued is reported to Sentry without failing the change.
+- [order_updates.rb](../packs/notifications/app/services/notifications/order_updates.rb) sends all of these except the cart reminder; the words are in [en.yml](../config/locales/en.yml), under `order_updates`.
+- It listens for [domain events](architecture.md#domain-events), so both kinds arrive a moment after the change, and only while Sidekiq runs. Whatever was missed is sent once it is back.
 - Emails go to the order's address (`customer_email`), so an order without an account gets them too.
 - A cart gets one reminder ([reminder_service.rb](../packs/ordering/app/services/carts/reminder_service.rb)). It is not about an order, so the email needs `email_notifications_enabled`, off by default, in the profile.
 
@@ -237,6 +237,6 @@ What ties the domains together today, and would have to change to split the mono
 | Payment → order | Model callback | Medium: a domain event |
 | Cancellation and returns → payment | Direct call | Medium: a domain event |
 | Stock → alerts | Model callback | Medium |
-| Orders, payments, returns → notifications | One direct call each, to `Orders::Notifier` | Easy: the first candidate |
-| Stock, reviews → notifications | Direct `Notification.create!` | Easy |
+| Orders, payments, returns → notifications | [Domain events](architecture.md#domain-events) | Easy: the first candidate |
+| Stock, reviews, cart reminder → notifications | Direct `Notification.create!` | Easy: more events |
 | Product → search index | Background job | Easy: already asynchronous |

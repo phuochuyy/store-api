@@ -193,7 +193,7 @@ class Payment < ApplicationRecord
       order.update!(payment_status: new_order_payment_status)
       if newly_paid
         Invoices::InvoiceService.issue(order, self)
-        Orders::Notifier.paid(order)
+        Orders::Events.publish('order_paid', order)
       end
     end
     return unless completed?

@@ -45,6 +45,13 @@ RSpec.describe 'Metrics', type: :request do
     end
   end
 
+  it 'says how long the oldest event has waited to be passed on' do
+    expect(value('domain_events_waiting_seconds')).to eq(0)
+
+    DomainEvent.create!(name: 'order_paid', payload: {}, created_at: 10.minutes.ago)
+    expect(value('domain_events_waiting_seconds')).to be_within(5).of(600)
+  end
+
   describe 'requests' do
     it 'counts them by action and status, not by path' do
       products = create_list(:product, 2)

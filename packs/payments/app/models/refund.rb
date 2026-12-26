@@ -16,6 +16,11 @@ class Refund < ApplicationRecord
 
   enum :status, { pending: 'pending', succeeded: 'succeeded', failed: 'failed' }
 
+  # What a DomainEvent says of it.
+  def for_event
+    slice(:id, :payment_id, :amount, :failure_reason)
+  end
+
   private
 
   def order_of_history

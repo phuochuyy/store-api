@@ -2,7 +2,7 @@ require 'rails_helper'
 
 # What the customer and the administrators are told about an order: by email and in the app.
 RSpec.describe 'Order emails and notifications', type: :request do
-  include ActiveJob::TestHelper
+  include JobHelper
 
   let(:customer) { create(:user, email: 'account@example.com') }
   let(:admin) { create(:user, :admin, name: 'Ann') }
@@ -32,6 +32,7 @@ RSpec.describe 'Order emails and notifications', type: :request do
 
   # Runs the block, and returns the emails it caused.
   def emails(&)
+    run_jobs
     before = ActionMailer::Base.deliveries.size
     perform_enqueued_jobs(&)
     ActionMailer::Base.deliveries.drop(before)
@@ -84,22 +85,22 @@ RSpec.describe 'Order emails and notifications', type: :request do
       expect(emails { checkout }).to be_empty
       expect(response).to have_http_status(:internal_server_error)
       expect(Order.count).to eq(0)
-      expect(Notification.count).to eq(0)
+      expect(DomainEvent.count).to eq(0)
     end
 
-    it 'places the order even when the email cannot be queued' do
-      allow(ActionMailer::MailDeliveryJob).to receive(:new).and_raise(RedisClient::CannotConnectError)
+    it 'places the order while Redis is down, and sends the email once it is back' do
+      allow(RelayDomainEventsJob).to receive(:perform_later).and_raise(RedisClient::CannotConnectError)
       allow(Sentry).to receive(:capture_exception)
-      checkout
 
+      expect(emails { checkout }).to be_empty
       expect(response).to have_http_status(:created)
-      expect(Order.sole).to be_pending
       expect(Sentry).to have_received(:capture_exception).with(an_instance_of(RedisClient::CannotConnectError))
+      expect(emails { RelayDomainEventsJob.perform_now }.sole.subject).to include('received')
     end
 
     it 'escapes what the customer typed' do
       order.update!(customer_name: '<b>Jane</b>')
-      email = emails { Orders::Notifier.placed(order) }.sole
+      email = emails { Orders::Events.publish('order_placed', order) }.sole
 
       expect(html(email)).to include('&lt;b&gt;Jane&lt;/b&gt;')
       expect(text(email)).to include('<b>Jane</b>')
@@ -162,6 +163,7 @@ RSpec.describe 'Order emails and notifications', type: :request do
     it 'tells the administrators, not the customer, when a refund fails' do
       order
       payment = pay
+      run_jobs
       customer.notifications.delete_all
       allow_any_instance_of(Payments::Gateways::FakeGateway)
         .to receive(:refund).and_return({ status: 'failed', error: 'Card closed' })

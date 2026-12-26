@@ -35,6 +35,18 @@ remind_abandoned_carts:
   class: "AbandonedCartJob"
   queue: default
 
+# Pass on the domain events left behind while Redis was down (every minute)
+relay_domain_events:
+  cron: "* * * * *"
+  class: "RelayDomainEventsJob"
+  queue: default
+
+# Delete the domain events of more than 30 days ago (daily at 4 AM)
+cleanup_domain_events:
+  cron: "0 4 * * *"
+  class: "DomainEventCleanupJob"
+  queue: default
+
 # Example: Send daily reports (daily at 8 AM)
 # daily_reports:
 #   cron: "0 8 * * *"

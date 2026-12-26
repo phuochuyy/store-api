@@ -26,7 +26,8 @@ module Orders
             delivery_signature: delivery_signature
           )
 
-          Notifier.delivered(order, by: delivered_by)
+          Events.publish('order_delivered', order, by: delivered_by, delivered_at: order.delivered_at,
+                                                   delivery_notes: delivery_notes)
 
           # Log the delivery action
           Rails.logger.info "Order #{order.id} delivered by user #{delivered_by.id}. Notes: #{delivery_notes}"

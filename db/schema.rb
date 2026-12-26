@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000010) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000011) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -151,6 +151,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000010) do
     t.index ["discount_type"], name: "index_discounts_on_discount_type"
     t.index ["is_active"], name: "index_discounts_on_is_active"
     t.index ["start_date", "end_date"], name: "index_discounts_on_start_date_and_end_date"
+  end
+
+  create_table "domain_event_deliveries", force: :cascade do |t|
+    t.bigint "domain_event_id", null: false
+    t.string "subscriber", null: false
+    t.datetime "created_at", null: false
+    t.index ["domain_event_id", "subscriber"], name: "index_domain_event_deliveries_once", unique: true
+  end
+
+  create_table "domain_events", force: :cascade do |t|
+    t.string "name", null: false
+    t.jsonb "payload", null: false
+    t.string "request_id"
+    t.datetime "created_at", null: false
+    t.datetime "published_at"
+    t.index ["id"], name: "index_domain_events_waiting", where: "(published_at IS NULL)"
+    t.index ["published_at"], name: "index_domain_events_on_published_at"
   end
 
   create_table "idempotency_keys", force: :cascade do |t|
@@ -692,6 +709,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000010) do
   add_foreign_key "coupons", "users"
   add_foreign_key "credit_notes", "invoices"
   add_foreign_key "credit_notes", "refunds"
+  add_foreign_key "domain_event_deliveries", "domain_events", on_delete: :cascade
   add_foreign_key "idempotency_keys", "users", on_delete: :cascade
   add_foreign_key "invoices", "orders"
   add_foreign_key "invoices", "payments"

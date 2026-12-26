@@ -28,7 +28,7 @@ module Checkout
                          discount_code: discount_code)
           place_order!(user, cart, address, quote).tap do |placed|
             cart.completed!
-            Orders::Notifier.placed(placed)
+            Orders::Events.publish('order_placed', placed)
           end
         end
         { success: true, order: order }

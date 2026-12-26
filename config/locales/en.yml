@@ -7,7 +7,7 @@ en:
       subject: "Email Verification - Store API"
       resend_subject: "Resend Email Verification - Store API"
   
-  # What Orders::Notifier says, in the app and in emails.
+  # What Notifications::OrderUpdates says, in the app and in emails.
   order_updates:
     order_placed:
       title: "Order #%{id} received"

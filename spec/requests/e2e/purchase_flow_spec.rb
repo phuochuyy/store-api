@@ -2,7 +2,7 @@ require 'rails_helper'
 
 # The whole purchase through the public API. Each step of phase E extends it.
 RSpec.describe 'Purchase flow', type: :request do
-  include ActiveJob::TestHelper
+  include JobHelper
 
   let(:customer) { create(:user) }
   let(:admin) { create(:user, :admin) }
@@ -47,7 +47,7 @@ RSpec.describe 'Purchase flow', type: :request do
     api(:post, "/orders/#{order.id}/deliver", as: admin)
     expect(order.reload).to have_attributes(status: 'delivered', payment_status: 'paid')
 
-    perform_enqueued_jobs
+    run_jobs
     expect(ActionMailer::Base.deliveries.last(4).map(&:subject))
       .to match([/received - /, /Payment received/, /shipped/, /delivered/])
 

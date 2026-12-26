@@ -354,10 +354,10 @@ RSpec.describe Api::V1::Orders::OrdersController, type: :controller do
         expect(order.confirmed_at).to be_present
       end
 
-      it 'creates notification' do
+      it 'publishes an event' do
         expect do
           post :confirm, params: { id: order.id }
-        end.to change(Notification, :count).by_at_least(1)
+        end.to change(DomainEvent.where(name: 'order_confirmed'), :count).by(1)
       end
     end
 
@@ -419,10 +419,10 @@ RSpec.describe Api::V1::Orders::OrdersController, type: :controller do
         expect(product.stock_quantity).to eq(initial_stock + 2)
       end
 
-      it 'creates notification' do
+      it 'publishes an event' do
         expect do
           post :cancel, params: { id: order.id, reason: 'Customer request' }
-        end.to change(Notification, :count).by_at_least(1)
+        end.to change(DomainEvent.where(name: 'order_cancelled'), :count).by(1)
       end
     end
 
@@ -467,14 +467,14 @@ RSpec.describe Api::V1::Orders::OrdersController, type: :controller do
         expect(order.carrier).to eq('FedEx')
       end
 
-      it 'creates notification' do
+      it 'publishes an event' do
         expect do
           post :ship, params: {
             id: order.id,
             tracking_number: 'TRACK123',
             carrier: 'FedEx'
           }
-        end.to change(Notification, :count).by_at_least(1)
+        end.to change(DomainEvent.where(name: 'order_shipped'), :count).by(1)
       end
     end
 
@@ -548,7 +548,7 @@ RSpec.describe Api::V1::Orders::OrdersController, type: :controller do
         expect(shipped_order.delivered_at).to be_present
       end
 
-      it 'creates notification' do
+      it 'publishes an event' do
         # Verify order is in shipped status before delivering
         expect(shipped_order.reload.status).to eq('shipped')
 
@@ -558,7 +558,7 @@ RSpec.describe Api::V1::Orders::OrdersController, type: :controller do
             delivery_notes: 'Delivered',
             delivery_signature: 'John Doe'
           }
-        end.to change(Notification, :count).by_at_least(1)
+        end.to change(DomainEvent.where(name: 'order_delivered'), :count).by(1)
       end
     end
 

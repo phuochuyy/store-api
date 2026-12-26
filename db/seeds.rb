@@ -8,6 +8,7 @@ if Rails.env.production? && ENV['SEED_DEMO_DATA'] != 'true'
 end
 
 # Clear existing data
+DomainEvent.delete_all
 # Destroy in order to respect foreign key constraints
 CreditNote.delete_all
 Invoice.delete_all

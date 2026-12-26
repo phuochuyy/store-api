@@ -30,7 +30,7 @@ module Payments
                                            processed_at: Time.current)
           payment.update_refund_status!
           Invoices::CreditNoteService.follow(refund)
-          Orders::Notifier.refunded(refund)
+          Orders::Events.publish('refund_succeeded', payment.order, refund: refund.for_event)
           true
         end
       end

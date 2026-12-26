@@ -5,6 +5,7 @@ module Metrics
       @registry = Prometheus::Client::Registry.new
       web_server
       database
+      outbox
       gauge(:redis_up, 'Whether Redis answers. The jobs and shop events need it', from_redis ? 1 : 0)
       @registry
     end
@@ -39,6 +40,14 @@ module Metrics
 
       gauge(:database_replica_used, 'Whether the catalog is read from the replica',
             Database::ReadReplica.usable? ? 1 : 0)
+    end
+
+    def outbox
+      oldest = DomainEvent.waiting.minimum(:created_at)
+      gauge(:domain_events_waiting_seconds, 'How long the oldest domain event has waited to be passed on',
+            oldest ? Time.current - oldest : 0)
+    rescue ActiveRecord::ActiveRecordError => e
+      Rails.logger.warn("[metrics] #{e.class}: #{e.message}")
     end
 
     def from_redis

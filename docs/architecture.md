@@ -13,7 +13,7 @@ flowchart LR
   S --> M[(Models / PostgreSQL)]
   M -.-> R[(Read replica<br/>optional)]
   CT --> SE[Serializer]
-  S -.->|perform_later| J[Sidekiq jobs]
+  S -.->|perform_later,<br/>events| J[Sidekiq jobs]
   S -.-> ES[(Elasticsearch<br/>optional)]
 ```
 
@@ -39,6 +39,25 @@ flowchart TD
 - **`package_todo.yml` lists the exceptions** from before the packages, mostly associations such as `User.has_many :orders`. Don't add to them. After removing one, run `bin/check-packages` and commit the shorter list; CI fails until you do.
 - **When a check fails,** first ask whether the code is in the right package. If it is, let the package that may see the other one make the call, instead of adding a dependency.
 - **It only sees constants and associations.** `order.payments` on an object passed from elsewhere goes unnoticed.
+
+## Domain events
+
+A package that wants to know what happened in another one listens for an event, so the other does not have to know it. The table `domain_events` is an outbox:
+
+```mermaid
+flowchart LR
+  S[Service] -->|same transaction| DB[(Order and<br/>domain_events)]
+  DB --> R[RelayDomainEventsJob<br/>after the commit, and every minute]
+  R --> D[DeliverDomainEventJob<br/>one for each listener]
+  D --> L[Notifications::OrderUpdates]
+```
+
+- **To publish,** call `DomainEvent.publish(name, payload)` in the transaction of the change, or `Orders::Events.publish` for anything about an order. The event exists exactly when the change does, also when Redis is down.
+- **To listen,** add a class with a `handle(event)` method to [domain_events.rb](../config/initializers/domain_events.rb).
+- **Put all that a listener needs in the payload.** It describes the moment of the event, and the listener may run later, or one day in another service.
+- **A listener that fails is tried again** for about three weeks, without holding up the others. What it writes to the database is saved once, because it shares a transaction with `domain_event_deliveries`. What it does elsewhere, such as queueing an email, can happen twice.
+- **The order is not guaranteed.** An event can arrive before an older one.
+- **Events are deleted after 30 days,** because they hold names and addresses.
 
 ## Layers
 
