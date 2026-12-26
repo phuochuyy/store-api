@@ -1,0 +1,51 @@
+# Replaces the databases with a backup. What happened in the shop since then is gone.
+#   aws s3 ls s3://<bucket>/
+#   ansible-playbook restore.yml -e backup=<name of a folder in the bucket>
+#
+# The server may write backups, but not read them. So the links to them are made here, with your credentials for AWS.
+- name: Bring back a backup
+  hosts: shop
+  become: true
+  vars:
+    restore_folder: /var/tmp/store-api-restore
+  tasks:
+    - name: Check the settings
+      ansible.builtin.assert:
+        that:
+          - backup is defined
+          - backup_settings.BACKUP_BUCKET is defined
+        fail_msg: "Give the name of the backup with -e backup=..., and BACKUP_BUCKET in backup_settings in the inventory."
+
+    - name: Make links that work for an hour
+      ansible.builtin.command: aws s3 presign s3://{{ backup_settings.BACKUP_BUCKET }}/{{ backup }}/{{ item }}.dump --expires-in 3600
+      environment:
+        AWS_REGION: "{{ backup_settings.AWS_REGION }}"
+        AWS_DEFAULT_REGION: "{{ backup_settings.AWS_REGION }}"
+      loop: [store_api_production, store_notifications_production]
+      register: restore_links
+      changed_when: false
+      delegate_to: localhost
+      become: false
+      no_log: true
+
+    - name: Restore
+      block:
+        - name: Make a folder for the backup
+          ansible.builtin.file: { path: "{{ restore_folder }}", state: directory, mode: "0700" }
+
+        - name: Get the backup, if there is one of this name
+          ansible.builtin.get_url:
+            url: "{{ item.stdout }}"
+            dest: "{{ restore_folder }}/{{ item.item }}.dump"
+            mode: "0600"
+            force: true
+          loop: "{{ restore_links.results }}"
+          loop_control: { label: "{{ item.item }}" }
+          no_log: true
+
+        - name: Replace the databases
+          ansible.builtin.command: /opt/store-api/restore {{ restore_folder }}
+          changed_when: true
+      always:
+        - name: Remove the folder
+          ansible.builtin.file: { path: "{{ restore_folder }}", state: absent }

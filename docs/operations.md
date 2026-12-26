@@ -107,7 +107,7 @@ Before it is ready for real traffic:
 - DynamoDB Local is [made for development](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.UsageNotes.html). Set the `AWS_…` [variables](#environment-variables) to use the real one.
 - Online payments are refused for a gateway without credentials.
 - Emails are dropped until `SMTP_ADDRESS` is set.
-- Everything is on one machine, and nothing backs up the databases.
+- Everything is on one machine, and nothing backs up the databases. With [Ansible](#virtual-machine), it can make [backups](#backups).
 
 ### Images
 
@@ -174,7 +174,7 @@ ansible-playbook shop.yml -e version=<commit> # every new version, and every cha
 - **The secrets** are made on the server and stay in `/opt/store-api/secrets`. Keep a copy: without this file the playbook makes new ones, which do not fit the databases. Those in your inventory belong in Ansible Vault: `ansible-vault encrypt inventory.yml`
 - **On the server,** `docker compose ps` and `docker compose logs web` work in `/opt/store-api`, as root.
 - **Only ports 22, 80 and 443** serve anything. Customers reach it over IPv4 only, so the name must have no AAAA record.
-- **Nothing backs up the databases.**
+- **Nothing backs up the databases** until you set `backup_settings`: see [Backups](#backups).
 
 [deploy/packer](../deploy/packer/) makes an image of a machine after `machine.yml`, a qcow2 file for KVM and the clouds that accept one. It takes four minutes, and needs Packer, Ansible, and QEMU with KVM:
 
@@ -182,11 +182,34 @@ ansible-playbook shop.yml -e version=<commit> # every new version, and every cha
 cd deploy/packer && packer init . && packer build -only=qemu.machine .   # tmp/machine/store-api.qcow2
 ```
 
-It contains no password, key or secret. cloud-init sets up the user and the keys on the first start. To see whether the image and the playbooks work, `TAG=local bin/machine-check` runs the shop on a virtual machine with it, restarts that, and removes it. [machine.yml](../.github/workflows/machine.yml) does the same in CI when any of this changes.
+It contains no password, key or secret. cloud-init sets up the user and the keys on the first start. To see whether the image and the playbooks work, `TAG=local bin/machine-check` runs the shop on a virtual machine with it, restarts that, brings a lost shop back from a [backup](#backups), and removes it. [machine.yml](../.github/workflows/machine.yml) does the same in CI when any of this changes.
+
+### Backups
+
+On a server that [Ansible](#virtual-machine) set up, the databases of the store and of the notification service are copied to S3 every night at 3:00 UTC. Each copy is first restored into an empty database, and only saved if that works. This needs `backup_settings` in the inventory. The one that Terraform writes for a [server in AWS](#a-server-in-aws) has them; elsewhere, use the keys of a user with the policy in `backup_policy_arn`.
+
+To bring one back, on your machine, with the AWS CLI and credentials that may read the bucket:
+
+```bash
+aws s3 ls s3://<bucket>/                                      # the names of the backups
+cd deploy/ansible
+ansible-playbook restore.yml -e backup=2026-12-27T03-00-00Z   # asks nothing, and replaces the databases
+```
+
+After losing the server, make a new one, run `machine.yml` and `shop.yml` on it, then this.
+
+- **What happened since the backup is gone:** up to a day of orders. `backup_times: hourly` in the inventory loses less. Stripe and PayPal still know the payments since then, so compare them with the orders.
+- **When a backup cannot be read,** the shop is not touched. Otherwise it is off for about 15 seconds, longer with much data.
+- **Everybody is signed out,** and new ids start a million higher, so that no customer or payment gets the id of one that is gone.
+- **The databases that were replaced** stay on the server as `store_api_production_replaced` and `store_notifications_production_replaced` until the next restore.
+- **To notice when backups stop,** set `BACKUP_PING_URL` to a check of a service such as [healthchecks.io](https://healthchecks.io/). The backup calls it when it is done, and the service tells you when it hears nothing. On the server, `journalctl -u store-api-backup` says what went wrong.
+- **Before a risky update,** make one by hand on the server: `sudo systemctl start store-api-backup`
+- **The server can write backups, but not read or delete them.** They are kept for 30 days, and one that was written over for 30 more.
+- **Not in a backup:** uploaded files, unless they are in [S3](#aws), which keeps deleted ones for 30 days; waiting jobs; and the secrets, of which a new server makes its own.
 
 ### AWS
 
-[deploy/terraform](../deploy/terraform/) makes what the shop keeps in AWS: the DynamoDB table of the revoked tokens, an S3 bucket for uploaded files, and a policy that allows the store to use these two and nothing else. It can also make a [server](#a-server-in-aws).
+[deploy/terraform](../deploy/terraform/) makes what the shop keeps in AWS: the DynamoDB table of the revoked tokens, an S3 bucket for uploaded files, and a policy that allows the store to use these two and nothing else. It also makes a bucket for [backups](#backups). It can also make a [server](#a-server-in-aws).
 
 It needs Terraform, the credentials of an account in the environment, and a private bucket for its state, with versioning:
 
@@ -223,7 +246,7 @@ This makes one machine for the whole shop, with a network and a fixed address. I
 3. Let the name of the shop lead to the `address` that Terraform shows.
 4. Run the shop on it with [Ansible](#virtual-machine), without `machine.yml`. In `deploy/terraform`, `terraform output -raw inventory > ../ansible/inventory.yml` writes an inventory to start from.
 
-- **No key of AWS is on the server.** It has a role with the policy above. Every container on it can use that role, not only the store.
+- **No key of AWS is on the server.** It has a role with the policy above and the one for backups. Every container on it can use that role, not only the store.
 - **The databases are on the disk of the server,** so Terraform refuses to replace or remove it, and a newer image changes nothing. Update it in place; Debian's security updates install themselves.
 - **To remove it for good,** take `prevent_destroy` and `disable_api_termination` out of [server/main.tf](../deploy/terraform/server/main.tf), apply, and then remove `server`. Its disk is deleted with it.
 

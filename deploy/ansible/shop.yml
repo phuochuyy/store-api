@@ -97,3 +97,66 @@
       ansible.builtin.command: docker image prune --all --force
       register: shop_prune
       changed_when: "'Total reclaimed space: 0B' not in shop_prune.stdout"
+
+    - name: Install the scripts for backups
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "{{ shop_folder }}/{{ item }}"
+        mode: "0755"
+      loop: [backup, restore]
+
+    - name: Back up the databases every night
+      when: backup_settings is defined
+      block:
+        - name: Write the settings of the backups
+          ansible.builtin.copy:
+            dest: "{{ shop_folder }}/backup.env"
+            content: |
+              {% for name, value in backup_settings.items() %}
+              {{ name }}={{ value | string | quote }}
+              {% endfor %}
+            mode: "0600"
+          no_log: true
+          diff: false
+
+        - name: Describe the backup to systemd
+          ansible.builtin.copy:
+            dest: /etc/systemd/system/store-api-backup.service
+            content: |
+              [Unit]
+              Description=Copy the databases of the shop to S3
+              Requires=docker.service
+              After=docker.service network-online.target
+
+              [Service]
+              Type=oneshot
+              ExecStart={{ shop_folder }}/backup
+            mode: "0644"
+
+        - name: Describe when it runs
+          ansible.builtin.copy:
+            dest: /etc/systemd/system/store-api-backup.timer
+            content: |
+              [Unit]
+              Description=Back up the shop
+
+              [Timer]
+              OnCalendar={{ backup_times | default('*-*-* 03:00:00 UTC') }}
+              # Also after the machine was off at that time
+              Persistent=true
+
+              [Install]
+              WantedBy=timers.target
+            mode: "0644"
+
+        - name: Turn the backups on
+          ansible.builtin.systemd_service:
+            name: store-api-backup.timer
+            state: started
+            enabled: true
+            daemon_reload: true
+
+    - name: Warn that there are no backups
+      ansible.builtin.debug:
+        msg: Nothing backs up the databases. Set backup_settings in the inventory.
+      when: backup_settings is not defined

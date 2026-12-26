@@ -10,3 +10,11 @@ shop:
       HOST: shop.example.com
       # SMTP_ADDRESS: smtp.example.com
       # STRIPE_SECRET_KEY: sk_live_...
+    # Where the databases are copied to every night. Without it, nothing backs them up.
+    # backup_settings:
+    #   BACKUP_BUCKET: store-api-backups-123456789012
+    #   AWS_REGION: eu-central-1
+    #   AWS_ACCESS_KEY_ID: ... # not on a server in AWS that has a role
+    #   AWS_SECRET_ACCESS_KEY: ...
+    #   BACKUP_PING_URL: https://hc-ping.com/... # called after every backup
+    # backup_times: hourly # any OnCalendar of systemd

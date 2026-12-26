@@ -149,7 +149,7 @@ module "server" {
   count  = var.server == null ? 0 : 1
 
   name          = var.name
-  policy_arn    = aws_iam_policy.store.arn
+  policy_arns   = { store = aws_iam_policy.store.arn, backup = aws_iam_policy.backup.arn }
   ssh_key       = var.server.ssh_key
   ssh_from      = var.server.ssh_from
   instance_type = var.server.instance_type
@@ -185,6 +185,9 @@ output "inventory" {
         shop_settings = merge(local.environment, {
           HOST = var.server.host, AWS_ACCESS_KEY_ID = "", AWS_SECRET_ACCESS_KEY = ""
         })
+        backup_settings = {
+          BACKUP_BUCKET = aws_s3_bucket.backups.bucket, AWS_REGION = data.aws_region.current.region
+        }
       }
     }
   })

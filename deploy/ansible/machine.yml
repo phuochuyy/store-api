@@ -9,9 +9,9 @@
         fail_msg: This playbook is only for Debian 13.
 
     # They are Debian's own packages, so the updates below include them.
-    - name: Install Docker and automatic security updates
+    - name: Install Docker, automatic security updates and what the backups need
       ansible.builtin.apt:
-        name: [docker.io, docker-cli, docker-compose, unattended-upgrades]
+        name: [docker.io, docker-cli, docker-compose, unattended-upgrades, awscli, curl]
         install_recommends: false
         update_cache: true
         cache_valid_time: 3600
