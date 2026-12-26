@@ -1,55 +1,34 @@
-# Git
-.git
-.gitignore
-.gitattributes
+# What the image of the store does not need, and what must never be in it.
 
-# Documentation
-README.md
-docs/
-*.md
+# Secrets
+.env*
+config/application.yml
+config/master.key
+config/credentials/*.key
 
-# Docker
-docker-compose.yml
-docker-compose.prod.yml
-Dockerfile
-.dockerignore
-
-# Environment
-.env
-.env.*
-!.env.example
-
-# Logs
+# What the app writes: logs, uploads, caches
 log/*
+storage/*
 tmp/*
-*.log
-
-# Services with an image of their own
-services/
-
-# Dependencies
-node_modules/
-vendor/bundle
-
-# Test files
-spec/
-test/
 coverage/
 
-# IDE
+# Not used in production
+.git*
 .idea/
+.ruby-lsp*
 .vscode/
-*.swp
-*.swo
-*~
+.rspec
+.rubocop*
+docker/
+docs/
+load_tests/
+spec/
+vendor/bundle/
+**/*.md
+docker-compose*.yml
+Dockerfile
+.dockerignore
+Makefile*
 
-# OS
-.DS_Store
-Thumbs.db
-
-# Rails
-*.pid
-*.seed
-*.swo
-*.swp
-.sass-cache/
+# It has an image of its own
+services/

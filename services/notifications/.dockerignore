@@ -1,0 +1,8 @@
+.env*
+config/master.key
+log/*
+tmp/*
+spec/
+.rspec
+Dockerfile
+.dockerignore
