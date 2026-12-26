@@ -19,7 +19,7 @@ module Api
       result = Auth::TokenValidationService.authenticate(token)
       return render_error(result[:error], :unauthorized) unless result[:success]
 
-      @current_user = result[:user]
+      @current_user = Current.user = result[:user]
     end
 
     def current_user

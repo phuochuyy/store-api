@@ -891,6 +891,47 @@ Refund:
       nullable: true
       description: Admins only
 
+OrderEvent:
+  type: object
+  required: [id, event, from_state, to_state, details, created_at]
+  properties:
+    id:
+      type: integer
+      example: 1
+    event:
+      type: string
+      enum: [order_placed, order_confirmed, order_shipped, order_delivered, order_cancelled, payment_started, payment_completed, payment_failed, payment_cancelled, refund_succeeded, refund_failed, return_requested, return_approved, return_rejected, return_completed, return_cancelled, note]
+      description: "`note` and `refund_failed` are for admins only"
+      example: "order_shipped"
+    from_state:
+      type: string
+      nullable: true
+      description: "Status of the order, payment, refund or return before the event; null when it was created"
+      example: "confirmed"
+    to_state:
+      type: string
+      nullable: true
+      description: "Status after the event; null for a note"
+      example: "shipped"
+    details:
+      type: object
+      description: "What belongs to the event: a tracking number, a reason, an amount, the text of a note"
+      additionalProperties: true
+      example: {tracking_number: "TRK1", carrier: "UPS"}
+    created_at:
+      type: string
+      format: date-time
+    actor:
+      type: object
+      nullable: true
+      description: "Admins only. Who did it; null when the app did, after a webhook or in a job"
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+
 # Common schemas
 Pagination:
   type: object

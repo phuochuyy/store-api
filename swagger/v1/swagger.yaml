@@ -127,6 +127,10 @@ paths:
     "$ref": "./paths/orders.yaml#/remove_discount"
   "/api/v1/orders/{order_id}/items":
     "$ref": "./paths/orders.yaml#/order_items"
+  "/api/v1/orders/{order_id}/events":
+    "$ref": "./paths/orders.yaml#/order_events"
+  "/api/v1/orders/{order_id}/notes":
+    "$ref": "./paths/orders.yaml#/order_notes"
   "/api/v1/orders/items/{id}":
     "$ref": "./paths/orders.yaml#/order_item_by_id"
   "/api/v1/discounts":
@@ -352,6 +356,8 @@ components:
       "$ref": "./components/schemas.yaml#/Order"
     OrderItem:
       "$ref": "./components/schemas.yaml#/OrderItem"
+    OrderEvent:
+      "$ref": "./components/schemas.yaml#/OrderEvent"
     CheckoutQuote:
       "$ref": "./components/schemas.yaml#/CheckoutQuote"
     CheckoutWarning:

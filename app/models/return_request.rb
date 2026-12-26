@@ -21,6 +21,13 @@
 #  updated_at      :datetime         not null
 #
 class ReturnRequest < ApplicationRecord
+  include RecordsOrderHistory
+
+  ORDER_EVENTS = {
+    'pending' => 'return_requested', 'approved' => 'return_approved', 'rejected' => 'return_rejected',
+    'completed' => 'return_completed', 'cancelled' => 'return_cancelled'
+  }.freeze
+
   belongs_to :order
   belongs_to :user
   has_many :return_items, dependent: :destroy
@@ -108,6 +115,10 @@ class ReturnRequest < ApplicationRecord
   end
 
   private
+
+  def order_event_details
+    { return_request_id: id, reason: (rejection_reason if rejected?) }
+  end
 
   def set_requested_at
     self.requested_at ||= Time.current
