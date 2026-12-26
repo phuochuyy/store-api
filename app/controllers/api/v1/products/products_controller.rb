@@ -5,6 +5,7 @@ module Api
     module Products
       class ProductsController < Api::V1::BaseController
         skip_before_action :authenticate_user!, only: %i[index show search]
+        before_action :identify_user, only: %i[index show search]
         before_action :authenticate_user!,
                       only: %i[create update destroy upload_image remove_image add_to_wishlist remove_from_wishlist]
         before_action :set_product,
@@ -16,13 +17,14 @@ module Api
           filters = extract_filters
           pagination = extract_pagination
 
-          result = ::Products::ProductService.list_products(filters: filters, pagination: pagination)
+          result = ::Products::ProductService.list_products(filters: filters, pagination: pagination,
+                                                            viewer: current_user)
 
           render_success(result, 'Products retrieved successfully')
         end
 
         def show
-          result = ::Products::ProductService.find_product(@product.id)
+          result = ::Products::ProductService.find_product(@product.id, viewer: current_user)
           render_success(result, 'Product retrieved successfully')
         end
 
@@ -30,7 +32,8 @@ module Api
           filters = extract_filters
           pagination = extract_pagination
 
-          result = ::Products::ProductService.search_products(filters: filters, pagination: pagination)
+          result = ::Products::ProductService.search_products(filters: filters, pagination: pagination,
+                                                              viewer: current_user)
 
           render_success(result, 'Products search completed successfully')
         end
@@ -122,14 +125,15 @@ module Api
 
         private
 
+        # A draft or archived product answers 404 to customers, so its existence is not confirmed.
         def set_product
-          @product = Product.find_by(id: params[:id])
+          @product = policy_scope(Product).find_by(id: params[:id])
           render_error('Product not found', :not_found) unless @product
         end
 
         def product_params
           params.expect(product: %i[name description price stock_quantity brand_id category_id
-                                    specifications])
+                                    specifications status])
         end
 
         def extract_filters
@@ -139,7 +143,8 @@ module Api
             category_id: params[:category_id],
             min_price: params[:min_price],
             max_price: params[:max_price],
-            in_stock: params[:in_stock]
+            in_stock: params[:in_stock],
+            status: (params[:status] if current_user&.admin?)
           }.compact
         end
       end

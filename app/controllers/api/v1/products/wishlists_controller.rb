@@ -9,7 +9,7 @@ module Api
         before_action :set_product, only: %i[create]
 
         def index
-          @wishlists = current_user.product_wishlists.includes(product: { image_attachment: :blob })
+          @wishlists = current_user.product_wishlists.on_sale.includes(product: { image_attachment: :blob })
           @wishlists = paginate(@wishlists, page: params[:page], per_page: params[:per_page] || 20)
 
           data = {
@@ -47,12 +47,12 @@ module Api
         end
 
         def my_wishlist
-          @wishlists = current_user.product_wishlists.includes(product: { image_attachment: :blob })
+          @wishlists = current_user.product_wishlists.on_sale.includes(product: { image_attachment: :blob })
           @wishlists = paginate(@wishlists, page: params[:page], per_page: params[:per_page] || 20)
 
           data = {
             wishlists: @wishlists.map { |wishlist| wishlist_serializer(wishlist) },
-            total_count: current_user.product_wishlists.count
+            total_count: current_user.product_wishlists.on_sale.count
           }
 
           render_success(data, 'My wishlist retrieved successfully')
@@ -67,7 +67,7 @@ module Api
         end
 
         def set_product
-          @product = Product.find_by(id: params[:product_id])
+          @product = Product.active.find_by(id: params[:product_id])
         end
 
         def wishlist_serializer(wishlist)

@@ -881,6 +881,20 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Admins only; ignored for others, who only find active products",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "archived"
+              ]
+            }
           }
         ],
         "responses": {
@@ -1484,6 +1498,20 @@
             "required": false,
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Admins only; ignored for others, who only find active products",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "archived"
+              ]
             }
           }
         ],
@@ -17257,6 +17285,7 @@
           "id",
           "name",
           "description",
+          "status",
           "price",
           "stock_quantity",
           "in_stock",
@@ -17279,6 +17308,15 @@
           "description": {
             "type": "string",
             "example": "The most advanced iPhone"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ],
+            "description": "Customers only find active products. One in their cart can have another status since"
           },
           "price": {
             "type": "string",
@@ -17347,7 +17385,7 @@
         "properties": {
           "product": {
             "type": "object",
-            "description": "On create every field but specifications is required. On update, send only what changes.",
+            "description": "On create every field but specifications and status is required. On update, send only what changes.",
             "properties": {
               "name": {
                 "type": "string",
@@ -17375,6 +17413,16 @@
                 "type": "string",
                 "description": "A JSON object",
                 "example": "{\"storage\": \"256GB\"}"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "active",
+                  "archived"
+                ],
+                "default": "active",
+                "description": "Customers find and buy active products only"
               }
             }
           }
@@ -17988,7 +18036,8 @@
               "price_changed",
               "insufficient_stock",
               "variant_required",
-              "variant_unavailable"
+              "variant_unavailable",
+              "product_unavailable"
             ]
           },
           "message": {

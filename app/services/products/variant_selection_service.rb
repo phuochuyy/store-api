@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 module Products
-  # Which variant of a product is being bought, in a cart or in an order. A product with active
-  # variants must be bought as one of them: each has its own price and stock.
+  # Which variant of a product is being bought, in a cart or in an order. The product must be active,
+  # and one with active variants must be bought as one of them: each has its own price and stock.
   class VariantSelectionService
     # @return [Array(ProductVariant | nil, String | nil)] The variant and an error; both nil for a
     #   product sold without variants
     def self.resolve(product, product_variant_id)
+      return [nil, 'Product is not available'] unless product.active?
+
       if product_variant_id.blank?
         return [nil, 'Select a variant for this product'] if product.product_variants.active.exists?
 

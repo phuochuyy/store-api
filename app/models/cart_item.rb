@@ -27,7 +27,7 @@ class CartItem < ApplicationRecord
   validate :variant_belongs_to_product, if: -> { product_variant.present? }
 
   scope :for_sale, lambda {
-    lines = joins(:product).left_joins(:product_variant)
+    lines = joins(:product).merge(Product.active).left_joins(:product_variant)
     lines.where(product_variant_id: nil, products: { stock_quantity: 1.. })
          .or(lines.where(product_variants: { is_active: true, stock_quantity: 1.. }))
   }

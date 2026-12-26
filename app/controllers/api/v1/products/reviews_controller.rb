@@ -94,7 +94,7 @@ module Api
 
         # Customers see approved reviews only; admins can list another status, such as pending.
         def reviews_query
-          reviews = @product ? @product.product_reviews : ProductReview.all
+          reviews = ProductReview.where(product: @product || policy_scope(Product))
           reviews = reviews.includes(:user, :product).recent
           return reviews.where(status: params[:status]) if current_user.admin? && params[:status].present?
 
@@ -104,7 +104,7 @@ module Api
         def set_product
           return if params[:product_id].blank? && action_name == 'index'
 
-          @product = Product.find_by(id: params[:product_id])
+          @product = policy_scope(Product).find_by(id: params[:product_id])
           render_error('Product not found', :not_found) unless @product
         end
 
