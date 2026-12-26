@@ -44,6 +44,12 @@ groups:
         annotations:
           summary: A job in the queue {{ $labels.queue }} has waited for {{ $value | humanizeDuration }}.
 
+      - alert: EventsWait
+        expr: max(domain_events_waiting_seconds) > 300
+        for: 5m
+        annotations:
+          summary: An order, payment or return changed {{ $value | humanizeDuration }} ago, and nobody was told.
+
       - alert: RefundFailed
         expr: max(increase(shop_events_total{event="refund_failed"}[1h])) > 0
         annotations:

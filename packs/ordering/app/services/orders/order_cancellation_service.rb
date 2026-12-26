@@ -45,7 +45,7 @@ module Orders
             cancellation_reason: reason
           )
 
-          Notifier.cancelled(order, by: cancelled_by)
+          Events.publish('order_cancelled', order, by: cancelled_by, cancelled_at: order.cancelled_at, reason: reason)
 
           # Log the cancellation action
           by = cancelled_by ? "user #{cancelled_by.id}" : 'the expiry job'

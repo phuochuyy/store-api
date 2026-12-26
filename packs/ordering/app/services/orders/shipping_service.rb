@@ -26,7 +26,8 @@ module Orders
             carrier: carrier
           )
 
-          Notifier.shipped(order, by: shipped_by)
+          Events.publish('order_shipped', order, by: shipped_by, tracking_number: tracking_number, carrier: carrier,
+                                                 shipped_at: order.shipped_at)
 
           # Log the shipping action
           Rails.logger.info "Order #{order.id} shipped by user #{shipped_by.id}. " \

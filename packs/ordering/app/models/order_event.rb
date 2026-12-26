@@ -3,7 +3,7 @@
 # One line of an order's history. RecordsOrderHistory writes them as things change, and they never change
 # themselves. Without an actor, the app did it: a webhook or a job.
 class OrderEvent < ApplicationRecord
-  # Written for the shop. The customer is not told of a failed refund either (see Orders::Notifier).
+  # Written for the shop. The customer is not told of a failed refund either (see Notifications::OrderUpdates).
   INTERNAL = %w[note refund_failed].freeze
 
   belongs_to :order

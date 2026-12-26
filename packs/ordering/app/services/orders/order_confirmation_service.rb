@@ -19,7 +19,7 @@ module Orders
 
           order.update!(status: 'confirmed', confirmed_at: Time.current)
 
-          Notifier.confirmed(order, by: confirmed_by)
+          Events.publish('order_confirmed', order, by: confirmed_by, confirmed_at: order.confirmed_at)
 
           # Log the confirmation action
           Rails.logger.info "Order #{order.id} confirmed by user #{confirmed_by.id}"
