@@ -19,6 +19,14 @@ module Auth
         { success: false, error: 'Authentication failed' }
       end
 
+      # @return [User, nil] nil also while tokens cannot be checked
+      def identify(token)
+        authenticate(token)[:user]
+      rescue Auth::Jwt::RevokedTokens::Unavailable => e
+        ErrorReport.call(e, 'Tokens cannot be checked')
+        nil
+      end
+
       # +resource+ may be a record, a model class (e.g. `ProductVariant` for :create) or a
       # symbol naming a policy without a model (e.g. `:statistics`).
       # Fails closed: a missing policy or an error inside a policy denies access.
