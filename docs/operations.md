@@ -117,6 +117,44 @@ The store and the notification service have an image each ([Dockerfile](../Docke
 - **Settings and secrets come from the environment.** [.dockerignore](../.dockerignore) keeps the files that may hold secrets, such as `config/application.yml`, out of the image.
 - **To check them,** `bin/smoke-test` starts everything with an empty database, signs a customer up and removes it all again. CI does this before it pushes. Locally, build first: `TAG=local docker compose -f docker-compose.prod.yml build && TAG=local bin/smoke-test`
 
+### Kubernetes
+
+[deploy/chart](../deploy/chart/) is a Helm chart for the store, Sidekiq and the notification service. PostgreSQL, Redis and DynamoDB are not in it: they have to be there already.
+
+First make the Secret `store-api`. It can hold any [variable](#environment-variables) of the store, and needs these four:
+
+```bash
+kubectl -n store create secret generic store-api \
+  --from-literal=DATABASE_PASSWORD=... --from-literal=REDIS_URL=redis://:password@host:6379/0 \
+  --from-literal=SECRET_KEY_BASE=$(openssl rand -hex 64) --from-literal=NOTIFICATIONS_TOKEN=$(openssl rand -hex 32)
+```
+
+Then install the chart, and use the same command for every new version:
+
+```bash
+helm upgrade --install shop deploy/chart -n store -f my-values.yaml --set image.tag=<commit> --wait
+```
+
+[values.yaml](../deploy/chart/values.yaml) explains the settings. `host` and `database.host` have no default.
+
+- **Migrations run first,** as Jobs. If one fails, the upgrade stops and the old version goes on: `kubectl -n store logs job/shop-migrate` says why. The old version also works with the new tables for a while, so remove a column only once no running version uses it.
+- **The database user** has to be allowed to create databases, or `store_api_production` and `store_notifications_production` have to exist.
+- **After a change to the Secret,** restart what uses it: `kubectl -n store rollout restart deployment`
+- **Uploaded files** are on a volume that all web servers share. With more than one node, set `storage.accessMode` to `ReadWriteMany` and choose a storage class that offers it. Uninstalling the chart keeps the volume.
+- **Requests from outside** come through a [Gateway](https://gateway-api.sigs.k8s.io/), which also has to provide HTTPS. Name it in `gateway.name`.
+- **Only the store reaches the notification service,** if the network of the cluster enforces network policies.
+
+To try it on this machine, with [kind](https://kind.sigs.k8s.io/), kubectl and Helm installed (Linux only):
+
+```bash
+TAG=local docker compose -f docker-compose.prod.yml build
+bin/kind-cluster up      # again after a change: it upgrades
+bin/kind-cluster check   # signs a customer up
+bin/kind-cluster down
+```
+
+This adds the databases from [deploy/kind](../deploy/kind/), with passwords that everybody can read. The container `store-cloud-provider-kind`, which gives the Gateway its address, controls Docker on your machine while the cluster runs.
+
 ## Notification service
 
 [What it does](architecture.md#the-notification-service) is in the architecture. The first time:
@@ -292,6 +330,6 @@ Account emails and search reindexing are jobs too. The notification service has 
 
 ## CI
 
-[ci.yml](../.github/workflows/ci.yml) runs on every PR and every push to `main`: the specs, RuboCop, the security checks, then `bin/smoke-test` with new [images](#images). `bin/ci` runs the same checks locally, except the last one. From `main`, the images are then pushed.
+[ci.yml](../.github/workflows/ci.yml) runs on every PR and every push to `main`: the specs, RuboCop, the security checks, then new [images](#images), with `bin/smoke-test` and on [Kubernetes](#kubernetes). `bin/ci` runs the same checks locally, except those of the images. From `main`, the images are then pushed.
 
 **When `security` fails on every PR at once,** the cause is outside the PR: a gem got a new advisory, or a new Brakeman version came out (`bin/brakeman` insists on the latest). Update the gem in its own PR.

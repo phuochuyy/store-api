@@ -68,7 +68,7 @@ The [revoked tokens](architecture.md#authentication) are in DynamoDB: they are r
 ## Phase 6 · Containers and infrastructure as code
 
 1. **Images.** Done: [one each](operations.md#images) for the store and the notification service, a Sidekiq worker, and a push to GHCR from `main`.
-2. A Helm chart on kind.
+2. **Kubernetes.** Done: [a Helm chart](operations.md#kubernetes), which CI installs on kind.
 3. Terraform against LocalStack, a Packer image, and an Ansible playbook for a virtual machine.
 
 ## Not planned

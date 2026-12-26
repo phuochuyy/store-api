@@ -198,6 +198,19 @@ jobs:
         env:
           TAG: ci
 
+      - name: Do the same on Kubernetes
+        run: bin/kind-cluster up && bin/kind-cluster check
+        env:
+          TAG: ci
+
+      - name: Show what went wrong on Kubernetes
+        if: failure()
+        run: |
+          export KUBECONFIG=$PWD/tmp/kind.kubeconfig
+          kubectl -n store get pods,jobs,gateway || true
+          kubectl -n store get events --sort-by .lastTimestamp | tail -20 || true
+          kubectl -n store logs -l app.kubernetes.io/instance=shop --all-containers --prefix --tail 40 || true
+
   # A job of its own, because only this one may write packages.
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

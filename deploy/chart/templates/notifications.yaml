@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-notifications
+  labels: {{- include "store.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.notifications.replicas }}
+  selector:
+    matchLabels: &labels
+      {{- include "store.selector" . | nindent 6 }}
+      app.kubernetes.io/component: notifications
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      {{- include "store.pod" . | nindent 6 }}
+      containers:
+        - name: notifications
+          image: {{ include "store.notificationsImage" . }}
+          {{- include "store.container" . | nindent 10 }}
+          {{- include "store.notificationsEnv" . | nindent 10 }}
+          ports:
+            - { name: http, containerPort: 3400 }
+          startupProbe: &probe
+            httpGet: { path: /up, port: http }
+            periodSeconds: 2
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            <<: *probe
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            <<: *probe
+            periodSeconds: 10
+            failureThreshold: 6
+          resources: {{- toYaml .Values.notifications.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-notifications
+  labels: {{- include "store.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "store.selector" . | nindent 4 }}
+    app.kubernetes.io/component: notifications
+  ports:
+    - { name: http, port: 3400, targetPort: http }
+---
+# It believes whoever has the token, for every user, so only the store may reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-notifications
+  labels: {{- include "store.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "store.selector" . | nindent 6 }}
+      app.kubernetes.io/component: notifications
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "store.selector" . | nindent 14 }}
+            matchExpressions:
+              - { key: app.kubernetes.io/component, operator: In, values: [web, sidekiq] }
+      ports:
+        - { port: http }

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Uses a running shop as a customer would: bin/check-shop http://localhost:3000 [options of curl]
+# It signs somebody up, so it is for a shop that is thrown away afterwards.
+set -euo pipefail
+
+url=$1
+options=("${@:2}")
+api() {
+  curl -sS --fail-with-body --max-time 10 -H 'Content-Type: application/json' ${options[@]+"${options[@]}"} "$url$1" "${@:2}"
+}
+
+echo '- Sign up'
+token=$(api /api/v1/auth/register -d '{"name": "Smoke Test", "first_name": "Smoke", "last_name": "Test",
+  "email": "smoke-'$RANDOM$RANDOM'@example.com", "password": "password123", "password_confirmation": "password123"}' |
+  jq -er .data.token)
+
+echo '- The notification service answers'
+api /api/v1/notifications -H "Authorization: Bearer $token" | jq -e '.data.notifications == []' >/dev/null
+
+echo '- Sidekiq has done a job (the email to verify the address)'
+for _ in $(seq 20); do
+  done_jobs=$(api /health/all | grep -oP '"processed":\K\d+')
+  [ "$done_jobs" -gt 0 ] && break
+  sleep 0.5
+done
+[ "$done_jobs" -gt 0 ]
+
+echo '- Everything it needs is reachable'
+! api /health/all | grep FAILED
