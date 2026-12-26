@@ -264,7 +264,11 @@ cart_items:
     tags:
       - Shopping Cart
     summary: Add item to cart
-    description: Add a product to the shopping cart
+    description: >-
+      Add a product to the shopping cart. A product with active variants must be added with
+      `product_variant_id`; each variant is its own cart line, with its own price and stock.
+      Adding a line that is already in the cart raises its quantity. Returns 422 when the
+      line would hold more than the available stock.
     security:
       - bearerAuth: []
     parameters:
@@ -282,15 +286,24 @@ cart_items:
           schema:
             type: object
             required:
-              - product_id
-              - quantity
+              - cart_item
             properties:
-              product_id:
-                type: integer
-                example: 1
-              quantity:
-                type: integer
-                example: 2
+              cart_item:
+                type: object
+                required:
+                  - product_id
+                properties:
+                  product_id:
+                    type: integer
+                    example: 1
+                  product_variant_id:
+                    type: integer
+                    description: Required when the product has active variants
+                    example: 3
+                  quantity:
+                    type: integer
+                    default: 1
+                    example: 2
     responses:
       '201':
         description: Item added to cart successfully

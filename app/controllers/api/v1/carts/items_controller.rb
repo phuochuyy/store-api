@@ -28,7 +28,8 @@ module Api
           result = ::Carts::CartService.add_to_cart(
             @cart,
             cart_item_params[:product_id],
-            cart_item_params[:quantity] || 1
+            cart_item_params[:quantity] || 1,
+            product_variant_id: cart_item_params[:product_variant_id]
           )
 
           if result[:success]
@@ -44,7 +45,7 @@ module Api
         def update
           result = ::Carts::CartService.update_cart_item_quantity(
             @cart,
-            @cart_item.product_id,
+            @cart_item,
             cart_item_params[:quantity]
           )
 
@@ -59,19 +60,12 @@ module Api
         end
 
         def destroy
-          result = ::Carts::CartService.remove_from_cart(
-            @cart,
-            @cart_item.product_id
-          )
+          result = ::Carts::CartService.remove_from_cart(@cart, @cart_item)
 
-          if result[:success]
-            render_success({
-                             cart: result[:cart],
-                             cart_items: result[:cart_items]
-                           }, result[:message])
-          else
-            render_error(result[:error], :unprocessable_content)
-          end
+          render_success({
+                           cart: result[:cart],
+                           cart_items: result[:cart_items]
+                         }, result[:message])
         end
 
         private
@@ -93,7 +87,7 @@ module Api
         end
 
         def cart_item_params
-          params.expect(cart_item: %i[product_id quantity])
+          params.expect(cart_item: %i[product_id product_variant_id quantity])
         end
 
         def session_id

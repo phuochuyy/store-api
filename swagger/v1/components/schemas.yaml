@@ -191,6 +191,11 @@ CartItem:
     product_id:
       type: integer
       example: 1
+    product_variant_id:
+      type: integer
+      nullable: true
+      description: The chosen variant; null for a product without variants. Each variant is its own cart line.
+      example: 3
     quantity:
       type: integer
       example: 2

@@ -58,7 +58,7 @@ Ecommerce
 │   └── 3.7 Several warehouses, transfers ................. ❌
 │
 ├── 4. Cart and checkout
-│   ├── 4.1 A user's cart ................................. ✅
+│   ├── 4.1 A user's cart ................................. ✅ one line per variant (E1)
 │   ├── 4.2 Guest cart (by session) ....................... ✅ merged into the user's cart at login (/carts/merge)
 │   ├── 4.3 Turning the cart into an order ................ ❌ Cart is not linked to Order; the `completed` status is never set
 │   ├── 4.4 Abandoned-cart reminders ...................... ❌

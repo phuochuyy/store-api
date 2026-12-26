@@ -19,7 +19,8 @@ class ProductVariant < ApplicationRecord
   belongs_to :product
   has_many :variant_options, dependent: :destroy
   has_many :order_items, dependent: :nullify
-  has_many :cart_items, dependent: :nullify
+  # A cart line for a deleted variant cannot fall back to the bare product, which has its own price and stock.
+  has_many :cart_items, dependent: :destroy
 
   accepts_nested_attributes_for :variant_options, allow_destroy: true
 

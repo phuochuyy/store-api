@@ -34,50 +34,37 @@ class Cart < ApplicationRecord
     cart_items.sum(:quantity)
   end
 
+  # Summed in SQL: a loaded cart_items association goes stale when a line is saved through another object.
   def calculate_total_amount
-    total = cart_items.sum { |item| item.quantity * item.unit_price }
+    total = cart_items.sum('quantity * unit_price')
     update!(total_amount: total)
     total
   end
 
-  def add_product(product, quantity = 1)
-    cart_item = cart_items.find_by(product: product)
+  # One line per product and variant: the same product in another variant gets its own line.
+  def add_product(product, quantity = 1, variant: nil)
+    attempts = 0
+    begin
+      cart_item = item_for(product, variant)
 
-    if cart_item
-      cart_item.increment(:quantity, quantity)
-      cart_item.save!
-    else
-      cart_items.create!(
-        product: product,
-        quantity: quantity,
-        unit_price: product.price
-      )
+      if cart_item
+        cart_item.increment(:quantity, quantity)
+        cart_item.save!
+      else
+        create_line!(product, variant, quantity)
+      end
+    rescue ActiveRecord::RecordNotUnique
+      # A concurrent request created the same line first; add to it instead.
+      attempts += 1
+      retry if attempts == 1
+      raise
     end
 
     calculate_total_amount
   end
 
-  def remove_product?(product)
-    cart_item = cart_items.find_by(product: product)
-    return false unless cart_item
-
-    cart_item.destroy
-    calculate_total_amount
-    true
-  end
-
-  def update_product_quantity?(product, quantity)
-    cart_item = cart_items.find_by(product: product)
-    return false unless cart_item
-
-    if quantity <= 0
-      cart_item.destroy
-    else
-      cart_item.update!(quantity: quantity)
-    end
-
-    calculate_total_amount
-    true
+  def item_for(product, variant = nil)
+    cart_items.find_by(product: product, product_variant: variant)
   end
 
   def clear
@@ -96,6 +83,20 @@ class Cart < ApplicationRecord
   def self.find_or_create_for_session(session_id)
     find_or_create_by(session_id: session_id, status: 'active') do |cart|
       cart.session_id = session_id
+    end
+  end
+
+  private
+
+  # A savepoint, so a duplicate insert leaves a caller's transaction usable for the retry.
+  def create_line!(product, variant, quantity)
+    transaction(requires_new: true) do
+      cart_items.create!(
+        product: product,
+        product_variant: variant,
+        quantity: quantity,
+        unit_price: variant ? variant.price : product.price
+      )
     end
   end
 end
