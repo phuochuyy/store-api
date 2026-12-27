@@ -240,7 +240,7 @@ module Api
         permitted_params = %i[name first_name last_name email password password_confirmation]
         permitted_params << :role if current_user&.admin?
         if params[:user].present?
-          params.expect(user: [permitted_params])
+          params.expect(user: permitted_params)
         else
           params.permit(permitted_params)
         end
