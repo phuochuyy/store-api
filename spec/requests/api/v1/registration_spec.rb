@@ -46,10 +46,9 @@ RSpec.describe 'Registration', type: :request do
 
     it 'refuses a user that is not an object' do
       ['bob', ['bob'], [fields]].each do |user|
-        register({ user: })
+        expect { register({ user: }) }.not_to change(User, :count)
         expect(response).to have_http_status(:bad_request)
       end
-      expect(User.count).to eq(0)
     end
   end
 end
