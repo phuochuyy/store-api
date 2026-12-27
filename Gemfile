@@ -74,6 +74,10 @@ gem 'stripe', '~> 22.0'
 gem 'matrix' # Prawn 2.4 needs it and does not ask for it
 gem 'prawn', '~> 2.4'
 gem 'prawn-table', '~> 0.2.2'
+# ttfunk 1.8.0 describes embedded fonts wrongly, and Adobe Acrobat can then drop
+# accented letters (prawnpdf/ttfunk#123). Prawn 2.5.0 needs a ttfunk newer than
+# 1.7, so this keeps it out as well until ttfunk has a release with the fix.
+gem 'ttfunk', '~> 1.7', '!= 1.8.0'
 
 group :development, :test do
   # Testing

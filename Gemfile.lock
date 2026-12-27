@@ -592,6 +592,7 @@ DEPENDENCIES
   sidekiq-cron
   simplecov
   stripe (~> 22.0)
+  ttfunk (~> 1.7, != 1.8.0)
   tzinfo-data
   webmock
 
