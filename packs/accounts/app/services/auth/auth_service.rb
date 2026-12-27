@@ -5,8 +5,11 @@ module Auth
   # Integrates JWT and optional email verification.
   class AuthService
     class << self
-      # Login: find user by email (case-insensitive), verify password and optional email_verified; return tokens + user.
-      def login(email, password, device_id: nil, ip_address: nil, require_email_verification: false)
+      # Login: find user by email (case-insensitive), verify password and optional email_verified, and the second
+      # factor of an admin; return tokens + user (+ recovery_codes when that has just been set up).
+      # @param client [Hash] device_id: and ip_address:, which the tokens are tied to
+      def login(email, password, otp_code: nil, require_email_verification: false, **client)
+        ip_address = client[:ip_address]
         normalized_email = email.to_s.strip.downcase
         return { success: false, error: 'Email is required' } if normalized_email.blank?
         return { success: false, error: 'Password is required' } if password.blank?
@@ -33,20 +36,29 @@ module Auth
           }
         end
 
+        second_step = user.admin? ? TwoFactorService.sign_in(user, otp_code) : { success: true }
+        unless second_step[:success]
+          Rails.logger.info "Login of user: #{user.id} stopped at the second factor " \
+                            "(#{second_step[:reason]}) from IP: #{ip_address}"
+          return second_step
+        end
+
         Rails.logger.info "Successful login for user: #{user.id} from IP: #{ip_address}"
 
-        tokens = generate_tokens(user, device_id: device_id, ip_address: ip_address)
+        tokens = generate_tokens(user, **client)
         user_data = UserSerializer.new(user).as_json
 
         {
           success: true,
           message: 'Login successful',
           tokens: tokens,
-          user: user_data
+          user: user_data,
+          recovery_codes: second_step[:recovery_codes]
         }
       end
 
       # Register new user from user_params; send verification email if configured; return tokens + user (+ email_verification_required if unverified).
+      # An admin gets no tokens: they sign in themselves, and set up their second factor.
       def register(user_params, device_id: nil, ip_address: nil)
         user_params[:email] = user_params[:email].to_s.strip.downcase if user_params[:email].present?
 
@@ -61,7 +73,7 @@ module Auth
             ErrorReport.call(e, 'Failed to send verification email')
           end
 
-          tokens = generate_tokens(user, device_id: device_id, ip_address: ip_address)
+          tokens = user.admin? ? {} : generate_tokens(user, device_id: device_id, ip_address: ip_address)
           user_data = UserSerializer.new(user).as_json
 
           {

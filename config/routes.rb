@@ -14,6 +14,8 @@ Rails.application.routes.draw do
       get 'auth/verify_email', to: 'auth#verify_email'
       post 'auth/resend_verification', to: 'auth#resend_verification'
       post 'auth/revoke_all_tokens', to: 'auth#revoke_all_tokens'
+      post 'auth/two_factor/recovery_codes', to: 'two_factor#recovery_codes'
+      post 'auth/two_factor/reset', to: 'two_factor#reset'
 
       # Password reset
       post 'auth/password/reset', to: 'auth#password_reset'

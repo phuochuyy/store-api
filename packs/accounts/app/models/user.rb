@@ -26,6 +26,7 @@ class User < ApplicationRecord
     Cart.find_or_create_for_user(self)
   end
 
+  has_one :two_factor, dependent: :destroy
   has_many :user_addresses, dependent: :destroy
   has_many :password_reset_tokens, dependent: :destroy
   has_many :orders, dependent: :destroy
@@ -81,6 +82,11 @@ class User < ApplicationRecord
   # Display name: prefers full_name, then name, then the part before @ of email.
   def display_name
     full_name.presence || name.presence || email.split('@').first
+  end
+
+  # An admin needs a second factor. Without one no token of theirs is accepted, whoever gave it to them.
+  def two_factor_missing?
+    admin? && !two_factor&.enabled?
   end
 
   # Whether the user has verified their email (has email_verified_at).

@@ -54,6 +54,26 @@ Development needs none of them. `.env.example` and `application.yml.example` are
 | `BLOCKED_IPS` | none | Comma-separated addresses to refuse |
 | `SEED_DEMO_DATA` | none | `true` lets the demo seed run in production. **It deletes all existing data** and creates an admin with a known password |
 
+## Two-factor sign-in
+
+Admins sign in with their password and a code from an authenticator app, in development too. Customers only need their password. [How it works](architecture.md#authentication).
+
+1. Send `POST /api/v1/auth/login` with email and password. The answer is 403 and has `two_factor_setup.secret`.
+2. Add that secret to an authenticator app. Without one, this prints the current code:
+
+   ```bash
+   bundle exec ruby -rrotp -e 'puts ROTP::TOTP.new("THE_SECRET").now'
+   ```
+
+3. Send the request again with `otp_code`. Keep the `recovery_codes` in the answer: they are shown only once, and each replaces a code from the app one time.
+
+| Problem | What to do |
+|---|---|
+| New phone | `POST /api/v1/auth/two_factor/reset` with a code, then sign in and set it up again |
+| Phone lost | The same, with a recovery code to sign in and another one to reset |
+| Phone and recovery codes lost | On the server: `bin/rails two_factor:reset EMAIL=admin@example.com` |
+| `SECRET_KEY_BASE` changed, also by restoring a backup on a new server | Nobody can read the secrets any more, and admins get a 500 when they sign in. Run the same command for each of them |
+
 ## Stripe in test mode
 
 You need a Stripe account and the [Stripe CLI](https://docs.stripe.com/stripe-cli).
@@ -205,7 +225,7 @@ After losing the server, make a new one, run `machine.yml` and `shop.yml` on it,
 - **To notice when backups stop,** set `BACKUP_PING_URL` to a check of a service such as [healthchecks.io](https://healthchecks.io/). The backup calls it when it is done, and the service tells you when it hears nothing. On the server, `journalctl -u store-api-backup` says what went wrong.
 - **Before a risky update,** make one by hand on the server: `sudo systemctl start store-api-backup`
 - **The server can write backups, but not read or delete them.** They are kept for 30 days, and one that was written over for 30 more.
-- **Not in a backup:** uploaded files, unless they are in [S3](#aws), which keeps deleted ones for 30 days; waiting jobs; and the secrets, of which a new server makes its own.
+- **Not in a backup:** uploaded files, unless they are in [S3](#aws), which keeps deleted ones for 30 days; waiting jobs; and the secrets, of which a new server makes its own. So after restoring on a new server, run `two_factor:reset` [for each admin](#two-factor-sign-in).
 
 ### AWS
 

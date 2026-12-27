@@ -28,7 +28,7 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 | E5 | [Order history](domains.md#order-history) and [invoices](domains.md#invoices) | Done |
 | E6 | Catalog: [draft, active and archived products](domains.md#products-on-sale), [slugs and SEO fields](domains.md#slugs), a [category tree](domains.md#category-tree); nothing with products or orders can be deleted | Done |
 | E7 | [Discount codes](domains.md#discounts) with a limit for each customer | Done |
-| E8 | Two-factor sign-in for admins, who can refund money and read customers' data | An admin cannot sign in with the password alone |
+| E8 | [Two-factor sign-in](operations.md#two-factor-sign-in) for admins, who can refund money and read customers' data | Done |
 
 ### E3 · Real payments
 

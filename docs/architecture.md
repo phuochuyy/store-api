@@ -140,6 +140,11 @@ With `DATABASE_REPLICA_HOST` set, the catalog, the search and the statistics rea
 - **Revoked tokens** are in DynamoDB ([revoked_tokens.rb](../packs/accounts/app/services/auth/jwt/revoked_tokens.rb)), which only ever has to find one by its id. It deletes them once they have expired. Everything about orders and payments stays in PostgreSQL, because it changes several tables at once.
 - **When DynamoDB does not answer,** nobody knows whether a token was revoked, so it is not accepted. The answer is 503, not 401, so that clients keep their tokens and try again. Guests notice nothing, and whoever is signed in sees the products as a guest.
 - **Roles:** `admin` and `customer`.
+- **Admins need a second factor** ([two_factor_service.rb](../packs/accounts/app/services/auth/two_factor_service.rb)): a code from an authenticator app (TOTP), or a recovery code. `POST /auth/login` without one answers 403 with `two_factor_required`, and the client sends the same again with `otp_code`.
+  - **The first sign-in sets it up:** the 403 also has the secret for the app, and the first right code turns it on. Until then, whoever has the password can do this, so new admins should sign in soon.
+  - **No token of an admin works without it,** however they got it: from before, or from being a customer who became an admin.
+  - **A code works once,** and five wrong ones lock the second step for 15 minutes. Only tries with the right password count, so nobody else can lock an admin out.
+  - **In the database** the secret is encrypted with a key from `secret_key_base`, and the recovery codes are digests.
 
 ## Idempotency
 

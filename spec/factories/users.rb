@@ -8,7 +8,14 @@ FactoryBot.define do
     password_confirmation { 'password123' }
     role { 'customer' }
 
+    # No token of an admin works without a second factor.
     trait :admin do
+      role { 'admin' }
+      after(:create) { |user| create(:two_factor, user: user) }
+    end
+
+    # As after the first registration by another admin.
+    trait :admin_without_two_factor do
       role { 'admin' }
     end
 

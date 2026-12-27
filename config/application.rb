@@ -37,6 +37,9 @@ module StoreApi
     # image_processing gem and remove this line before calling `image.variant`.
     config.active_storage.variant_processor = :disabled
 
+    # Not a secret. The keys come from secret_key_base: see the models that call `encrypts`.
+    config.active_record.encryption.key_derivation_salt = 'store-api'
+
     # Set default URL options for general URL generation
     config.default_url_options = { host: 'localhost', port: 3000, protocol: 'http' }
 

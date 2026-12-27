@@ -101,7 +101,7 @@ module Auth
 
         # Signing out raises token_version, which ends every session at once.
         def current_session?(payload, user)
-          payload['token_version'] == user.token_version
+          payload['token_version'] == user.token_version && !user.two_factor_missing?
         end
       end
     end

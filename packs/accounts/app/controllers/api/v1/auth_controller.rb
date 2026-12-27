@@ -8,7 +8,10 @@ module Api
                                   refresh_token]
       before_action -> { authorize!(action_name, User) }, only: %i[revoke_all_tokens]
 
-      # POST /api/v1/auth/login — Login with email/password; returns token, refresh_token and user.
+      # The status of a sign-in that stopped at the second factor.
+      TWO_FACTOR_STATUS = { required: :forbidden, invalid: :unauthorized, locked: :too_many_requests }.freeze
+
+      # POST /api/v1/auth/login — Login with email/password, and otp_code for admins; returns token, refresh_token and user.
       def login
         email = params[:email]
         password = params[:password]
@@ -27,6 +30,7 @@ module Api
         result = Auth::AuthService.login(
           email,
           password,
+          otp_code: params[:otp_code],
           device_id: device_id,
           ip_address: request.remote_ip,
           require_email_verification: require_email_verification
@@ -34,10 +38,14 @@ module Api
 
         if result[:success]
           render_success({
-                           token: result[:tokens][:token],
-                           refresh_token: result[:tokens][:refresh_token],
-                           user: result[:user]
-                         }, 'Login successful')
+            token: result[:tokens][:token],
+            refresh_token: result[:tokens][:refresh_token],
+            user: result[:user],
+            recovery_codes: result[:recovery_codes]
+          }.compact, 'Login successful')
+        elsif result[:reason]
+          render json: { success: false, message: result[:error], two_factor_required: true,
+                         two_factor_setup: result[:setup] }.compact, status: TWO_FACTOR_STATUS.fetch(result[:reason])
         elsif result[:requires_verification]
           # Handle email verification requirement
           render json: {
@@ -69,11 +77,7 @@ module Api
         )
 
         if result[:success]
-          response_data = {
-            token: result[:tokens][:token],
-            refresh_token: result[:tokens][:refresh_token],
-            user: result[:user]
-          }
+          response_data = { **result[:tokens], user: result[:user] }
 
           # Include email verification info if needed
           if result[:email_verification_required]

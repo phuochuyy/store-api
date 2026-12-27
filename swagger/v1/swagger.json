@@ -177,7 +177,7 @@
           "Authentication"
         ],
         "summary": "Sign in",
-        "description": "Answers an access token, a refresh token and the user.",
+        "description": "Answers an access token, a refresh token and the user. An admin also needs a code from an authenticator app: without it the answer is 403 with two_factor_required, and the client sends everything again with otp_code. The first time, that answer has two_factor_setup, and the right code turns two-factor sign-in on.",
         "security": [],
         "parameters": [
           {
@@ -207,6 +207,11 @@
                   },
                   "password": {
                     "type": "string"
+                  },
+                  "otp_code": {
+                    "type": "string",
+                    "description": "Admins only. Six digits from the app, or a recovery code; each works once",
+                    "example": "123456"
                   }
                 }
               }
@@ -235,21 +240,31 @@
             }
           },
           "401": {
-            "description": "Wrong email or password (the same answer for both)",
+            "description": "Wrong email or password (the same answer for both), or a wrong two-factor code, with two_factor_required",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/LoginRefusedResponse"
                 }
               }
             }
           },
           "403": {
-            "description": "Email not verified, when REQUIRE_EMAIL_VERIFICATION is true",
+            "description": "An admin sent no two-factor code, or the email is not verified while REQUIRE_EMAIL_VERIFICATION is true",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/LoginRefusedResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Five wrong two-factor codes, for 15 minutes; or too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginRefusedResponse"
                 }
               }
             }
@@ -320,7 +335,7 @@
         },
         "responses": {
           "201": {
-            "description": "Account created and signed in",
+            "description": "Account created and signed in; without tokens when an admin creates an admin",
             "content": {
               "application/json": {
                 "schema": {
@@ -816,6 +831,206 @@
           },
           "503": {
             "description": "Tokens cannot be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/two_factor/recovery_codes": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Replace my recovery codes (admin)",
+        "description": "The old ones stop working.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "otp_code"
+                ],
+                "properties": {
+                  "otp_code": {
+                    "type": "string",
+                    "description": "Six digits from the app, or a recovery code",
+                    "example": "123456"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ten new codes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecoveryCodes"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Code missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Five wrong codes, for 15 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/two_factor/reset": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Move two-factor sign-in to another phone (admin)",
+        "description": "Forgets the authenticator app and signs out everywhere. The next sign-in sets up a new one.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "otp_code"
+                ],
+                "properties": {
+                  "otp_code": {
+                    "type": "string",
+                    "description": "Six digits from the app, or a recovery code",
+                    "example": "123456"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Removed and signed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Code missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Five wrong codes, for 15 minutes",
             "content": {
               "application/json": {
                 "schema": {
@@ -19536,10 +19751,9 @@
           "data": {
             "type": "object",
             "required": [
-              "token",
-              "refresh_token",
               "user"
             ],
+            "description": "The tokens are missing only when an admin registers another admin, who has to sign in",
             "properties": {
               "token": {
                 "type": "string",
@@ -19554,12 +19768,80 @@
               "email_verification_required": {
                 "type": "boolean",
                 "description": "Register only, when the new account must verify its email"
+              },
+              "recovery_codes": {
+                "type": "array",
+                "description": "Only for the sign-in that sets up two-factor sign-in. They cannot be read again",
+                "items": {
+                  "type": "string",
+                  "example": "ABCD-EFGH-2345-WXYZ"
+                }
               }
             }
           },
           "message": {
             "type": "string",
             "example": "Login successful"
+          }
+        }
+      },
+      "LoginRefusedResponse": {
+        "type": "object",
+        "required": [
+          "success",
+          "message"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "message": {
+            "type": "string",
+            "example": "Two-factor code required"
+          },
+          "requires_verification": {
+            "type": "boolean",
+            "description": "True when the email must be verified first"
+          },
+          "two_factor_required": {
+            "type": "boolean",
+            "description": "True when an admin must send otp_code too"
+          },
+          "two_factor_setup": {
+            "type": "object",
+            "description": "Until the admin has set it up. Add it to an authenticator app, then sign in with a code from it",
+            "required": [
+              "secret",
+              "otpauth_uri"
+            ],
+            "properties": {
+              "secret": {
+                "type": "string",
+                "description": "To type in, for an app without a camera. Another one each time",
+                "example": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
+              },
+              "otpauth_uri": {
+                "type": "string",
+                "description": "To show as a QR code",
+                "example": "otpauth://totp/Store%20API:admin%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Store%20API"
+              }
+            }
+          }
+        }
+      },
+      "RecoveryCodes": {
+        "type": "object",
+        "required": [
+          "recovery_codes"
+        ],
+        "properties": {
+          "recovery_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "ABCD-EFGH-2345-WXYZ"
+            }
           }
         }
       },

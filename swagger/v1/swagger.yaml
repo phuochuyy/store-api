@@ -83,6 +83,10 @@ paths:
     "$ref": "./paths/auth.yaml#/resend_verification"
   "/api/v1/auth/revoke_all_tokens":
     "$ref": "./paths/auth.yaml#/revoke_all_tokens"
+  "/api/v1/auth/two_factor/recovery_codes":
+    "$ref": "./paths/auth.yaml#/two_factor_recovery_codes"
+  "/api/v1/auth/two_factor/reset":
+    "$ref": "./paths/auth.yaml#/two_factor_reset"
   "/api/v1/products":
     "$ref": "./paths/products.yaml#/products"
   "/api/v1/products/{id}":
@@ -416,6 +420,10 @@ components:
       "$ref": "./components/schemas.yaml#/Pagination"
     AuthResponse:
       "$ref": "./components/schemas.yaml#/AuthResponse"
+    LoginRefusedResponse:
+      "$ref": "./components/schemas.yaml#/LoginRefusedResponse"
+    RecoveryCodes:
+      "$ref": "./components/schemas.yaml#/RecoveryCodes"
     AuthTokens:
       "$ref": "./components/schemas.yaml#/AuthTokens"
     ErrorResponse:

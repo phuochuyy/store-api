@@ -11,6 +11,7 @@ gem 'tzinfo-data', platforms: %i[windows jruby]
 # Authentication
 gem 'bcrypt', '~> 3.1.7'
 gem 'jwt'
+gem 'rotp', '~> 6.3' # The codes of authenticator apps
 
 # DynamoDB (for revoked tokens) and S3 (for uploaded files)
 gem 'aws-sdk-dynamodb', '~> 1.191', require: false
