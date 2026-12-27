@@ -124,6 +124,7 @@ Placing an order creates no payment.
 
 - A code is a discount's own code, or a single-use coupon of one ([redeemable_code.rb](../packs/pricing/app/services/discounts/redeemable_code.rb)). Answers show the code the customer typed, never the discount's own code behind a coupon.
 - Usage limits are taken with one conditional `UPDATE`, so concurrent orders cannot exceed them. Removing the code or cancelling the order gives the use back.
+- `usage_limit` counts all uses, `usage_limit_per_customer` those of one customer: their orders with the discount that are not cancelled, whether they used its own code or a coupon. Null means no limit.
 - Free shipping is stored as a discount equal to the shipping cost. Removing the code then restores the cost.
 - Codes, promotions and items can change only while the order is pending and unpaid, with no online payment under way (`Order#amount_editable?`).
 

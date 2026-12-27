@@ -299,18 +299,18 @@ class Order < ApplicationRecord
   # previous one back. If the new code has no use left, the rollback keeps the previous one.
   # Returns an error message, or nil.
   def switch_discount_to(redeemable, amount)
-    error = Discounts::RedeemableCode::LIMIT_REACHED
+    error = nil
     with_lock(requires_new: true) do
       next error = DISCOUNT_LOCKED_ERROR unless amount_editable?
 
       unless discount_id == redeemable.discount.id && discount_code == redeemable.code
         release_discount_use!
-        raise ActiveRecord::Rollback unless redeemable.claim!(self)
+        error = redeemable.claim!(self)
+        raise ActiveRecord::Rollback if error
       end
 
       update!(discount: redeemable.discount, discount_code: redeemable.code, discount_amount: amount)
       update_total_amount
-      error = nil
     end
     error
   end

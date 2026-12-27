@@ -8,6 +8,7 @@ module Discounts
   class RedeemableCode
     INVALID = 'Invalid discount code'
     LIMIT_REACHED = 'Discount usage limit reached'
+    CUSTOMER_LIMIT_REACHED = 'Discount usage limit per customer reached'
 
     attr_reader :discount, :coupon
 
@@ -17,16 +18,17 @@ module Discounts
     def self.find(code, user:, order: nil)
       code = code.to_s.strip.upcase
       discount = Discount.available.find_by(code: code)
-      return new(discount) if discount
+      return new(discount, user: user) if discount
 
       coupons = order ? Coupon.available.or(Coupon.used.where(order: order)) : Coupon.available
       coupon = coupons.usable_by(user).joins(:discount).merge(Discount.available).find_by(code: code)
-      new(coupon.discount, coupon) if coupon
+      new(coupon.discount, coupon, user: user) if coupon
     end
 
-    def initialize(discount, coupon = nil)
+    def initialize(discount, coupon = nil, user: nil)
       @discount = discount
       @coupon = coupon
+      @user = user
     end
 
     def code
@@ -42,14 +44,21 @@ module Discounts
       minimum = discount.minimum_amount
       return "Minimum order amount of $#{minimum} required" unless discount.meets_minimum_amount?(amount)
       return 'Discount does not apply to items in your order' unless discount.applies_to_items?(items)
+      return LIMIT_REACHED unless discount.within_usage_limit?
 
-      LIMIT_REACHED unless discount.within_usage_limit?
+      CUSTOMER_LIMIT_REACHED if discount.used_up_by?(@user)
     end
 
-    # Takes one use of the discount, and the coupon if there is one. When it returns false one of the
-    # two may already be taken, so the caller must roll back its transaction.
+    # Takes one use of the discount, and the coupon if there is one. Returns why it could not, or nil. The
+    # use may be taken even then, so the caller must roll back its transaction.
+    #
+    # claim_usage! locks the discount until that transaction ends. The customer's orders are counted after
+    # it, so of two orders placed at once, the second one sees the first.
     def claim!(order)
-      discount.claim_usage! && (coupon.nil? || coupon.redeem!(order))
+      return LIMIT_REACHED unless discount.claim_usage!
+      return CUSTOMER_LIMIT_REACHED if discount.used_up_by?(order.user, except: order)
+
+      LIMIT_REACHED unless coupon.nil? || coupon.redeem!(order)
     end
   end
 end
