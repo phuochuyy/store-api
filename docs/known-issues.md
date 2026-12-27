@@ -85,7 +85,7 @@ The cause and the fix are described in the pull request, or in the history of th
 | KI-053 | Low | About one run of the demo seed in twelve stops halfway, on a stock adjustment of 0 | #132 |
 | KI-054 | Low | The log line of a request has no `request_id` field, although the documentation says so | #133 |
 | KI-055 | Medium | The log holds the email address of everybody who signs up or in, and of failed attempts | #133 |
-| KI-056 | Low | Registration always answers 400 when the fields are inside a `user` object, which the API documentation allows, and 500 to a list of users | #152 |
+| KI-056 | Low | Registration always answers 400 when the fields are inside a `user` object, which the API documentation allows, and 500 to a list of users | #155 |
 | KI-057 | High | Error tracking never hears of a 500, nor of an exception a service turns into an answer | #135 |
 | KI-058 | Medium | A service that rescues an unexpected exception shows its message to the client, such as SQL or the address of the database | #136 |
 | KI-059 | Medium | The product search reads every product, seven times with facets: a quarter of a second for 10,000 products | #137 |
