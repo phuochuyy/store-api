@@ -27,6 +27,8 @@ Phases 2, 3 and 6 are independent. Phase 4 needs phase 3, and phase 5 needs phas
 | E4 | [Order emails](domains.md#who-is-told-what) and cart reminders | Done, except for sending through a real SMTP server |
 | E5 | [Order history](domains.md#order-history) and [invoices](domains.md#invoices) | Done |
 | E6 | Catalog: [draft, active and archived products](domains.md#products-on-sale), [slugs and SEO fields](domains.md#slugs), a [category tree](domains.md#category-tree); nothing with products or orders can be deleted | Done |
+| E7 | [Discount codes](domains.md#discounts) with a limit for each customer | Done |
+| E8 | Two-factor sign-in for admins, who can refund money and read customers' data | An admin cannot sign in with the password alone |
 
 ### E3 · Real payments
 
@@ -76,4 +78,4 @@ The [revoked tokens](architecture.md#authentication) are in DynamoDB: they are r
 
 ## Not planned
 
-Social login and 2FA, staff roles, customer-group prices, several currencies, gift cards and loyalty points, per-customer code limits, several warehouses, back-in-stock notifications, instalments, fraud checks, carrier integration, split shipments, exchanges, support tickets, SMS and push, CSV export, content pages.
+Social login, 2FA for customers, staff roles, customer-group prices, several currencies, gift cards and loyalty points, several warehouses, back-in-stock notifications, instalments, fraud checks, carrier integration, split shipments, exchanges, support tickets, SMS and push, CSV export, content pages.

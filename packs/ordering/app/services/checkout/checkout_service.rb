@@ -75,8 +75,8 @@ module Checkout
 
       # After the items: the order's total is checked on every item, and must not go below zero.
       def apply_amounts!(order, quote)
-        code = quote[:redeemable_code]
-        raise Error, Discounts::RedeemableCode::LIMIT_REACHED if code && !code.claim!(order)
+        refusal = quote[:redeemable_code]&.claim!(order)
+        raise Error, refusal if refusal
 
         order.update!(quote[:order_attributes])
         order.update_total_amount

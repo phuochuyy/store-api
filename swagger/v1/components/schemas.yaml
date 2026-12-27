@@ -655,6 +655,11 @@ Discount:
       type: integer
       nullable: true
       example: 500
+    usage_limit_per_customer:
+      type: integer
+      nullable: true
+      description: How many orders of one customer may use it, with its own code or a coupon; null for no limit
+      example: 1
     used_count:
       type: integer
       example: 12
@@ -726,6 +731,11 @@ DiscountRequest:
           type: number
         usage_limit:
           type: integer
+        usage_limit_per_customer:
+          type: integer
+          nullable: true
+          description: How many orders of one customer may use it; null for no limit
+          example: 1
         start_date:
           type: string
           format: date-time

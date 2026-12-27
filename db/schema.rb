@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -147,6 +147,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000002) do
     t.text "applies_to_ids"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "usage_limit_per_customer"
     t.index ["code"], name: "index_discounts_on_code", unique: true
     t.index ["discount_type"], name: "index_discounts_on_discount_type"
     t.index ["is_active"], name: "index_discounts_on_is_active"

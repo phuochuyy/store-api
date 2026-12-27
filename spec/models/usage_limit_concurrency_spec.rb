@@ -34,6 +34,41 @@ RSpec.describe 'Usage limits under concurrent requests', :concurrency do
     expect(Order.where(discount_id: discount.id).count).to eq(usage_limit)
   end
 
+  it 'never lets one customer use a discount code more often than usage_limit_per_customer' do
+    discount = create(:discount, usage_limit_per_customer: 2)
+    customer = create(:user)
+    order_ids = Array.new(threads) { create(:order, :with_items, user: customer).id }
+
+    results = run_concurrently(order_ids) do |step, value|
+      step == :load ? Order.find(value) : value.apply_discount(discount.code)[:success]
+    end
+
+    expect(results.count(true)).to eq(2)
+    expect(discount.reload.used_count).to eq(2)
+    expect(customer.orders.where(discount_id: discount.id).count).to eq(2)
+  end
+
+  it 'never lets one customer check out several carts at once with a code that works once' do
+    create(:shipping_zone)
+    discount = create(:discount, usage_limit_per_customer: 1)
+    customer = create(:user)
+    address = create(:user_address, user: customer)
+    shipping_method = create(:shipping_method)
+    cart_ids = Array.new(3) { create(:cart, user: customer).tap { |cart| cart.add_product(create(:product), 1) }.id }
+
+    results = run_concurrently(cart_ids) do |step, value|
+      next Cart.find(value) if step == :load
+
+      Checkout::CheckoutService.call(user: customer, cart: value, address: address,
+                                     shipping_method_id: shipping_method.id, discount_code: discount.code)
+    end
+
+    expect(results.pluck(:success)).to contain_exactly(true, false, false)
+    expect(results.pluck(:error).compact.uniq).to eq(['Discount usage limit per customer reached'])
+    expect(customer.orders.sole.discount).to eq(discount)
+    expect(discount.reload.used_count).to eq(1)
+  end
+
   it 'never lets two orders hold the same coupon' do
     discount = create(:discount)
     coupon = discount.coupons.create!(discount_amount: 0)

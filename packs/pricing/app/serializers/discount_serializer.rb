@@ -1,6 +1,6 @@
 class DiscountSerializer < ActiveModel::Serializer
   attributes :id, :name, :description, :discount_type, :value, :minimum_amount,
-             :maximum_discount, :usage_limit, :used_count, :start_date, :end_date,
+             :maximum_discount, :usage_limit, :usage_limit_per_customer, :used_count, :start_date, :end_date,
              :is_active, :code, :applies_to, :applies_to_ids, :conditions,
              :created_at, :updated_at
 

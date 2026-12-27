@@ -10,6 +10,7 @@ Discount.create!(
   minimum_amount: 50.0,
   maximum_discount: 25.0,
   usage_limit: 100,
+  usage_limit_per_customer: 1,
   used_count: 0,
   start_date: Time.current,
   end_date: 30.days.from_now,

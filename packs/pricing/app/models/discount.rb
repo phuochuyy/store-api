@@ -13,6 +13,7 @@ class Discount < ApplicationRecord
   validates :minimum_amount, numericality: { greater_than_or_equal_to: 0 }
   validates :maximum_discount, numericality: { greater_than: 0 }, allow_nil: true
   validates :usage_limit, numericality: { greater_than: 0 }, allow_nil: true
+  validates :usage_limit_per_customer, numericality: { greater_than: 0 }, allow_nil: true
   validates :used_count, numericality: { greater_than_or_equal_to: 0 }
   validates :applies_to, inclusion: { in: %w[all products categories brands] }
 
@@ -83,6 +84,16 @@ class Discount < ApplicationRecord
 
   def meets_minimum_amount?(amount)
     minimum_amount.nil? || amount >= minimum_amount
+  end
+
+  # Whether the customer's orders already took every use one customer gets, through the discount's own
+  # code or its coupons. A cancelled order keeps its discount but has given its use back.
+  # @param except [Order, nil] An order to leave out: the one that asks
+  def used_up_by?(user, except: nil)
+    return false if usage_limit_per_customer.nil? || user.nil?
+
+    used = orders.where(user: user).where.not(id: except&.id).where.not(status: 'cancelled').count
+    used >= usage_limit_per_customer
   end
 
   private

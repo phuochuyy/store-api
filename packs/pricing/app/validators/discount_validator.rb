@@ -8,6 +8,7 @@ class DiscountValidator
   attribute :minimum_amount, :decimal
   attribute :maximum_discount, :decimal
   attribute :usage_limit, :integer
+  attribute :usage_limit_per_customer, :integer
   attribute :start_date, :datetime
   attribute :end_date, :datetime
   attribute :is_active, :boolean
@@ -22,6 +23,7 @@ class DiscountValidator
   validates :minimum_amount, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :maximum_discount, numericality: { greater_than: 0 }, allow_nil: true
   validates :usage_limit, numericality: { greater_than: 0 }, allow_nil: true
+  validates :usage_limit_per_customer, numericality: { greater_than: 0 }, allow_nil: true
   validates :applies_to, inclusion: { in: %w[all products categories brands] }
   validates :code, presence: true, length: { minimum: 3, maximum: 50 }
   validates :code,

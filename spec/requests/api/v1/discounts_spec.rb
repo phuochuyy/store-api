@@ -76,6 +76,31 @@ RSpec.describe 'Discounts API', type: :request do
         run_test!
       end
 
+      response '201', 'a code each customer can use once' do
+        let(:body) do
+          { discount: { name: 'Welcome', discount_type: 'percentage', value: 10, code: 'WELCOME',
+                        usage_limit_per_customer: 1 } }
+        end
+
+        schema envelope({ discount: ref('Discount') })
+        run_test! do |response|
+          expect(response.parsed_body.dig('data', 'discount')).to include('usage_limit_per_customer' => 1,
+                                                                          'usage_limit' => nil)
+        end
+      end
+
+      response '422', 'a limit per customer below 1' do
+        let(:body) do
+          { discount: { name: 'Welcome', discount_type: 'percentage', value: 10, code: 'WELCOME',
+                        usage_limit_per_customer: 0 } }
+        end
+
+        schema ref('ErrorResponse')
+        run_test! do |response|
+          expect(response.parsed_body['errors']).to include('Usage limit per customer must be greater than 0')
+        end
+      end
+
       response '422', 'value missing' do
         let(:body) { { discount: { name: 'Autumn', discount_type: 'percentage', code: 'AUTUMN15' } } }
 
@@ -146,6 +171,15 @@ RSpec.describe 'Discounts API', type: :request do
         run_test! do
           expect(summer.reload).to have_attributes(name: 'Summer sale', code: 'SUMMER20', value: 20)
         end
+      end
+
+      response '200', 'null lifts the limit per customer' do
+        let(:body) { { discount: { usage_limit_per_customer: nil } } }
+
+        before { summer.update!(usage_limit_per_customer: 1) }
+
+        schema envelope({ discount: ref('Discount') })
+        run_test! { expect(summer.reload.usage_limit_per_customer).to be_nil }
       end
 
       response '422', 'checked together with the current values' do
