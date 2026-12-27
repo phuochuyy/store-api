@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe Auth::Jwt::EncodeService, type: :service do
-  let(:user) { create(:user, email: 'test@example.com', role: 'admin') }
+  let(:user) { create(:user, :admin, email: 'test@example.com') }
 
   describe '.encode' do
     it 'encodes user data into JWT token' do

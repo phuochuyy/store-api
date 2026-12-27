@@ -5,6 +5,7 @@ An e-commerce REST API built with Ruby on Rails 8: products, cart, orders, payme
 ## Features
 
 - JWT authentication with token revocation, and role-based authorization (admin, customer)
+- Two-factor sign-in for admins, with an authenticator app
 - Products, brands and categories, with search on SQL or Elasticsearch
 - Shopping cart, orders, payments and refunds
 - Discount codes, promotions, stock alerts and notifications
@@ -29,7 +30,7 @@ bin/dev                       # http://localhost:3000
 
 - Health check: http://localhost:3000/api/v1/health
 - API docs: http://localhost:3000/api-docs
-- Demo users: `admin@example.com` / `password` and `customer@example.com` / `password`
+- Demo users: `admin@example.com` / `password` and `customer@example.com` / `password`. The admin also needs [a code](docs/operations.md#two-factor-sign-in)
 
 ## Running tests
 

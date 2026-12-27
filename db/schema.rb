@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_000004) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -631,6 +631,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000003) do
     t.index ["is_active"], name: "index_tax_rates_on_is_active"
   end
 
+  create_table "two_factors", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.text "secret", null: false
+    t.datetime "enabled_at"
+    t.bigint "last_code_at"
+    t.string "recovery_code_digests", default: [], null: false, array: true
+    t.integer "failed_attempts", default: 0, null: false
+    t.datetime "locked_until"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_two_factors_on_user_id", unique: true
+  end
+
   create_table "user_addresses", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "address_type", default: "shipping"
@@ -739,6 +752,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000003) do
   add_foreign_key "stock_movements", "products"
   add_foreign_key "stock_movements", "users"
   add_foreign_key "tax_rates", "categories"
+  add_foreign_key "two_factors", "users", on_delete: :cascade
   add_foreign_key "user_addresses", "users"
   add_foreign_key "variant_options", "product_variants"
 end
